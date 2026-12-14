@@ -1,303 +1,95 @@
 <script lang="ts">
-	import { Spring } from 'svelte/motion';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { rgbToHex } from '$lib/sim/metrics';
 	import { docsDialog } from '$lib/stores/docsDialog.svelte';
 	import type { HardwareDocTopicId } from '$lib/data/hardwareDocs';
 	import HardwareHoverCard, {
-		type AnchorRect,
-		type WorkbenchHoverId
+		type WorkbenchHoverId,
 	} from '$lib/components/HardwareHoverCard.svelte';
 	import FeatherRP2350Svg from './workbench/FeatherRP2350Svg.svelte';
 	import BH1750Svg from './workbench/BH1750Svg.svelte';
 	import BME280Svg from './workbench/BME280Svg.svelte';
 	import StemmaCableSvg from './workbench/StemmaCableSvg.svelte';
-	import { buildCableGeometry, type CableBurst } from './workbench/cableGeometry';
+	import { WorkbenchController } from './workbench/workbenchState.svelte';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import AlertTriangleIcon from '@lucide/svelte/icons/triangle-alert';
 	import HardDriveUploadIcon from '@lucide/svelte/icons/hard-drive-upload';
 	import ZapIcon from '@lucide/svelte/icons/zap';
+	import CableIcon from '@lucide/svelte/icons/cable';
+	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
+	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 
+	const wb = new WorkbenchController(engine);
+
+	let showHotspots = $state(false);
 	let neoHex = $derived(rgbToHex(engine.neoPixel.r, engine.neoPixel.g, engine.neoPixel.b));
-	let pulseKey = $derived(engine.lastI2CPulseAt);
 	let luxIntensity = $derived(Math.min(1, Math.log10(Math.max(1, engine.env.lux + 1)) / 4.3));
 	let tempHue = $derived(
 		Math.max(0, Math.min(220, Math.round(215 - ((engine.env.tempC - 5) / 35) * 215)))
 	);
 
-	// Subtle reactive pulse animation state
-	let busFlashing = $state(false);
-	let flashTimer: ReturnType<typeof setTimeout> | null = null;
+	let bhMismatch = $derived(engine.bh1750Address !== engine.parsedConfig.bh1750Addr);
+	let bmeMismatch = $derived(engine.bme280Address !== engine.parsedConfig.bme280Addr);
 
 	$effect(() => {
-		if (pulseKey > 0) {
-			busFlashing = true;
-			if (flashTimer) clearTimeout(flashTimer);
-			flashTimer = setTimeout(() => {
-				busFlashing = false;
-			}, 220);
-		}
+		wb.onBusPulse(engine.lastI2CPulseAt);
 	});
-
-	// Spring-physics STEMMA QT cable unplug / plug-in animation
-	const cable1Spring = new Spring(engine.cable1Connected ? 1 : 0, {
-		stiffness: 0.14,
-		damping: 0.42
-	});
-	const cable2Spring = new Spring(engine.cable2Connected ? 1 : 0, {
-		stiffness: 0.14,
-		damping: 0.42
-	});
-
-	let burstSeq = 0;
-	let cable1Burst = $state<CableBurst | null>(null);
-	let cable2Burst = $state<CableBurst | null>(null);
-	let cable1BurstTimer: ReturnType<typeof setTimeout> | null = null;
-	let cable2BurstTimer: ReturnType<typeof setTimeout> | null = null;
-	let prevCable1 = engine.cable1Connected;
-	let prevCable2 = engine.cable2Connected;
-
 	$effect(() => {
-		const connected = engine.cable1Connected;
-		if (connected !== prevCable1) {
-			prevCable1 = connected;
-			cable1Spring.stiffness = connected ? 0.24 : 0.13;
-			cable1Spring.damping = connected ? 0.76 : 0.38;
-			cable1Spring.target = connected ? 1 : 0;
-
-			cable1Burst = { key: ++burstSeq, kind: connected ? 'plug' : 'unplug' };
-			if (cable1BurstTimer) clearTimeout(cable1BurstTimer);
-			cable1BurstTimer = setTimeout(() => {
-				cable1Burst = null;
-			}, 520);
-		}
+		wb.syncCable1(engine.cable1Connected);
 	});
-
 	$effect(() => {
-		const connected = engine.cable2Connected;
-		if (connected !== prevCable2) {
-			prevCable2 = connected;
-			cable2Spring.stiffness = connected ? 0.24 : 0.13;
-			cable2Spring.damping = connected ? 0.76 : 0.38;
-			cable2Spring.target = connected ? 1 : 0;
-
-			cable2Burst = { key: ++burstSeq, kind: connected ? 'plug' : 'unplug' };
-			if (cable2BurstTimer) clearTimeout(cable2BurstTimer);
-			cable2BurstTimer = setTimeout(() => {
-				cable2Burst = null;
-			}, 520);
-		}
+		wb.syncCable2(engine.cable2Connected);
 	});
-
-	let cable1Geom = $derived(
-		buildCableGeometry(372, 462, 127.5, cable1Spring.current, 26, 42, 28)
-	);
-	let cable2Geom = $derived(
-		buildCableGeometry(614, 686, 127.5, cable2Spring.current, 20, 42, 26)
-	);
-
-	// Tactile micro-switch spring animations for BOOTSEL & RESET
-	const bootselSpring = new Spring(engine.bootselPressed ? 1 : 0, {
-		stiffness: 0.34,
-		damping: 0.58
-	});
-	const resetSpring = new Spring(0, {
-		stiffness: 0.42,
-		damping: 0.52
-	});
-
-	let bootselRipple = $state<{ key: number; pressed: boolean } | null>(null);
-	let resetBurst = $state<{ key: number; bootloader: boolean } | null>(null);
-	let bootselRippleTimer: ReturnType<typeof setTimeout> | null = null;
-	let resetReleaseTimer: ReturnType<typeof setTimeout> | null = null;
-	let resetBurstTimer: ReturnType<typeof setTimeout> | null = null;
-	let prevBootsel = engine.bootselPressed;
-	let prevResetSeq = engine.resetSeq;
-
 	$effect(() => {
-		const pressed = engine.bootselPressed;
-		if (pressed !== prevBootsel) {
-			prevBootsel = pressed;
-			bootselSpring.target = pressed ? 1 : 0;
-			bootselRipple = { key: ++burstSeq, pressed };
-			if (bootselRippleTimer) clearTimeout(bootselRippleTimer);
-			bootselRippleTimer = setTimeout(() => {
-				bootselRipple = null;
-			}, 460);
-		}
+		wb.syncBootsel(engine.bootselPressed);
 	});
-
 	$effect(() => {
-		const seq = engine.resetSeq;
-		if (seq !== prevResetSeq) {
-			prevResetSeq = seq;
-			const isBoot = engine.bootloaderMode;
-			resetSpring.target = 1;
-			if (resetReleaseTimer) clearTimeout(resetReleaseTimer);
-			resetReleaseTimer = setTimeout(() => {
-				resetSpring.target = 0;
-			}, 135);
-
-			resetBurst = { key: ++burstSeq, bootloader: isBoot };
-			if (resetBurstTimer) clearTimeout(resetBurstTimer);
-			resetBurstTimer = setTimeout(() => {
-				resetBurst = null;
-			}, 680);
-		}
+		wb.syncReset(engine.resetSeq, engine.bootloaderMode);
 	});
-
-	let bootselDepth = $derived(Math.max(0, Math.min(1.15, bootselSpring.current)));
-	let resetDepth = $derived(Math.max(0, Math.min(1.15, resetSpring.current)));
-
-	// Smooth Run / Pause silicon clock & bench animation
-	const runSpring = new Spring(engine.running ? 1 : 0, {
-		stiffness: 0.16,
-		damping: 0.65
-	});
-	const pausedBadgeSpring = new Spring(!engine.running && !engine.bootloaderMode ? 1 : 0, {
-		stiffness: 0.24,
-		damping: 0.62
-	});
-
-	let runBurst = $state<{ key: number; running: boolean } | null>(null);
-	let runBurstTimer: ReturnType<typeof setTimeout> | null = null;
-	let prevRunning = engine.running;
-
 	$effect(() => {
-		const isRunning = engine.running;
-		const isBoot = engine.bootloaderMode;
-		runSpring.target = isRunning ? 1 : 0;
-		pausedBadgeSpring.target = !isRunning && !isBoot ? 1 : 0;
-
-		if (isRunning !== prevRunning) {
-			prevRunning = isRunning;
-			if (!isBoot) {
-				runBurst = { key: ++burstSeq, running: isRunning };
-				if (runBurstTimer) clearTimeout(runBurstTimer);
-				runBurstTimer = setTimeout(() => {
-					runBurst = null;
-				}, 760);
-			}
+		wb.syncRunState(engine.running, engine.bootloaderMode);
+	});
+	$effect(() => {
+		if (docsDialog.isOpen) {
+			wb.clearHover();
 		}
 	});
-
-	let pausedBadgeVal = $derived(Math.max(0, Math.min(1.12, pausedBadgeSpring.current)));
-	let pausedDimOpacity = $derived((1 - Math.max(0, Math.min(1, runSpring.current))) * 0.22);
-
-	// Rich hover preview popup state
-	let hoveredId = $state<WorkbenchHoverId | null>(null);
-	let hoverAnchor = $state<AnchorRect | null>(null);
-	let hoverOpenTimer: ReturnType<typeof setTimeout> | null = null;
-	let hoverCloseTimer: ReturnType<typeof setTimeout> | null = null;
-
-	function toAnchorRect(el: Element): AnchorRect {
-		const r = el.getBoundingClientRect();
-		return {
-			left: r.left,
-			top: r.top,
-			right: r.right,
-			bottom: r.bottom,
-			width: r.width,
-			height: r.height
-		};
-	}
-
-	function clearHoverTimers() {
-		if (hoverOpenTimer) {
-			clearTimeout(hoverOpenTimer);
-			hoverOpenTimer = null;
-		}
-		if (hoverCloseTimer) {
-			clearTimeout(hoverCloseTimer);
-			hoverCloseTimer = null;
-		}
-	}
-
-	function clearHover() {
-		clearHoverTimers();
-		hoveredId = null;
-		hoverAnchor = null;
-	}
-
-	function showHover(id: WorkbenchHoverId, el: Element, immediate = false) {
-		if (docsDialog.isOpen) return;
-		clearHoverTimers();
-		const rect = toAnchorRect(el);
-		if (immediate || hoveredId !== null) {
-			hoveredId = id;
-			hoverAnchor = rect;
-		} else {
-			hoverOpenTimer = setTimeout(() => {
-				if (!docsDialog.isOpen) {
-					hoveredId = id;
-					hoverAnchor = toAnchorRect(el);
-				}
-			}, 70);
-		}
-	}
-
-	function scheduleHideHover(id: WorkbenchHoverId) {
-		if (hoverOpenTimer) {
-			clearTimeout(hoverOpenTimer);
-			hoverOpenTimer = null;
-		}
-		if (hoverCloseTimer) clearTimeout(hoverCloseTimer);
-		hoverCloseTimer = setTimeout(() => {
-			if (hoveredId === id) {
-				hoveredId = null;
-				hoverAnchor = null;
-			}
-		}, 90);
-	}
 
 	function hoverHandlers(id: WorkbenchHoverId) {
 		return {
 			onpointerenter: (e: PointerEvent) => {
 				if (e.pointerType === 'touch') return;
 				if (e.currentTarget instanceof Element) {
-					showHover(id, e.currentTarget);
+					wb.showHover(id, e.currentTarget, docsDialog.isOpen);
 				}
 			},
-			onpointerleave: () => scheduleHideHover(id),
+			onpointerleave: () => wb.scheduleHideHover(id),
 			onfocus: (e: FocusEvent) => {
 				if (e.currentTarget instanceof Element) {
-					showHover(id, e.currentTarget, true);
+					wb.showHover(id, e.currentTarget, docsDialog.isOpen, true);
 				}
 			},
-			onblur: () => scheduleHideHover(id)
+			onblur: () => wb.scheduleHideHover(id),
 		};
 	}
 
 	function openDoc(topic: HardwareDocTopicId) {
-		clearHover();
+		wb.clearHover();
 		docsDialog.open(topic);
 	}
 
 	$effect(() => {
-		if (docsDialog.isOpen) {
-			clearHover();
-		}
-	});
-
-	$effect(() => {
-		const onDismiss = () => clearHover();
+		const onDismiss = () => wb.clearHover();
 		const onKeyDown = (e: KeyboardEvent) => {
-			if (e.key === 'Escape') clearHover();
+			if (e.key === 'Escape') wb.clearHover();
 		};
 		window.addEventListener('scroll', onDismiss, true);
 		window.addEventListener('resize', onDismiss);
 		window.addEventListener('keydown', onKeyDown);
 		return () => {
-			clearHoverTimers();
-			if (flashTimer) clearTimeout(flashTimer);
-			if (cable1BurstTimer) clearTimeout(cable1BurstTimer);
-			if (cable2BurstTimer) clearTimeout(cable2BurstTimer);
-			if (bootselRippleTimer) clearTimeout(bootselRippleTimer);
-			if (resetReleaseTimer) clearTimeout(resetReleaseTimer);
-			if (resetBurstTimer) clearTimeout(resetBurstTimer);
-			if (runBurstTimer) clearTimeout(runBurstTimer);
+			wb.destroy();
 			window.removeEventListener('scroll', onDismiss, true);
 			window.removeEventListener('resize', onDismiss);
 			window.removeEventListener('keydown', onKeyDown);
@@ -305,9 +97,29 @@
 	});
 </script>
 
-<Card.Root class="gap-0 py-0">
-	<Card.Header class="flex flex-row items-center border-b border-border bg-muted/35 px-4 py-3">
-		<Card.Title class="text-sm font-semibold">Virtual Hardware Bench</Card.Title>
+<Card.Root class="gap-0 overflow-hidden py-0">
+	<Card.Header
+		class="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/35 px-4 py-2.5"
+	>
+		<div class="flex flex-wrap items-center gap-2">
+			<Card.Title class="text-sm font-semibold">Interactive PCB Bench</Card.Title>
+			<span class="hidden text-xs text-muted-foreground sm:inline">
+				Click cables, jumpers, buttons, or chips to interact &amp; inspect docs
+			</span>
+		</div>
+
+		<Button
+			variant={showHotspots ? 'secondary' : 'outline'}
+			size="xs"
+			onclick={() => (showHotspots = !showHotspots)}
+			aria-pressed={showHotspots}
+			class={showHotspots
+				? 'border-amber-500/45 bg-amber-500/15 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300'
+				: ''}
+		>
+			<SparklesIcon class="size-3" />
+			<span>{showHotspots ? 'Hide Hotspots' : 'Show Hotspots'}</span>
+		</Button>
 	</Card.Header>
 
 	{#if engine.bootloaderMode}
@@ -346,7 +158,9 @@
 	<Card.Content class="p-3">
 		<svg
 			viewBox="0 0 880 330"
-			class="bench-svg block h-auto w-full select-none rounded-lg border border-border/60"
+			class="bench-svg block h-auto w-full select-none rounded-lg border border-border/60 {showHotspots
+				? 'hotspots-visible'
+				: ''}"
 			role="img"
 			aria-label="Interactive Adafruit Feather RP2350 connected via two STEMMA QT cables to BH1750 light sensor and BME280 environmental sensor"
 		>
@@ -396,7 +210,7 @@
 			<text x="688" y="28" class="bench-label">BME280 · TEMP / HUM / PRESS</text>
 
 			<!-- Pause veil while halted -->
-			{#if pausedDimOpacity > 0.005 && !engine.bootloaderMode}
+			{#if wb.pausedDimOpacity > 0.005 && !engine.bootloaderMode}
 				<rect
 					x="0"
 					y="0"
@@ -404,16 +218,16 @@
 					height="330"
 					rx="12"
 					fill="#0f172a"
-					opacity={pausedDimOpacity.toFixed(3)}
+					opacity={wb.pausedDimOpacity.toFixed(3)}
 					class="pointer-events-none"
 				/>
 			{/if}
 
 			<!-- Spring-animated PAUSED status pill badge -->
-			{#if pausedBadgeVal > 0.02}
+			{#if wb.pausedBadgeVal > 0.02}
 				<g
-					transform="translate(804, 24) scale({(0.84 + pausedBadgeVal * 0.16).toFixed(3)})"
-					opacity={Math.min(1, pausedBadgeVal).toFixed(2)}
+					transform="translate(804, 24) scale({(0.84 + wb.pausedBadgeVal * 0.16).toFixed(3)})"
+					opacity={Math.min(1, wb.pausedBadgeVal).toFixed(2)}
 					class="pointer-events-none"
 				>
 					<rect
@@ -447,11 +261,11 @@
 			<!-- 1. Adafruit Feather RP2350 -->
 			<FeatherRP2350Svg
 				{neoHex}
-				{bootselDepth}
-				{resetDepth}
-				{bootselRipple}
-				{resetBurst}
-				{runBurst}
+				bootselDepth={wb.bootselDepth}
+				resetDepth={wb.resetDepth}
+				bootselRipple={wb.bootselRipple}
+				resetBurst={wb.resetBurst}
+				runBurst={wb.runBurst}
 				{openDoc}
 				{hoverHandlers}
 			/>
@@ -463,9 +277,9 @@
 				tagConnected="ADA-4210 #1"
 				connected={engine.cable1Connected}
 				powerLive={engine.cable1Connected}
-				busActive={busFlashing && engine.cable1Connected}
-				geom={cable1Geom}
-				burst={cable1Burst}
+				busActive={wb.busFlashing && engine.cable1Connected}
+				geom={wb.cable1Geom}
+				burst={wb.cable1Burst}
 				hitX={370}
 				hitWidth={96}
 				leftCollarX={369}
@@ -489,9 +303,9 @@
 				tagConnected="ADA-4210 #2"
 				connected={engine.cable2Connected}
 				powerLive={engine.cable1Connected && engine.cable2Connected}
-				busActive={busFlashing && engine.bme280Powered}
-				geom={cable2Geom}
-				burst={cable2Burst}
+				busActive={wb.busFlashing && engine.bme280Powered}
+				geom={wb.cable2Geom}
+				burst={wb.cable2Burst}
 				hitX={610}
 				hitWidth={80}
 				leftCollarX={611}
@@ -507,6 +321,37 @@
 
 			<!-- 3. BME280 Environmental Sensor -->
 			<BME280Svg {tempHue} {openDoc} {hoverHandlers} />
+
+			<!-- Optional Discoverability Hotspot Callout Overlay -->
+			{#if showHotspots}
+				<g class="pointer-events-none hotspot-overlay">
+					<!-- Interactive actions (sky dashed) -->
+					<rect x="372" y="102" width="90" height="58" rx="8" class="hotspot-action-box" />
+					<text x="417" y="96" text-anchor="middle" class="hotspot-tag action">CLICK CABLE</text>
+
+					<rect x="612" y="102" width="76" height="58" rx="8" class="hotspot-action-box" />
+					<text x="650" y="96" text-anchor="middle" class="hotspot-tag action">CLICK CABLE</text>
+
+					<rect x="52" y="166" width="102" height="56" rx="8" class="hotspot-action-box" />
+					<text x="103" y="234" text-anchor="middle" class="hotspot-tag action">BOOTSEL / RESET</text>
+
+					<rect x="492" y="196" width="90" height="32" rx="7" class="hotspot-action-box" />
+					<text x="537" y="241" text-anchor="middle" class="hotspot-tag action">ADDR JUMPER</text>
+
+					<rect x="716" y="196" width="92" height="32" rx="7" class="hotspot-action-box" />
+					<text x="762" y="241" text-anchor="middle" class="hotspot-tag action">SDO JUMPER</text>
+
+					<!-- Docs hotspots (amber dashed) -->
+					<rect x="164" y="102" width="78" height="78" rx="8" class="hotspot-doc-box" />
+					<text x="203" y="96" text-anchor="middle" class="hotspot-tag doc">RP2350 DOCS</text>
+
+					<rect x="506" y="104" width="64" height="56" rx="8" class="hotspot-doc-box" />
+					<text x="538" y="96" text-anchor="middle" class="hotspot-tag doc">BH1750 DOCS</text>
+
+					<rect x="730" y="104" width="64" height="56" rx="8" class="hotspot-doc-box" />
+					<text x="762" y="96" text-anchor="middle" class="hotspot-tag doc">BME280 DOCS</text>
+				</g>
+			{/if}
 
 			<!-- Bottom Status Legend Strip inside Canvas -->
 			<g transform="translate(26, 282)">
@@ -545,8 +390,8 @@
 			</g>
 
 			<!-- Energetic I2C wake-up packet pulse traveling down connected bus when Resuming -->
-			{#if runBurst?.running && engine.cable1Connected}
-				{#key runBurst.key}
+			{#if wb.runBurst?.running && engine.cable1Connected}
+				{#key wb.runBurst.key}
 					<g class="pointer-events-none">
 						<circle cx="378" cy="131" r="4.5" fill="#10d694" class="bus-wake-packet">
 							<animate
@@ -571,9 +416,89 @@
 			{/if}
 		</svg>
 	</Card.Content>
+
+	<!-- Accessible & Touch-Friendly Bench Quick Controls -->
+	<div
+		class="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/25 px-3.5 py-2.5"
+	>
+		<div class="flex flex-wrap items-center gap-1.5">
+			<span
+				class="mr-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
+			>
+				Bench Controls:
+			</span>
+
+			<Button
+				variant="outline"
+				size="xs"
+				onclick={() => engine.toggleCable1()}
+				aria-pressed={engine.cable1Connected}
+				class="font-mono text-[11px] {engine.cable1Connected
+					? 'border-sky-500/35 bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300'
+					: 'border-rose-500/40 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 dark:text-rose-300'}"
+			>
+				<CableIcon class="size-3" />
+				<span>Cable #1: {engine.cable1Connected ? 'IN' : 'OUT'}</span>
+			</Button>
+
+			<Button
+				variant="outline"
+				size="xs"
+				onclick={() => engine.toggleCable2()}
+				aria-pressed={engine.cable2Connected}
+				class="font-mono text-[11px] {engine.cable2Connected
+					? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300'
+					: 'border-rose-500/40 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 dark:text-rose-300'}"
+			>
+				<CableIcon class="size-3" />
+				<span>Cable #2: {engine.cable2Connected ? 'IN' : 'OUT'}</span>
+			</Button>
+
+			<Button
+				variant="outline"
+				size="xs"
+				onclick={() => engine.toggleBH1750Address()}
+				class="font-mono text-[11px] {bhMismatch
+					? 'border-amber-500/50 bg-amber-500/15 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300'
+					: ''}"
+			>
+				<SlidersHorizontalIcon class="size-3" />
+				<span>BH1750: 0x{engine.bh1750Address.toString(16).toUpperCase()}</span>
+			</Button>
+
+			<Button
+				variant="outline"
+				size="xs"
+				onclick={() => engine.toggleBME280Address()}
+				class="font-mono text-[11px] {bmeMismatch
+					? 'border-amber-500/50 bg-amber-500/15 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300'
+					: ''}"
+			>
+				<SlidersHorizontalIcon class="size-3" />
+				<span>BME280: 0x{engine.bme280Address.toString(16).toUpperCase()}</span>
+			</Button>
+		</div>
+
+		<Button
+			variant="outline"
+			size="xs"
+			onclick={() => (engine.bootloaderMode ? engine.flashAndRun() : engine.enterBootloader())}
+			class="font-mono text-[11px] {engine.bootloaderMode
+				? 'border-amber-500/45 bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 dark:text-amber-300'
+				: 'border-sky-500/35 bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300'}"
+		>
+			{#if engine.bootloaderMode}
+				<ZapIcon class="size-3" />
+				<span>Flash &amp; Exit UF2</span>
+			{:else}
+				<HardDriveUploadIcon class="size-3" />
+				<span>BOOTSEL + RESET (UF2)</span>
+			{/if}
+		</Button>
+	</div>
 </Card.Root>
 
-<HardwareHoverCard activeId={hoveredId} anchorRect={hoverAnchor} />
+<HardwareHoverCard activeId={wb.hoveredId} anchorRect={wb.hoverAnchor} />
 
 <style>
 	.bench-svg :global(.bench-label) {
@@ -636,6 +561,55 @@
 	.bench-svg :global(.chip-hotspot:hover .chip-body) {
 		stroke: #fbbf24;
 		stroke-width: 2.2;
+	}
+
+	.hotspot-action-box {
+		fill: rgba(56, 189, 248, 0.08);
+		stroke: #38bdf8;
+		stroke-width: 1.4;
+		stroke-dasharray: 4 3;
+		animation: hotspot-pulse 2s ease-in-out infinite;
+	}
+
+	.hotspot-doc-box {
+		fill: rgba(245, 158, 11, 0.08);
+		stroke: #f59e0b;
+		stroke-width: 1.4;
+		stroke-dasharray: 4 3;
+		animation: hotspot-pulse 2s ease-in-out infinite;
+	}
+
+	.hotspot-tag {
+		font-family: var(--font-mono);
+		font-size: 8px;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+	}
+
+	.hotspot-tag.action {
+		fill: #0284c7;
+	}
+
+	.hotspot-tag.doc {
+		fill: #d97706;
+	}
+
+	:global(.dark) .hotspot-tag.action {
+		fill: #7dd3fc;
+	}
+
+	:global(.dark) .hotspot-tag.doc {
+		fill: #fcd34d;
+	}
+
+	@keyframes hotspot-pulse {
+		0%,
+		100% {
+			opacity: 0.95;
+		}
+		50% {
+			opacity: 0.5;
+		}
 	}
 
 	.bench-svg :global(.cable-tag) {

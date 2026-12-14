@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseFirmwareSource } from './firmwareParser';
 import { FIRMWARE_EXAMPLES } from './presets';
+import type { FirmwareMode } from './types';
 
 describe('parseFirmwareSource', () => {
 	test('parses constants from firmware/src/main.zig', () => {
@@ -31,19 +32,53 @@ describe('parseFirmwareSource', () => {
 		expect(cfg.luxDarkThreshold).toBe(120.0);
 	});
 
-	test('falls back safely on malformed values and clamps poll interval', () => {
-		const cfg = parseFirmwareSource(`
-			const POLL_INTERVAL_MS = 10;
-			const TEMP_WARN_C = not_a_number;
-		`);
-		expect(cfg.pollIntervalMs).toBe(200);
-		expect(cfg.tempWarnC).toBe(28.0);
+	test('falls back to sleepWhileServicingUsb and sleep_ms when POLL_INTERVAL_MS is omitted', () => {
+		const usbSleep = parseFirmwareSource('sleepWhileServicingUsb(1250);');
+		expect(usbSleep.pollIntervalMs).toBe(1250);
+
+		const plainSleep = parseFirmwareSource('time.sleep_ms(650);');
+		expect(plainSleep.pollIntervalMs).toBe(650);
 	});
 
-	test('detects all 4 preset example modes accurately', () => {
+	test('falls back safely on malformed values and clamps all numeric bounds', () => {
+		const low = parseFirmwareSource(`
+			const POLL_INTERVAL_MS = 10;
+			const BH1750_ADDR = 0x01;
+			const BME280_ADDR = 0x00;
+			const TEMP_WARN_C = -99.5;
+			const LUX_DARK_THRESHOLD = not_a_number;
+		`);
+		expect(low.pollIntervalMs).toBe(200);
+		expect(low.bh1750Addr).toBe(0x08);
+		expect(low.bme280Addr).toBe(0x08);
+		expect(low.tempWarnC).toBe(-40);
+		expect(low.luxDarkThreshold).toBe(80.0);
+
+		const high = parseFirmwareSource(`
+			const POLL_INTERVAL_MS = 99999;
+			const BH1750_ADDR = 0xFF;
+			const BME280_ADDR = 0xFE;
+			const TEMP_WARN_C = 200;
+			const LUX_DARK_THRESHOLD = 999999;
+		`);
+		expect(high.pollIntervalMs).toBe(5000);
+		expect(high.bh1750Addr).toBe(0x77);
+		expect(high.bme280Addr).toBe(0x77);
+		expect(high.tempWarnC).toBe(85);
+		expect(high.luxDarkThreshold).toBe(65535);
+	});
+
+	test('auto-detects all 4 preset example modes even when fallbackMode differs', () => {
 		for (const ex of FIRMWARE_EXAMPLES) {
-			const cfg = parseFirmwareSource(ex.code, ex.mode);
+			const wrongFallback: FirmwareMode = ex.mode === 'dashboard' ? 'scan' : 'dashboard';
+			const cfg = parseFirmwareSource(ex.code, wrongFallback);
 			expect(cfg.mode).toBe(ex.mode);
 		}
+	});
+
+	test('uses fallbackMode when source contains no recognizable mode markers', () => {
+		expect(parseFirmwareSource('pub fn main() void {}', 'comfort').mode).toBe('comfort');
+		expect(parseFirmwareSource('pub fn main() void {}', 'raw').mode).toBe('raw');
+		expect(parseFirmwareSource('pub fn main() void {}').mode).toBe('dashboard');
 	});
 });

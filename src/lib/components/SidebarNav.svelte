@@ -2,6 +2,7 @@
 	import { Spring } from 'svelte/motion';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { HARDWARE_DOC_TOPICS, type HardwareDocTopicId } from '$lib/data/hardwareDocs';
+	import { HARDWARE_TOPIC_ICONS } from '$lib/data/hardwareIcons';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Separator } from '$lib/components/ui/separator/index.js';
@@ -9,26 +10,43 @@
 	import ZapIcon from '@lucide/svelte/icons/zap';
 	import CpuIcon from '@lucide/svelte/icons/cpu';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
-	import UsbIcon from '@lucide/svelte/icons/usb';
 	import CodeIcon from '@lucide/svelte/icons/code-xml';
 	import TerminalIcon from '@lucide/svelte/icons/terminal';
-	import CableIcon from '@lucide/svelte/icons/cable';
 	import BookOpenIcon from '@lucide/svelte/icons/book-open';
-	import SunIcon from '@lucide/svelte/icons/sun';
-	import ThermometerIcon from '@lucide/svelte/icons/thermometer';
-	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import PanelLeftCloseIcon from '@lucide/svelte/icons/panel-left-close';
 	import PanelLeftOpenIcon from '@lucide/svelte/icons/panel-left-open';
 	import XIcon from '@lucide/svelte/icons/x';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 
 	export type PageTab = 'workbench' | 'code' | 'console' | 'environment' | 'dashboard';
+	export type NavBadgeTone = 'default' | 'warn' | 'error' | 'info';
 
 	export interface NavItem {
 		id: PageTab;
 		label: string;
 		subtitle: string;
 		badge?: string;
+		badgeTone?: NavBadgeTone;
+	}
+
+	function navBadgeClass(tone: NavBadgeTone | undefined, active: boolean): string {
+		if (tone === 'error') {
+			return 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300';
+		}
+		if (tone === 'warn') {
+			return 'border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300';
+		}
+		if (tone === 'info') {
+			return 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300';
+		}
+		return active ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200' : '';
+	}
+
+	function navDotClass(tone: NavBadgeTone | undefined): string {
+		if (tone === 'error') return 'bg-rose-500';
+		if (tone === 'warn') return 'bg-amber-500';
+		if (tone === 'info') return 'bg-sky-500';
+		return 'bg-emerald-500';
 	}
 
 	interface Props {
@@ -215,7 +233,7 @@
 						: 'border-transparent text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground'}"
 				>
 					<span
-						class="flex size-7 shrink-0 items-center justify-center rounded-md transition-all duration-200 {active
+						class="relative flex size-7 shrink-0 items-center justify-center rounded-md transition-all duration-200 {active
 							? 'scale-105 bg-amber-500/20 text-amber-700 dark:text-amber-300'
 							: 'bg-muted/70 text-muted-foreground group-hover:scale-105 group-hover:text-foreground'}"
 					>
@@ -230,6 +248,11 @@
 						{:else}
 							<ActivityIcon class="size-4" />
 						{/if}
+						{#if item.badge && collapsed}
+							<span
+								class="absolute -top-0.5 -right-0.5 hidden size-2 rounded-full ring-2 ring-sidebar lg:block {navDotClass(item.badgeTone)}"
+							></span>
+						{/if}
 					</span>
 
 					<div
@@ -243,10 +266,8 @@
 							</span>
 							{#if item.badge}
 								<Badge
-									variant="secondary"
-									class="h-4 px-1.5 font-mono text-[10px] {active
-										? 'bg-amber-500/20 text-amber-800 dark:text-amber-200'
-										: ''}"
+									variant="outline"
+									class="h-4 px-1.5 font-mono text-[10px] font-semibold {navBadgeClass(item.badgeTone, active)}"
 								>
 									{item.badge}
 								</Badge>
@@ -276,6 +297,8 @@
 
 		<div class="flex flex-col gap-1">
 			{#each HARDWARE_DOC_TOPICS as topic}
+				{@const iconMeta = HARDWARE_TOPIC_ICONS[topic.id]}
+				{@const TopicIcon = iconMeta.icon}
 				<button
 					type="button"
 					title={collapsed ? `Docs: ${topic.shortLabel}` : `Open ${topic.title} popup`}
@@ -285,19 +308,7 @@
 						: 'gap-2'}"
 				>
 					<span class="flex size-7 shrink-0 items-center justify-center">
-						{#if topic.id === 'rp2350'}
-							<CpuIcon class="size-3.5 text-amber-600 dark:text-amber-400" />
-						{:else if topic.id === 'bh1750'}
-							<SunIcon class="size-3.5 text-yellow-600 dark:text-yellow-400" />
-						{:else if topic.id === 'bme280'}
-							<ThermometerIcon class="size-3.5 text-emerald-600 dark:text-emerald-400" />
-						{:else if topic.id === 'i2c'}
-							<CableIcon class="size-3.5 text-sky-600 dark:text-sky-400" />
-						{:else if topic.id === 'gpio'}
-							<SparklesIcon class="size-3.5 text-rose-600 dark:text-rose-400" />
-						{:else}
-							<UsbIcon class="size-3.5 text-purple-600 dark:text-purple-400" />
-						{/if}
+						<TopicIcon class="size-3.5 {iconMeta.colorClass}" />
 					</span>
 
 					<span

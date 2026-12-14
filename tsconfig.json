@@ -10,7 +10,7 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "strict": true,
-    "baseUrl": ".",
+    "types": ["vite/client", "bun", "node"],
     "paths": {
       "$lib": ["./src/lib"],
       "$lib/*": ["./src/lib/*"]

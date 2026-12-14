@@ -4,21 +4,20 @@
 	import { cubicOut } from 'svelte/easing';
 	import { ModeWatcher } from 'mode-watcher';
 	import { engine } from '$lib/sim/engine.svelte';
-	import { ENVIRONMENT_PRESETS } from '$lib/sim/presets';
 	import { rgbToHex } from '$lib/sim/metrics';
 	import { docsDialog } from '$lib/stores/docsDialog.svelte';
 	import type { HardwareDocTopicId } from '$lib/data/hardwareDocs';
 
 	import SidebarNav, { type NavItem, type PageTab } from '$lib/components/SidebarNav.svelte';
 	import HardwareWorkbench from '$lib/components/HardwareWorkbench.svelte';
+	import LiveTelemetryBar from '$lib/components/LiveTelemetryBar.svelte';
+	import QuickEnvironmentBar from '$lib/components/QuickEnvironmentBar.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
-	import { Switch } from '$lib/components/ui/switch/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
 
 	import CpuIcon from '@lucide/svelte/icons/cpu';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
@@ -33,10 +32,28 @@
 
 	type ConsoleTab = 'serial' | 'i2c';
 
-	let activePage = $state<PageTab>('workbench');
+	const VALID_PAGES: PageTab[] = ['workbench', 'code', 'console', 'environment', 'dashboard'];
+	const SIDEBAR_STORAGE_KEY = 'ziggolo:sidebar-collapsed';
+
+	function readPageFromHash(): PageTab {
+		if (typeof window === 'undefined') return 'workbench';
+		const raw = window.location.hash.replace(/^#/, '') as PageTab;
+		return VALID_PAGES.includes(raw) ? raw : 'workbench';
+	}
+
+	function readSidebarCollapsed(): boolean {
+		if (typeof window === 'undefined') return false;
+		try {
+			return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
+		} catch {
+			return false;
+		}
+	}
+
+	let activePage = $state<PageTab>(readPageFromHash());
 	let activeConsoleTab = $state<ConsoleTab>('serial');
 	let tabDirection = $state<1 | -1>(1);
-	let sidebarCollapsed = $state(false);
+	let sidebarCollapsed = $state(readSidebarCollapsed());
 	let mobileMenuOpen = $state(false);
 	let docsEverOpened = $state(false);
 	let neoHex = $derived(rgbToHex(engine.neoPixel.r, engine.neoPixel.g, engine.neoPixel.b));
@@ -59,33 +76,81 @@
 			return { duration: 0 };
 		}
 		return {
-			duration: 280,
+			duration: 260,
 			easing: cubicOut,
 			css: (t, u) =>
-				`opacity: ${t}; transform: translate3d(0, ${(u * dir * 16).toFixed(2)}px, 0) scale(${(0.988 + t * 0.012).toFixed(4)});`
+				`opacity: ${t}; transform: translate3d(0, ${(u * dir * 14).toFixed(2)}px, 0) scale(${(0.99 + t * 0.01).toFixed(4)});`,
 		};
 	}
 
-	const navItems: NavItem[] = [
-		{ id: 'workbench', label: 'Hardware', subtitle: 'Virtual Hardware Bench' },
-		{ id: 'code', label: 'MicroZig Code', subtitle: 'Zig firmware & live flashing' },
-		{ id: 'console', label: 'Monitoring', subtitle: 'Serial logs & I2C traffic' },
-		{ id: 'environment', label: 'Environment', subtitle: 'Lux, temp, humidity & presets' },
-		{ id: 'dashboard', label: 'Sensor Dashboard', subtitle: 'Live charts & telemetry' }
-	];
+	let navItems = $derived<NavItem[]>([
+		{
+			id: 'workbench',
+			label: 'Hardware',
+			subtitle: 'Virtual Hardware Bench',
+			badge: engine.bootloaderMode ? 'UF2' : undefined,
+			badgeTone: 'info',
+		},
+		{
+			id: 'code',
+			label: 'MicroZig Code',
+			subtitle: 'Zig firmware & live flashing',
+			badge: engine.hasUnflashedChanges ? 'Edited' : undefined,
+			badgeTone: 'warn',
+		},
+		{
+			id: 'console',
+			label: 'Monitoring',
+			subtitle: 'Serial logs & I2C traffic',
+			badge: engine.lastI2CError ? 'NACK' : undefined,
+			badgeTone: 'error',
+		},
+		{
+			id: 'environment',
+			label: 'Environment',
+			subtitle: 'Lux, temp, humidity & presets',
+		},
+		{
+			id: 'dashboard',
+			label: 'Sensor Dashboard',
+			subtitle: 'Live charts & telemetry',
+		},
+	]);
 
 	let activeNavMeta = $derived(navItems.find((n) => n.id === activePage) ?? navItems[0]);
 
-	function selectPage(id: PageTab) {
+	function selectPage(id: PageTab, syncHash = true) {
 		if (id !== activePage) {
-			const oldIdx = navItems.findIndex((n) => n.id === activePage);
-			const newIdx = navItems.findIndex((n) => n.id === id);
+			const oldIdx = VALID_PAGES.indexOf(activePage);
+			const newIdx = VALID_PAGES.indexOf(id);
 			if (oldIdx !== -1 && newIdx !== -1) {
 				tabDirection = newIdx > oldIdx ? 1 : -1;
 			}
 			activePage = id;
 		}
+		if (syncHash && typeof window !== 'undefined') {
+			const targetHash = `#${id}`;
+			if (window.location.hash !== targetHash) {
+				window.history.pushState(null, '', targetHash);
+			}
+		}
 		mobileMenuOpen = false;
+	}
+
+	function navigateTo(page: PageTab, consoleTab?: ConsoleTab) {
+		if (consoleTab) {
+			activeConsoleTab = consoleTab;
+		}
+		selectPage(page);
+	}
+
+	function toggleSidebarCollapse() {
+		sidebarCollapsed = !sidebarCollapsed;
+		try {
+			window.localStorage.setItem(SIDEBAR_STORAGE_KEY, sidebarCollapsed ? '1' : '0');
+		} catch {
+			// ignore storage errors
+		}
 	}
 
 	function openDoc(topic: HardwareDocTopicId) {
@@ -95,6 +160,13 @@
 
 	onMount(() => {
 		engine.start();
+		const onHashChange = () => {
+			selectPage(readPageFromHash(), false);
+		};
+		window.addEventListener('hashchange', onHashChange);
+		return () => {
+			window.removeEventListener('hashchange', onHashChange);
+		};
 	});
 
 	onDestroy(() => {
@@ -117,7 +189,7 @@
 		mobileOpen={mobileMenuOpen}
 		onSelectPage={selectPage}
 		onOpenDoc={openDoc}
-		onToggleCollapse={() => (sidebarCollapsed = !sidebarCollapsed)}
+		onToggleCollapse={toggleSidebarCollapse}
 		onCloseMobile={() => (mobileMenuOpen = false)}
 	/>
 
@@ -129,8 +201,8 @@
 			<div
 				class="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-5"
 			>
-				<!-- Left: Mobile Sidebar Toggle + Current Active Page Heading -->
-				<div class="flex items-center gap-2.5">
+				<!-- Left: Mobile Sidebar Toggle + Current Active Page Heading & Subtitle -->
+				<div class="flex min-w-0 items-center gap-2.5">
 					<Button
 						variant="outline"
 						size="icon-sm"
@@ -140,20 +212,27 @@
 					>
 						<MenuIcon class="size-4" />
 					</Button>
-					<div class="overflow-hidden">
+					<div class="min-w-0 overflow-hidden">
 						{#key activePage}
-							<h1
+							<div
 								in:fly={{ y: tabDirection * 10, duration: 220, easing: cubicOut }}
-								class="text-sm font-bold tracking-tight sm:text-base"
+								class="flex items-baseline gap-2.5"
 							>
-								{activeNavMeta.label}
-							</h1>
+								<h1 class="truncate text-sm font-bold tracking-tight sm:text-base">
+									{activeNavMeta.label}
+								</h1>
+								<span class="hidden truncate text-xs text-muted-foreground md:inline">
+									{activeNavMeta.subtitle}
+								</span>
+							</div>
 						{/key}
 					</div>
 				</div>
 
-				<!-- Right: Hardware Controls + Theme Toggle -->
+				<!-- Right: Live Telemetry Strip + Hardware Controls + Theme Toggle -->
 				<div class="flex flex-wrap items-center gap-2">
+					<LiveTelemetryBar onNavigate={navigateTo} />
+
 					<Button
 						variant={engine.running ? 'outline' : 'default'}
 						size="sm"
@@ -269,10 +348,7 @@
 										<Button
 											variant="outline"
 											size="xs"
-											onclick={() => {
-												activeConsoleTab = 'serial';
-												selectPage('console');
-											}}
+											onclick={() => navigateTo('console', 'serial')}
 										>
 											<TerminalIcon class="size-3" />
 											<span>Serial Console</span>
@@ -280,10 +356,7 @@
 										<Button
 											variant="outline"
 											size="xs"
-											onclick={() => {
-												activeConsoleTab = 'i2c';
-												selectPage('console');
-											}}
+											onclick={() => navigateTo('console', 'i2c')}
 										>
 											<CableIcon class="size-3" />
 											<span>I2C1 Bus</span>
@@ -422,41 +495,7 @@
 								<SensorDashboard />
 							{/await}
 
-							<Card.Root size="sm">
-								<Card.Content class="flex flex-wrap items-center justify-between gap-3 py-1">
-									<div class="flex flex-wrap items-center gap-4">
-										<span class="text-xs font-semibold text-foreground">
-											Quick Environment Trigger
-										</span>
-										<div class="flex items-center gap-2">
-											<Switch
-												id="dash-live-wave"
-												size="sm"
-												bind:checked={engine.env.dynamicWave}
-											/>
-											<Label
-												for="dash-live-wave"
-												class="cursor-pointer text-xs font-medium text-emerald-700 dark:text-emerald-400"
-											>
-												Live Wave
-											</Label>
-										</div>
-									</div>
-									<div class="flex flex-wrap gap-1.5">
-										{#each ENVIRONMENT_PRESETS as preset}
-											<Button
-												variant="outline"
-												size="sm"
-												onclick={() => engine.applyPreset(preset)}
-												title={preset.description}
-											>
-												<span>{preset.icon}</span>
-												<span>{preset.label}</span>
-											</Button>
-										{/each}
-									</div>
-								</Card.Content>
-							</Card.Root>
+							<QuickEnvironmentBar idPrefix="dash" />
 						</div>
 					{/if}
 				</div>

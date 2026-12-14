@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { engine } from '$lib/sim/engine.svelte';
-	import { ENVIRONMENT_PRESETS } from '$lib/sim/presets';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Switch } from '$lib/components/ui/switch/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
@@ -11,6 +10,7 @@
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import HelpCircleIcon from '@lucide/svelte/icons/circle-help';
 
 	type LogFilter = 'all' | 'json' | 'events' | 'cmd';
 
@@ -28,6 +28,7 @@
 	let autoScroll = $state(true);
 	let activeFilter = $state<LogFilter>('all');
 	let copied = $state(false);
+	let showGuide = $state(false);
 	let cmdHistory = $state<string[]>([]);
 	let historyIdx = $state(-1);
 	let logEl: HTMLDivElement | null = null;
@@ -70,60 +71,7 @@
 		cmdInput = '';
 		cmdHistory = [raw, ...cmdHistory.filter((c) => c !== raw)].slice(0, 25);
 		historyIdx = -1;
-
-		engine.appendSerial('rx', raw);
-
-		const parts = raw.toLowerCase().split(/\s+/);
-		const cmd = parts[0];
-
-		if (cmd === 'clear') {
-			engine.clearSerial();
-			return;
-		}
-
-		// When connected to real hardware over Web Serial, transmit directly to USB-CDC
-		if (engine.serialConnected) {
-			const ok = await engine.sendSerialCommand(raw);
-			if (!ok) {
-				engine.appendSerial('warn', 'Could not write to USB Serial port (port may be read-only or closed).');
-			}
-			return;
-		}
-
-		if (cmd === 'help') {
-			engine.appendSerial(
-				'sys',
-				'Commands: help | status | scan | reset | clear | preset <sunny|night|steam|storm|cold|sun> | led <on|off>'
-			);
-		} else if (cmd === 'reset') {
-			engine.pressReset();
-		} else if (cmd === 'scan') {
-			engine.selectExample('i2c_bus_scan');
-		} else if (cmd === 'status') {
-			const l = engine.latest;
-			engine.appendSerial(
-				'info',
-				`RP2350=${engine.firmwareStatus} | BH1750(0x${engine.bh1750Address.toString(16)})=${engine.bh1750Powered ? 'PWR' : 'OFF'} | BME280(0x${engine.bme280Address.toString(16)})=${engine.bme280Powered ? 'PWR' : 'OFF'} | Latest=${l ? `${l.temp_c ?? '?'}°C ${l.hum_pct ?? '?'}% ${l.press_hpa ?? '?'}hPa ${l.lux ?? '?'}lx` : 'none'}`
-			);
-		} else if (cmd === 'led') {
-			engine.redLedOn = parts[1] !== 'off';
-			engine.appendSerial('info', `GPIO 7 Red LED set to ${engine.redLedOn ? 'HIGH' : 'LOW'}`);
-		} else if (cmd === 'preset') {
-			const q = parts[1] ?? '';
-			const found = ENVIRONMENT_PRESETS.find(
-				(p) => p.id.includes(q) || p.label.toLowerCase().includes(q)
-			);
-			if (found) {
-				engine.applyPreset(found);
-			} else {
-				engine.appendSerial(
-					'warn',
-					`Unknown preset "${q}". Try: sunny, night, steam, storm, cold, sun`
-				);
-			}
-		} else {
-			engine.appendSerial('warn', `Unknown command "${raw}". Type "help" for available commands.`);
-		}
+		await engine.runConsoleCommand(raw);
 	}
 
 	function handleCommand(e: SubmitEvent) {
@@ -217,30 +165,8 @@
 </script>
 
 <div class="flex h-full min-h-[540px] flex-1 flex-col gap-3 p-3.5 sm:p-4">
-	<!-- 1. EXPLAINER & INTERACTIVE COLOR-CODED FILTER BAR -->
-	<div
-		class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/80 bg-gradient-to-r from-sky-500/8 via-muted/30 to-emerald-500/8 px-3.5 py-2.5"
-	>
-		<div class="flex items-center gap-2.5">
-			<span
-				class="flex size-9 shrink-0 items-center justify-center rounded-xl border border-sky-500/35 bg-sky-500/15 text-sky-700 dark:text-sky-300"
-			>
-				<TerminalIcon class="size-4.5" />
-			</span>
-			<div>
-				<div class="flex flex-wrap items-center gap-1.5 text-xs font-bold text-foreground">
-					<span>What is the Serial Console?</span>
-					<span class="inline-flex items-center gap-1 font-normal text-muted-foreground">
-						<UsbIcon class="size-3 text-sky-600 dark:text-sky-400" />
-						Live USB-C text chat between the RP2350 and your computer.
-					</span>
-				</div>
-				<div class="text-[11px] text-muted-foreground">
-					Filter by message type or send a command directly to your virtual board below.
-				</div>
-			</div>
-		</div>
-
+	<!-- 1. FILTER BAR + COLLAPSIBLE GUIDE -->
+	<div class="flex flex-wrap items-center justify-between gap-2.5">
 		<!-- Filter Pills (double as the color legend!) -->
 		<div class="flex flex-wrap items-center gap-1.5">
 			<button
@@ -294,7 +220,41 @@
 				<span class="font-mono text-[10px] opacity-75">{cmdCount}</span>
 			</button>
 		</div>
+
+		<Button
+			variant={showGuide ? 'secondary' : 'ghost'}
+			size="xs"
+			onclick={() => (showGuide = !showGuide)}
+			aria-expanded={showGuide}
+		>
+			<HelpCircleIcon class="size-3" />
+			<span>Guide</span>
+		</Button>
 	</div>
+
+	{#if showGuide}
+		<div
+			class="flex items-center gap-2.5 rounded-xl border border-border/80 bg-gradient-to-r from-sky-500/8 via-muted/30 to-emerald-500/8 px-3.5 py-2.5"
+		>
+			<span
+				class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-sky-500/35 bg-sky-500/15 text-sky-700 dark:text-sky-300"
+			>
+				<TerminalIcon class="size-4" />
+			</span>
+			<div>
+				<div class="flex flex-wrap items-center gap-1.5 text-xs font-bold text-foreground">
+					<span>What is the Serial Console?</span>
+					<span class="inline-flex items-center gap-1 font-normal text-muted-foreground">
+						<UsbIcon class="size-3 text-sky-600 dark:text-sky-400" />
+						Live USB-C text chat between the RP2350 and your computer.
+					</span>
+				</div>
+				<div class="text-[11px] text-muted-foreground">
+					Filter by message type or send a command directly to your virtual (or USB-connected) board below.
+				</div>
+			</div>
+		</div>
+	{/if}
 
 	<!-- 2. THEME-AWARE TERMINAL WINDOW -->
 	<div

@@ -10,7 +10,7 @@
 
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger
-		class={buttonVariants({ variant: 'outline', size: 'icon' })}
+		class={buttonVariants({ variant: 'outline', size: 'icon-sm' })}
 		aria-label="Toggle color theme"
 	>
 		<SunIcon

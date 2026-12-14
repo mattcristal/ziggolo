@@ -3,18 +3,13 @@
 	import { Dialog } from 'bits-ui';
 	import { docsDialog } from '$lib/stores/docsDialog.svelte';
 	import { HARDWARE_DOC_MAP, type HardwareDocTopicId } from '$lib/data/hardwareDocs';
+	import { HARDWARE_TOPIC_ICONS } from '$lib/data/hardwareIcons';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
 	import * as Table from '$lib/components/ui/table/index.js';
 
 	import XIcon from '@lucide/svelte/icons/x';
-	import CpuIcon from '@lucide/svelte/icons/cpu';
-	import SunIcon from '@lucide/svelte/icons/sun';
-	import ThermometerIcon from '@lucide/svelte/icons/thermometer';
-	import CableIcon from '@lucide/svelte/icons/cable';
-	import SparklesIcon from '@lucide/svelte/icons/sparkles';
-	import UsbIcon from '@lucide/svelte/icons/usb';
 	import BookOpenIcon from '@lucide/svelte/icons/book-open';
 	import LayersIcon from '@lucide/svelte/icons/layers';
 	import CodeIcon from '@lucide/svelte/icons/code-xml';
@@ -33,6 +28,7 @@
 
 	let copiedCode = $state(false);
 	let doc = $derived(HARDWARE_DOC_MAP[docsDialog.activeTopic]);
+	let DocIcon = $derived(HARDWARE_TOPIC_ICONS[docsDialog.activeTopic].icon);
 	let guidePromise = $derived(GUIDE_LOADERS[docsDialog.activeTopic]());
 
 	$effect(() => {
@@ -65,19 +61,7 @@
 					<span
 						class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border {doc.accentClass}"
 					>
-						{#if doc.id === 'rp2350'}
-							<CpuIcon class="size-4.5" />
-						{:else if doc.id === 'bh1750'}
-							<SunIcon class="size-4.5" />
-						{:else if doc.id === 'bme280'}
-							<ThermometerIcon class="size-4.5" />
-						{:else if doc.id === 'i2c'}
-							<CableIcon class="size-4.5" />
-						{:else if doc.id === 'gpio'}
-							<SparklesIcon class="size-4.5" />
-						{:else}
-							<UsbIcon class="size-4.5" />
-						{/if}
+						<DocIcon class="size-4.5" />
 					</span>
 					<div>
 						<div class="flex flex-wrap items-center gap-2">

@@ -1,25 +1,36 @@
 <script lang="ts">
+	export interface SparklineThreshold {
+		value: number;
+		label: string;
+		color: string;
+	}
+
 	interface Props {
 		values: (number | null)[];
+		timestamps?: number[];
 		color: string;
 		unit: string;
 		height?: number;
 		minBound?: number;
 		maxBound?: number;
 		decimals?: number;
+		threshold?: SparklineThreshold;
 	}
 
 	let {
 		values,
+		timestamps,
 		color,
 		unit,
 		height = 76,
 		minBound,
 		maxBound,
 		decimals = 1,
+		threshold,
 	}: Props = $props();
 
 	let containerWidth = $state(320);
+	let hoverIdx = $state<number | null>(null);
 	let width = $derived(Math.max(120, Math.round(containerWidth)));
 	const padX = 6;
 	const padY = 8;
@@ -32,13 +43,24 @@
 		}
 		const rawMin = Math.min(...valid);
 		const rawMax = Math.max(...valid);
-		const span = Math.max(0.5, rawMax - rawMin);
-		const lo = minBound !== undefined ? Math.min(minBound, rawMin) : rawMin - span * 0.15;
-		const hi = maxBound !== undefined ? Math.max(maxBound, rawMax) : rawMax + span * 0.15;
+		// Include threshold lightly when reasonably close so users can see approaching alert lines
+		let spanMin = rawMin;
+		let spanMax = rawMax;
+		if (threshold && Number.isFinite(threshold.value)) {
+			const range = Math.max(2, rawMax - rawMin);
+			if (Math.abs(threshold.value - rawMax) <= range * 2.5 && Math.abs(threshold.value - rawMin) <= range * 2.5) {
+				spanMin = Math.min(spanMin, threshold.value);
+				spanMax = Math.max(spanMax, threshold.value);
+			}
+		}
+		const span = Math.max(0.5, spanMax - spanMin);
+		const lo = minBound !== undefined ? Math.min(minBound, spanMin) : spanMin - span * 0.15;
+		const hi = maxBound !== undefined ? Math.max(maxBound, spanMax) : spanMax + span * 0.15;
 		return { min: rawMin, max: rawMax, lo, hi: hi === lo ? lo + 1 : hi };
 	});
 
 	interface Point {
+		idx: number;
 		x: number;
 		y: number;
 		v: number;
@@ -67,10 +89,32 @@
 			const x = padX + i * stepX;
 			const norm = (v - stats.lo) / (stats.hi - stats.lo);
 			const y = padY + (1 - Math.max(0, Math.min(1, norm))) * usableH;
-			current.push({ x, y, v });
+			current.push({ idx: i, x, y, v });
 		}
 		if (current.length > 0) result.push(current);
 		return result;
+	});
+
+	let allPoints = $derived(segments.flat());
+
+	let thresholdY = $derived.by<number | null>(() => {
+		if (!threshold || valid.length === 0) return null;
+		if (threshold.value < stats.lo || threshold.value > stats.hi) return null;
+		const usableH = height - padY * 2;
+		const norm = (threshold.value - stats.lo) / (stats.hi - stats.lo);
+		return padY + (1 - Math.max(0, Math.min(1, norm))) * usableH;
+	});
+
+	let hoveredPoint = $derived.by<Point | null>(() => {
+		if (hoverIdx === null) return null;
+		return allPoints.find((p) => p.idx === hoverIdx) ?? null;
+	});
+
+	let hoveredTimeLabel = $derived.by<string | null>(() => {
+		if (!hoveredPoint || !timestamps) return null;
+		const ts = timestamps[hoveredPoint.idx];
+		if (!ts) return null;
+		return new Date(ts).toTimeString().slice(0, 8);
 	});
 
 	let linePath = $derived(
@@ -102,6 +146,29 @@
 		return lastSeg[lastSeg.length - 1] ?? null;
 	});
 
+	function handlePointerMove(e: PointerEvent) {
+		if (allPoints.length === 0) return;
+		const svg = e.currentTarget as SVGSVGElement;
+		const rect = svg.getBoundingClientRect();
+		if (rect.width <= 0) return;
+		const x = ((e.clientX - rect.left) / rect.width) * width;
+
+		let best: Point | null = null;
+		let bestDist = Infinity;
+		for (const pt of allPoints) {
+			const d = Math.abs(pt.x - x);
+			if (d < bestDist) {
+				bestDist = d;
+				best = pt;
+			}
+		}
+		hoverIdx = best ? best.idx : null;
+	}
+
+	function handlePointerLeave() {
+		hoverIdx = null;
+	}
+
 	const uid = $props.id();
 	const gradId = `spark-grad-${uid}`;
 </script>
@@ -110,8 +177,12 @@
 	<svg
 		viewBox={`0 0 ${width} ${height}`}
 		style:height="{height}px"
-		class="block w-full"
+		class="block w-full cursor-crosshair touch-none"
 		preserveAspectRatio="xMidYMid meet"
+		onpointermove={handlePointerMove}
+		onpointerleave={handlePointerLeave}
+		role="img"
+		aria-label="Live sensor sparkline chart"
 	>
 		<defs>
 			<linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
@@ -148,6 +219,32 @@
 			stroke-opacity="0.16"
 		/>
 
+		<!-- Optional Firmware Threshold Reference Line -->
+		{#if threshold && thresholdY !== null}
+			<line
+				x1={padX}
+				y1={thresholdY}
+				x2={width - padX}
+				y2={thresholdY}
+				stroke={threshold.color}
+				stroke-opacity="0.65"
+				stroke-width="1.2"
+				stroke-dasharray="4 3"
+			/>
+			<text
+				x={width - padX - 2}
+				y={Math.max(10, thresholdY - 3)}
+				text-anchor="end"
+				fill={threshold.color}
+				font-family="var(--font-mono)"
+				font-size="8.5"
+				font-weight="700"
+				opacity="0.88"
+			>
+				{threshold.label}
+			</text>
+		{/if}
+
 		{#each areaPaths as areaD}
 			<path d={areaD} fill={`url(#${gradId})`} />
 		{/each}
@@ -161,14 +258,43 @@
 				stroke-linecap="round"
 			/>
 		{/if}
-		{#if lastPoint}
+
+		<!-- Hover crosshair & inspected sample marker -->
+		{#if hoveredPoint}
+			<line
+				x1={hoveredPoint.x}
+				y1={padY}
+				x2={hoveredPoint.x}
+				y2={height - padY}
+				stroke={color}
+				stroke-opacity="0.45"
+				stroke-width="1.2"
+				stroke-dasharray="2 2"
+			/>
+			<circle cx={hoveredPoint.x} cy={hoveredPoint.y} r="7.5" fill={color} fill-opacity="0.24" />
+			<circle
+				cx={hoveredPoint.x}
+				cy={hoveredPoint.y}
+				r="4"
+				fill={color}
+				stroke="var(--card)"
+				stroke-width="1.6"
+			/>
+		{:else if lastPoint}
 			<circle cx={lastPoint.x} cy={lastPoint.y} r="3.6" fill={color} />
 			<circle cx={lastPoint.x} cy={lastPoint.y} r="7" fill={color} fill-opacity="0.22" />
 		{/if}
 	</svg>
 
-	<div class="mt-1 flex justify-between font-mono text-[11px] text-muted-foreground">
-		{#if valid.length > 0}
+	<div class="mt-1 flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
+		{#if hoveredPoint}
+			<span class="font-semibold text-foreground tabular-nums">
+				{hoveredPoint.v.toFixed(decimals)}{unit}
+			</span>
+			<span class="tabular-nums">
+				{hoveredTimeLabel ?? `sample #${hoveredPoint.idx + 1}`}
+			</span>
+		{:else if valid.length > 0}
 			<span>min {stats.min.toFixed(decimals)}{unit}</span>
 			<span>max {stats.max.toFixed(decimals)}{unit}</span>
 		{:else}

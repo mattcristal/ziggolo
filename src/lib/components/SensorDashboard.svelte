@@ -32,6 +32,7 @@
 	let humSeries = $derived(samples.map((s) => s.hum_pct));
 	let pressSeries = $derived(samples.map((s) => s.press_hpa));
 	let luxSeries = $derived(samples.map((s) => s.lux));
+	let timestamps = $derived(samples.map((s) => s.timestamp));
 
 	let displayTemp = $derived(latest?.temp_c ?? null);
 
@@ -99,40 +100,41 @@
 
 <div class="flex flex-col gap-3.5 {compact ? 'p-3.5' : ''}">
 	<!-- Header Bar -->
-	<header class="flex flex-wrap items-center justify-between gap-2.5">
-		<div class="flex flex-wrap items-center gap-2">
-			<h2 class="text-base font-semibold tracking-tight">Live Sensor Dashboard</h2>
-			<Badge
-				variant="outline"
-				class="font-mono text-[11px] {engine.sourceMode === 'serial'
-					? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-					: 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300'}"
-			>
-				{engine.sourceMode === 'serial' ? 'Real RP2350 (USB Serial)' : 'Virtual RP2350 Stream'}
-			</Badge>
-			<span class="font-mono text-xs text-muted-foreground">{samples.length} samples</span>
-		</div>
+	{#if !compact}
+		<header class="flex flex-wrap items-center justify-between gap-2.5">
+			<div class="flex flex-wrap items-center gap-2">
+				<Badge
+					variant="outline"
+					class="font-mono text-[11px] {engine.sourceMode === 'serial'
+						? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+						: 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300'}"
+				>
+					{engine.sourceMode === 'serial' ? 'Real RP2350 (USB Serial)' : 'Virtual RP2350 Stream'}
+				</Badge>
+				<span class="font-mono text-xs text-muted-foreground">{samples.length} samples</span>
+			</div>
 
-		<div class="flex flex-wrap items-center gap-1.5">
-			<Button variant="outline" size="xs" onclick={copyLatestJson} disabled={!latest}>
-				{#if copiedJson}
-					<CheckIcon class="size-3 text-emerald-600 dark:text-emerald-400" />
-					<span>Copied JSON</span>
-				{:else}
-					<CopyIcon class="size-3" />
-					<span>Copy JSON</span>
-				{/if}
-			</Button>
-			<Button variant="outline" size="xs" onclick={downloadCsv} disabled={samples.length === 0}>
-				<DownloadIcon class="size-3" />
-				<span>Export CSV</span>
-			</Button>
-			<Button variant="ghost" size="xs" onclick={() => engine.clearHistory()}>
-				<RotateCcwIcon class="size-3" />
-				<span>Reset</span>
-			</Button>
-		</div>
-	</header>
+			<div class="flex flex-wrap items-center gap-1.5">
+				<Button variant="outline" size="xs" onclick={copyLatestJson} disabled={!latest}>
+					{#if copiedJson}
+						<CheckIcon class="size-3 text-emerald-600 dark:text-emerald-400" />
+						<span>Copied JSON</span>
+					{:else}
+						<CopyIcon class="size-3" />
+						<span>Copy JSON</span>
+					{/if}
+				</Button>
+				<Button variant="outline" size="xs" onclick={downloadCsv} disabled={samples.length === 0}>
+					<DownloadIcon class="size-3" />
+					<span>Export CSV</span>
+				</Button>
+				<Button variant="ghost" size="xs" onclick={() => engine.clearHistory()}>
+					<RotateCcwIcon class="size-3" />
+					<span>Reset</span>
+				</Button>
+			</div>
+		</header>
+	{/if}
 
 	<!-- Comfort Hero Card -->
 	<Card.Root size="sm">
@@ -221,9 +223,15 @@
 				</div>
 				<SparklineChart
 					values={tempSeries}
+					{timestamps}
 					color="var(--telemetry-temp)"
 					unit="°C"
 					decimals={1}
+					threshold={{
+						value: engine.parsedConfig.tempWarnC,
+						label: `WARN ${engine.parsedConfig.tempWarnC}°C`,
+						color: '#f43f5e',
+					}}
 				/>
 			</Card.Content>
 		</Card.Root>
@@ -256,6 +264,7 @@
 				</div>
 				<SparklineChart
 					values={humSeries}
+					{timestamps}
 					color="var(--telemetry-hum)"
 					unit="%"
 					minBound={0}
@@ -291,6 +300,7 @@
 				</div>
 				<SparklineChart
 					values={pressSeries}
+					{timestamps}
 					color="var(--telemetry-press)"
 					unit=" hPa"
 					decimals={1}
@@ -324,10 +334,16 @@
 				</div>
 				<SparklineChart
 					values={luxSeries}
+					{timestamps}
 					color="var(--telemetry-lux)"
 					unit=" lx"
 					minBound={0}
 					decimals={0}
+					threshold={{
+						value: engine.parsedConfig.luxDarkThreshold,
+						label: `DARK ${engine.parsedConfig.luxDarkThreshold}lx`,
+						color: '#818cf8',
+					}}
 				/>
 			</Card.Content>
 		</Card.Root>

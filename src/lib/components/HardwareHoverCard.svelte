@@ -28,19 +28,11 @@
 <script lang="ts">
 	import { Portal } from 'bits-ui';
 	import { HARDWARE_DOC_MAP } from '$lib/data/hardwareDocs';
+	import { HOVER_ICONS, type HoverIconKey } from '$lib/data/hardwareIcons';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { rgbToHex } from '$lib/sim/metrics';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 
-	import CpuIcon from '@lucide/svelte/icons/cpu';
-	import SunIcon from '@lucide/svelte/icons/sun';
-	import ThermometerIcon from '@lucide/svelte/icons/thermometer';
-	import CableIcon from '@lucide/svelte/icons/cable';
-	import SparklesIcon from '@lucide/svelte/icons/sparkles';
-	import UsbIcon from '@lucide/svelte/icons/usb';
-	import PowerIcon from '@lucide/svelte/icons/power';
-	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
-	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import BookOpenIcon from '@lucide/svelte/icons/book-open';
 	import MousePointerClickIcon from '@lucide/svelte/icons/mouse-pointer-click';
 
@@ -68,16 +60,7 @@
 		liveDotColor: string;
 		actionHint: string;
 		isDoc: boolean;
-		icon:
-			| 'cpu'
-			| 'sun'
-			| 'thermometer'
-			| 'cable'
-			| 'sparkles'
-			| 'usb'
-			| 'power'
-			| 'reset'
-			| 'jumper';
+		icon: HoverIconKey;
 	}
 
 	let neoHex = $derived(rgbToHex(engine.neoPixel.r, engine.neoPixel.g, engine.neoPixel.b));
@@ -435,6 +418,9 @@
 		}
 	});
 
+	let iconMeta = $derived(info ? HOVER_ICONS[info.icon] : null);
+	let HoverIcon = $derived(iconMeta?.icon ?? null);
+
 	let cardWidth = $state(356);
 	let cardHeight = $state(250);
 
@@ -503,24 +489,8 @@
 							<span
 								class="flex size-5 shrink-0 items-center justify-center rounded-md bg-muted text-foreground"
 							>
-								{#if info.icon === 'cpu'}
-									<CpuIcon class="size-3 text-amber-600 dark:text-amber-400" />
-								{:else if info.icon === 'sun'}
-									<SunIcon class="size-3 text-yellow-600 dark:text-yellow-400" />
-								{:else if info.icon === 'thermometer'}
-									<ThermometerIcon class="size-3 text-emerald-600 dark:text-emerald-400" />
-								{:else if info.icon === 'cable'}
-									<CableIcon class="size-3 text-sky-600 dark:text-sky-400" />
-								{:else if info.icon === 'sparkles'}
-									<SparklesIcon class="size-3 text-rose-600 dark:text-rose-400" />
-								{:else if info.icon === 'usb'}
-									<UsbIcon class="size-3 text-purple-600 dark:text-purple-400" />
-								{:else if info.icon === 'power'}
-									<PowerIcon class="size-3 text-amber-600 dark:text-amber-400" />
-								{:else if info.icon === 'reset'}
-									<RotateCcwIcon class="size-3 text-rose-600 dark:text-rose-400" />
-								{:else}
-									<SlidersHorizontalIcon class="size-3 text-amber-600 dark:text-amber-400" />
+								{#if HoverIcon && iconMeta}
+									<HoverIcon class="size-3 {iconMeta.colorClass}" />
 								{/if}
 							</span>
 							<h4 class="text-xs font-bold leading-snug tracking-tight text-foreground">

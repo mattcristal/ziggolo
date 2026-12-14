@@ -65,7 +65,7 @@
 	<Card.Root>
 		<Card.Header class="flex flex-row flex-wrap items-center justify-between gap-3">
 			<div class="space-y-0.5">
-				<Card.Title class="text-base font-bold tracking-tight">Environment</Card.Title>
+				<Card.Title class="text-sm font-semibold tracking-tight">Scenario Presets &amp; Signal Generators</Card.Title>
 				<Card.Description class="text-xs">
 					Inject physical conditions into BH1750 &amp; BME280 silicon or jump straight to a sensor state
 				</Card.Description>
