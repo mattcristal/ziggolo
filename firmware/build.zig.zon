@@ -1,0 +1,20 @@
+.{
+    .name = .ziggolo_firmware,
+    .version = "0.1.0",
+    .minimum_zig_version = "0.14.0",
+    .dependencies = .{
+        // Pin MicroZig for your installed Zig compiler before running `zig build`:
+        //   cd firmware
+        //   zig fetch --save=microzig https://github.com/ZigEmbeddedGroup/microzig/releases/download/<release-tag>/microzig.tar.gz
+        // See https://microzig.tech/ for the release matching your Zig version.
+        .microzig = .{
+            .url = "https://github.com/ZigEmbeddedGroup/microzig/releases/download/0.14.0/microzig.tar.gz",
+            // Run `zig fetch --save=microzig <url>` to populate the verified package .hash
+        },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+    },
+}

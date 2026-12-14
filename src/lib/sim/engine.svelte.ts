@@ -1,0 +1,636 @@
+import { parseFirmwareSource } from './firmwareParser';
+import { hexToRgb } from './metrics';
+import { FIRMWARE_EXAMPLES } from './presets';
+import { executeVirtualCommand } from './serialCommands';
+import { WebSerialTransport } from './serialTransport';
+import { VirtualI2CBoard, type BusWiringState } from './virtualBus';
+import type {
+	EnvironmentPreset,
+	EnvironmentState,
+	I2CTransaction,
+	ParsedFirmwareConfig,
+	RgbColor,
+	SerialLine,
+	TelemetrySample,
+} from './types';
+
+const MAX_HISTORY = 120;
+const MAX_I2C_LOG = 80;
+const MAX_SERIAL_LINES = 180;
+
+function tryParseJsonEntries(text: string): [string, unknown][] | null {
+	if (!text.startsWith('{') || !text.endsWith('}')) return null;
+	try {
+		const obj: unknown = JSON.parse(text);
+		if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+			return Object.entries(obj as Record<string, unknown>);
+		}
+	} catch {
+		return null;
+	}
+	return null;
+}
+
+export class ZiggoloEngine {
+	// Physical simulated environment
+	public env = $state<EnvironmentState>({
+		tempC: 23.4,
+		humPct: 46.0,
+		pressHpa: 1015.2,
+		lux: 640,
+		noiseEnabled: true,
+		dynamicWave: false,
+	});
+
+	// Hardware wiring & jumper state
+	public cable1Connected = $state(true); // Feather RP2350 STEMMA QT -> BH1750
+	public cable2Connected = $state(true); // BH1750 STEMMA QT -> BME280
+	public bh1750AddrHigh = $state(false); // false = 0x23, true = 0x5C
+	public bme280SdoHigh = $state(false); // false = 0x76, true = 0x77
+
+	// Onboard Feather RP2350 state
+	public running = $state(true);
+	public bootloaderMode = $state(false);
+	public bootselPressed = $state(false);
+	public resetSeq = $state(0);
+	public redLedOn = $state(false);
+	public neoPixel = $state<RgbColor>({ r: 16, g: 214, b: 148 });
+	public usbConnected = $state(true);
+	public lastI2CPulseAt = $state(0);
+	public lastI2CPulseTarget = $state<'none' | 'bh1750' | 'bme280' | 'scan'>('none');
+	public lastI2CError = $state<string | null>(null);
+	public firmwareStatus = $state<'running' | 'paused' | 'flashing' | 'bootloader'>('running');
+
+	// Data source: Virtual RP2350 or Real Hardware via Web Serial API
+	public sourceMode = $state<'virtual' | 'serial'>('virtual');
+	public serialConnected = $state(false);
+	public serialSupported = $state(WebSerialTransport.isSupported());
+
+	// MicroZig Firmware editor state
+	public activeExampleId = $state(FIRMWARE_EXAMPLES[0].id);
+	public code = $state(FIRMWARE_EXAMPLES[0].code);
+	public flashedCode = $state(FIRMWARE_EXAMPLES[0].code);
+	public parsedConfig = $state<ParsedFirmwareConfig>({
+		mode: 'dashboard',
+		pollIntervalMs: 800,
+		bh1750Addr: 0x23,
+		bme280Addr: 0x76,
+		tempWarnC: 28.0,
+		luxDarkThreshold: 80.0,
+	});
+
+	// Live telemetry, I2C bus frames, and serial console
+	public history = $state<TelemetrySample[]>([]);
+	public latest = $state<TelemetrySample | null>(null);
+	public i2cLog = $state<I2CTransaction[]>([]);
+	public serialLines = $state<SerialLine[]>([]);
+
+	// Pure headless virtual I2C board (BH1750 + BME280 + bus protocol)
+	private board = new VirtualI2CBoard();
+
+	private bootTimeMs = Date.now();
+	private tickTimer: ReturnType<typeof setInterval> | null = null;
+	private flashTimer: ReturnType<typeof setTimeout> | null = null;
+	private scanLedTimer: ReturnType<typeof setTimeout> | null = null;
+	private i2cSeq = 1;
+	private serialSeq = 1;
+	private booted = false;
+	private destroyed = false;
+	private broadcastChannel: BroadcastChannel | null = null;
+	private serialTransport = new WebSerialTransport();
+
+	constructor() {
+		this.registerWindowApi();
+	}
+
+	private registerWindowApi(): void {
+		if (typeof window !== 'undefined') {
+			(window as unknown as Record<string, unknown>).__ziggolo = {
+				getLatest: () => this.latest,
+				getHistory: () => this.history,
+				setEnvironment: (partial: Partial<EnvironmentState>) => {
+					this.env = { ...this.env, ...partial };
+				},
+				reset: () => this.pressReset(),
+			};
+		}
+	}
+
+	public start(): void {
+		this.destroyed = false;
+		if (!this.broadcastChannel && typeof BroadcastChannel !== 'undefined') {
+			this.broadcastChannel = new BroadcastChannel('ziggolo-telemetry');
+		}
+		if (!this.booted) {
+			this.booted = true;
+			this.bootVirtualBoard();
+		} else if (this.sourceMode === 'virtual' && this.running && !this.bootloaderMode) {
+			this.startLoop();
+		}
+	}
+
+	private get wiring(): BusWiringState {
+		return {
+			cable1Connected: this.cable1Connected,
+			cable2Connected: this.cable2Connected,
+			bh1750AddrHigh: this.bh1750AddrHigh,
+			bme280SdoHigh: this.bme280SdoHigh,
+		};
+	}
+
+	public get bh1750Address(): number {
+		return VirtualI2CBoard.getBH1750Address(this);
+	}
+
+	public get bme280Address(): number {
+		return VirtualI2CBoard.getBME280Address(this);
+	}
+
+	public get bh1750Powered(): boolean {
+		return VirtualI2CBoard.isBH1750Powered(this);
+	}
+
+	public get bme280Powered(): boolean {
+		return VirtualI2CBoard.isBME280Powered(this);
+	}
+
+	public get hasUnflashedChanges(): boolean {
+		return this.code !== this.flashedCode;
+	}
+
+	public get draftConfig(): ParsedFirmwareConfig {
+		return this.parseFirmwareSource(this.code);
+	}
+
+	public get uptimeMs(): number {
+		return Math.max(0, Date.now() - this.bootTimeMs);
+	}
+
+	private nowStamp(): string {
+		const d = new Date();
+		return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+	}
+
+	public appendSerial(level: SerialLine['level'], text: string): void {
+		const jsonEntries = level === 'json' ? tryParseJsonEntries(text) : null;
+		this.serialLines = [
+			...this.serialLines.slice(-(MAX_SERIAL_LINES - 1)),
+			{ id: this.serialSeq++, timestamp: this.nowStamp(), level, text, jsonEntries },
+		];
+	}
+
+	public clearSerial(): void {
+		this.serialLines = [];
+	}
+
+	public clearI2CLog(): void {
+		this.i2cLog = [];
+	}
+
+	public clearHistory(): void {
+		this.history = [];
+		this.latest = null;
+	}
+
+	public selectExample(id: string): void {
+		const ex = FIRMWARE_EXAMPLES.find((e) => e.id === id);
+		if (!ex) return;
+		this.activeExampleId = ex.id;
+		this.code = ex.code;
+		this.flashAndRun();
+	}
+
+	public applyPreset(preset: EnvironmentPreset): void {
+		this.env.tempC = preset.tempC;
+		this.env.humPct = preset.humPct;
+		this.env.pressHpa = preset.pressHpa;
+		this.env.lux = preset.lux;
+		this.appendSerial(
+			'sys',
+			`Environment preset applied: ${preset.label} (${preset.tempC}°C, ${preset.humPct}%, ${preset.pressHpa} hPa, ${preset.lux} lx)`
+		);
+	}
+
+	public toggleCable1(): void {
+		this.cable1Connected = !this.cable1Connected;
+		if (!this.cable1Connected) {
+			this.board.onCable1Disconnected();
+			this.appendSerial(
+				'warn',
+				'STEMMA QT Cable #1 unplugged (Feather RP2350 ✕ BH1750). Both I2C sensors unpowered!'
+			);
+		} else {
+			this.appendSerial('sys', 'STEMMA QT Cable #1 reconnected (Feather RP2350 ⇄ BH1750).');
+		}
+	}
+
+	public toggleCable2(): void {
+		this.cable2Connected = !this.cable2Connected;
+		if (!this.cable2Connected) {
+			this.board.onCable2Disconnected();
+			this.appendSerial(
+				'warn',
+				'STEMMA QT Cable #2 unplugged (BH1750 ✕ BME280). BME280 disconnected from I2C1!'
+			);
+		} else {
+			this.appendSerial('sys', 'STEMMA QT Cable #2 reconnected (BH1750 ⇄ BME280).');
+		}
+	}
+
+	public toggleBH1750Address(): void {
+		this.bh1750AddrHigh = !this.bh1750AddrHigh;
+		this.appendSerial(
+			'sys',
+			`BH1750 ADDR jumper set to ${this.bh1750AddrHigh ? 'HIGH (0x5C)' : 'LOW (0x23)'}`
+		);
+	}
+
+	public toggleBME280Address(): void {
+		this.bme280SdoHigh = !this.bme280SdoHigh;
+		this.appendSerial(
+			'sys',
+			`BME280 SDO jumper set to ${this.bme280SdoHigh ? 'HIGH (0x77)' : 'LOW (0x76)'}`
+		);
+	}
+
+	public enterBootloader(): void {
+		if (this.bootloaderMode) return;
+		this.bootselPressed = true;
+		this.pressReset();
+	}
+
+	public pressReset(): void {
+		this.clearPendingTimers();
+		this.resetSeq += 1;
+		if (this.bootselPressed) {
+			this.stopLoop();
+			this.bootloaderMode = true;
+			this.running = false;
+			this.firmwareStatus = 'bootloader';
+			this.redLedOn = false;
+			this.neoPixel = { r: 0, g: 140, b: 255 };
+			this.appendSerial(
+				'sys',
+				'RP2350 Bootrom active: Mounted mass-storage drive "RP2350" (UF2 Bootloader). Release BOOTSEL & click Flash & Run.'
+			);
+			return;
+		}
+		this.bootloaderMode = false;
+		this.appendSerial('sys', 'Hardware RESET triggered on Adafruit Feather RP2350...');
+		this.bootVirtualBoard();
+	}
+
+	public toggleBootsel(): void {
+		this.bootselPressed = !this.bootselPressed;
+		this.appendSerial(
+			'sys',
+			this.bootselPressed
+				? 'BOOTSEL button held down (press RESET to enter RP2350 UF2 bootloader)'
+				: 'BOOTSEL button released'
+		);
+	}
+
+	public toggleRunPause(): void {
+		if (this.bootloaderMode) {
+			this.bootloaderMode = false;
+			this.bootVirtualBoard();
+			return;
+		}
+		this.running = !this.running;
+		if (this.running) {
+			this.firmwareStatus = 'running';
+			this.startLoop();
+			this.appendSerial('sys', 'RP2350 CPU resumed.');
+		} else {
+			this.firmwareStatus = 'paused';
+			this.stopLoop();
+			this.appendSerial('sys', 'RP2350 CPU halted.');
+		}
+	}
+
+	public parseFirmwareSource(source: string): ParsedFirmwareConfig {
+		const activeEx = FIRMWARE_EXAMPLES.find((e) => e.id === this.activeExampleId);
+		return parseFirmwareSource(source, activeEx?.mode ?? 'dashboard');
+	}
+
+	public flashAndRun(): void {
+		this.stopLoop();
+		this.clearPendingTimers();
+		if (this.serialConnected) {
+			void this.disconnectSerial();
+		}
+		this.sourceMode = 'virtual';
+		this.bootloaderMode = false;
+		this.bootselPressed = false;
+		this.firmwareStatus = 'flashing';
+		this.flashedCode = this.code;
+		this.parsedConfig = this.parseFirmwareSource(this.code);
+
+		this.appendSerial('sys', '$ zig build -Doptimize=ReleaseSmall (target: rp2350 / MicroZig)');
+		this.redLedOn = true;
+		this.neoPixel = { r: 247, g: 164, b: 29 };
+
+		this.flashTimer = setTimeout(() => {
+			this.flashTimer = null;
+			const kb = (14.2 + (this.code.length % 70) / 10).toFixed(1);
+			this.appendSerial(
+				'sys',
+				`Built zig-out/firmware/ziggolo.uf2 (${kb} KB) — Flashing RP2350 Flash (8 MB QSPI)...`
+			);
+			this.bootVirtualBoard();
+		}, 260);
+	}
+
+	public async runConsoleCommand(rawInput: string): Promise<void> {
+		const raw = rawInput.trim();
+		if (!raw) return;
+
+		this.appendSerial('rx', raw);
+
+		if (raw.toLowerCase().split(/\s+/)[0] === 'clear') {
+			this.clearSerial();
+			return;
+		}
+
+		if (this.serialConnected) {
+			const ok = await this.sendSerialCommand(raw);
+			if (!ok) {
+				this.appendSerial(
+					'warn',
+					'Could not write to USB Serial port (port may be read-only or closed).'
+				);
+			}
+			return;
+		}
+
+		executeVirtualCommand(raw, {
+			appendSerial: (level, text) => this.appendSerial(level, text),
+			clearSerial: () => this.clearSerial(),
+			pressReset: () => this.pressReset(),
+			selectExample: (id) => this.selectExample(id),
+			applyPreset: (preset) => this.applyPreset(preset),
+			setRedLed: (on) => {
+				this.redLedOn = on;
+			},
+			getStatus: () => ({
+				firmwareStatus: this.firmwareStatus,
+				bh1750Address: this.bh1750Address,
+				bh1750Powered: this.bh1750Powered,
+				bme280Address: this.bme280Address,
+				bme280Powered: this.bme280Powered,
+				latest: this.latest,
+			}),
+		});
+	}
+
+	private bootVirtualBoard(): void {
+		this.stopLoop();
+		this.clearPendingTimers();
+		this.bootTimeMs = Date.now();
+		this.board.resetAll();
+		this.lastI2CError = null;
+		this.running = true;
+		this.firmwareStatus = 'running';
+		this.flashedCode = this.code;
+		this.parsedConfig = this.parseFirmwareSource(this.code);
+
+		this.appendSerial(
+			'info',
+			`[MicroZig RP2350] Booted Adafruit Feather RP2350 @ 150 MHz | I2C1 (GP2=SDA, GP3=SCL @ 100 kHz) | Mode: ${this.parsedConfig.mode}`
+		);
+
+		this.runVirtualCycle();
+		this.startLoop();
+	}
+
+	private startLoop(): void {
+		this.stopLoop();
+		if (this.sourceMode !== 'virtual' || !this.running) return;
+		this.tickTimer = setInterval(() => {
+			this.runVirtualCycle();
+		}, this.parsedConfig.pollIntervalMs);
+	}
+
+	private stopLoop(): void {
+		if (this.tickTimer !== null) {
+			clearInterval(this.tickTimer);
+			this.tickTimer = null;
+		}
+	}
+
+	private clearPendingTimers(): void {
+		if (this.flashTimer !== null) {
+			clearTimeout(this.flashTimer);
+			this.flashTimer = null;
+		}
+		if (this.scanLedTimer !== null) {
+			clearTimeout(this.scanLedTimer);
+			this.scanLedTimer = null;
+		}
+	}
+
+	public destroy(): void {
+		this.destroyed = true;
+		this.stopLoop();
+		this.clearPendingTimers();
+		this.broadcastChannel?.close();
+		this.broadcastChannel = null;
+		if (this.serialConnected) {
+			void this.disconnectSerial();
+		}
+	}
+
+	private runVirtualCycle(): void {
+		if (!this.running || this.sourceMode !== 'virtual') return;
+		const nowMs = Date.now();
+		const result = this.board.runCycle({
+			config: this.parsedConfig,
+			wiring: this.wiring,
+			env: this.env,
+			uptimeMs: this.uptimeMs,
+			nowMs,
+			currentRedLedOn: this.redLedOn,
+		});
+
+		if (result.transactions.length > 0) {
+			const stamped: I2CTransaction[] = result.transactions.map((tx) => ({
+				id: this.i2cSeq++,
+				bus: 'I2C1',
+				...tx,
+			}));
+			// Prepend newest frames in reverse execution order (newest first)
+			this.i2cLog = [...stamped.reverse(), ...this.i2cLog].slice(0, MAX_I2C_LOG);
+			this.lastI2CPulseAt = nowMs;
+			this.lastI2CPulseTarget = result.pulseTarget;
+		}
+
+		this.lastI2CError = result.lastI2CError;
+		this.redLedOn = result.redLedOn;
+		this.neoPixel = result.neoPixel;
+
+		if (result.sample) {
+			this.pushTelemetry(result.sample);
+		}
+
+		for (const evt of result.serialEvents) {
+			this.appendSerial(evt.level, evt.text);
+		}
+
+		if (result.turnOffLedAfterMs !== undefined) {
+			if (this.scanLedTimer !== null) clearTimeout(this.scanLedTimer);
+			this.scanLedTimer = setTimeout(() => {
+				this.scanLedTimer = null;
+				this.redLedOn = false;
+			}, result.turnOffLedAfterMs);
+		}
+	}
+
+	private pushTelemetry(sample: TelemetrySample): void {
+		this.latest = sample;
+		this.history = [...this.history.slice(-(MAX_HISTORY - 1)), sample];
+		this.broadcastChannel?.postMessage(sample);
+	}
+
+	// --- Real Hardware Web Serial Bridge (USB-C CDC @ 115200 baud) ---
+
+	public async connectSerial(): Promise<void> {
+		if (!this.serialSupported) {
+			this.appendSerial(
+				'error',
+				'Web Serial API is not supported in this browser. Use Chrome, Edge, or Brave to connect a physical Feather RP2350.'
+			);
+			return;
+		}
+
+		const result = await this.serialTransport.connect({
+			onConnected: () => {
+				this.clearPendingTimers();
+				this.stopLoop();
+				this.sourceMode = 'serial';
+				this.serialConnected = true;
+				this.bootloaderMode = false;
+				this.running = true;
+				this.firmwareStatus = 'running';
+				this.appendSerial(
+					'sys',
+					'Connected to real Adafruit Feather RP2350 via Web Serial (115200 baud). Listening for MicroZig NDJSON telemetry...'
+				);
+			},
+			onLine: (line) => this.handleIncomingSerialLine(line),
+			onDisconnected: (reason) => {
+				const wasConnected = this.serialConnected;
+				this.serialConnected = false;
+				this.sourceMode = 'virtual';
+				if (reason) {
+					this.appendSerial('warn', `Web Serial: ${reason}`);
+				}
+				if (wasConnected && !this.destroyed) {
+					this.appendSerial('sys', 'Switched back to Virtual Feather RP2350.');
+					if (this.running && !this.bootloaderMode && this.firmwareStatus !== 'flashing') {
+						this.startLoop();
+					}
+				}
+			},
+		});
+
+		if (result === 'cancelled') {
+			return;
+		}
+	}
+
+	public async sendSerialCommand(command: string): Promise<boolean> {
+		if (!this.serialConnected) return false;
+		return this.serialTransport.writeLine(command);
+	}
+
+	private handleIncomingSerialLine(line: string): void {
+		if (line.startsWith('{') && line.endsWith('}')) {
+			try {
+				const parsed = JSON.parse(line) as Record<string, unknown>;
+				this.appendSerial('json', line);
+
+				const rawLux =
+					typeof parsed.lux === 'number' && Number.isFinite(parsed.lux) && parsed.lux >= 0
+						? parsed.lux
+						: null;
+				const rawTemp =
+					typeof parsed.temp_c === 'number' && Number.isFinite(parsed.temp_c)
+						? parsed.temp_c
+						: null;
+				const rawHum =
+					typeof parsed.hum_pct === 'number' && Number.isFinite(parsed.hum_pct)
+						? parsed.hum_pct
+						: null;
+				const rawPress =
+					typeof parsed.press_hpa === 'number' &&
+					Number.isFinite(parsed.press_hpa) &&
+					parsed.press_hpa > 0
+						? parsed.press_hpa
+						: null;
+
+				const bhOk = typeof parsed.bh1750_ok === 'boolean' ? parsed.bh1750_ok : rawLux !== null;
+				const bmeOk = typeof parsed.bme280_ok === 'boolean' ? parsed.bme280_ok : rawTemp !== null;
+
+				const neoHex = typeof parsed.neopixel === 'string' ? parsed.neopixel : '#10d694';
+				const parsedRgb = hexToRgb(neoHex);
+				if (parsedRgb) {
+					this.neoPixel = parsedRgb;
+				}
+
+				const sample: TelemetrySample = {
+					t_ms: typeof parsed.t_ms === 'number' ? parsed.t_ms : this.uptimeMs,
+					timestamp: Date.now(),
+					temp_c: bmeOk ? rawTemp : null,
+					hum_pct: bmeOk ? rawHum : null,
+					press_hpa: bmeOk ? rawPress : null,
+					lux: bhOk ? rawLux : null,
+					led: Boolean(parsed.led ?? true),
+					neopixel: neoHex,
+					source: 'serial',
+					bh1750_ok: bhOk,
+					bme280_ok: bmeOk,
+				};
+				this.redLedOn = sample.led;
+				this.lastI2CPulseAt = Date.now();
+				this.pushTelemetry(sample);
+				return;
+			} catch {
+				// Fall through to plain serial line
+			}
+		}
+		this.appendSerial('rx', line);
+	}
+
+	public async disconnectSerial(): Promise<void> {
+		const wasConnected = this.serialConnected;
+		await this.serialTransport.disconnect();
+		this.serialConnected = false;
+		this.sourceMode = 'virtual';
+		if (wasConnected && !this.destroyed) {
+			this.appendSerial('sys', 'Disconnected Web Serial — switched back to Virtual Feather RP2350.');
+			if (this.running && !this.bootloaderMode && this.firmwareStatus !== 'flashing') {
+				this.startLoop();
+			}
+		}
+	}
+
+	public exportCSV(): string {
+		const header = 'timestamp_iso,t_ms,source,temp_c,hum_pct,press_hpa,lux,led,neopixel\n';
+		const rows = this.history.map((s) =>
+			[
+				new Date(s.timestamp).toISOString(),
+				s.t_ms,
+				s.source,
+				s.temp_c ?? '',
+				s.hum_pct ?? '',
+				s.press_hpa ?? '',
+				s.lux ?? '',
+				s.led,
+				s.neopixel,
+			].join(',')
+		);
+		return header + rows.join('\n');
+	}
+}
+
+export const engine = new ZiggoloEngine();
