@@ -123,9 +123,9 @@
 			class="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/35 px-4 py-2.5"
 		>
 			<div class="flex flex-wrap items-center gap-2">
-				<Card.Title class="text-sm font-semibold">Interactive PCB Bench</Card.Title>
+				<Card.Title class="text-sm font-semibold">Hardware workbench</Card.Title>
 				<span class="hidden text-xs text-muted-foreground sm:inline">
-					Hover any pin, LED, or chip for info · click parts to interact &amp; inspect docs
+					Select a cable to connect it, or select a part to learn about it.
 				</span>
 			</div>
 
@@ -135,10 +135,10 @@
 						variant="outline"
 						size="xs"
 						onclick={() => onboarding.restart(engine)}
-						title="Power off the rig and replay the guided hardware setup walkthrough"
+						title="Turn off the board and start setup again"
 					>
 						<RotateCcwIcon class="size-3" />
-						<span>Replay Guide</span>
+						<span>Restart setup</span>
 					</Button>
 				{/if}
 
@@ -197,7 +197,7 @@
 					? 'hotspots-visible'
 					: ''}"
 				role="img"
-				aria-label="Interactive Adafruit Feather RP2350 with USB-C power cable and two STEMMA QT cables to BH1750 light sensor and BME280 environmental sensor"
+				aria-label="Hardware workbench with a USB power cable, a board, a light sensor and a weather sensor"
 			>
 			<defs>
 				<pattern id="bench-grid" width="24" height="24" patternUnits="userSpaceOnUse">
@@ -240,10 +240,14 @@
 			<rect x="-92" y="0" width="972" height="330" rx="12" fill="url(#bench-grid)" />
 
 			<!-- Silkscreen bench labels -->
-			<text x="-74" y="28" class="bench-label">USB 5V</text>
-			<text x="26" y="28" class="bench-label">ADA-6000 · FEATHER RP2350 HSTX</text>
-			<text x="468" y="28" class="bench-label">ADA-4681 · BH1750 LUX</text>
-			<text x="688" y="28" class="bench-label">BME280 · TEMP / HUM / PRESS</text>
+			<text x="-74" y="28" class="bench-heading">USB power</text>
+			<text x="-74" y="46" class="bench-label">USB-C · 5 V</text>
+			<text x="26" y="28" class="bench-heading">Board</text>
+			<text x="26" y="46" class="bench-label">Feather RP2350</text>
+			<text x="468" y="28" class="bench-heading">Light sensor</text>
+			<text x="468" y="46" class="bench-label">BH1750</text>
+			<text x="688" y="28" class="bench-heading">Weather sensor</text>
+			<text x="688" y="46" class="bench-label">BME280</text>
 
 			<!-- Pause / Unpowered veil -->
 			{#if wb.pausedDimOpacity > 0.005 && !engine.bootloaderMode && engine.usbConnected}
@@ -319,7 +323,7 @@
 			<!-- Cable #1: Feather RP2350 -> BH1750 -->
 			<StemmaCableSvg
 				hoverId="cable1"
-				ariaLabel="Toggle STEMMA QT Cable 1 between Feather RP2350 and BH1750"
+				ariaLabel="{engine.cable1Connected ? 'Disconnect' : 'Connect'} the light sensor cable"
 				tagConnected="ADA-4210 #1"
 				connected={engine.cable1Connected}
 				powerLive={engine.usbConnected && engine.cable1Connected}
@@ -345,7 +349,7 @@
 			<!-- Cable #2: BH1750 -> BME280 -->
 			<StemmaCableSvg
 				hoverId="cable2"
-				ariaLabel="Toggle STEMMA QT Cable 2 between BH1750 and BME280"
+				ariaLabel="{engine.cable2Connected ? 'Disconnect' : 'Connect'} the weather sensor cable"
 				tagConnected="ADA-4210 #2"
 				connected={engine.cable2Connected}
 				powerLive={engine.bme280Powered}
@@ -381,7 +385,7 @@
 							class="guided-spotlight amber"
 						/>
 						<text x="-28" y="102" text-anchor="middle" class="hotspot-tag doc">
-							STEP 1 · PLUG USB-C
+							USB CABLE
 						</text>
 					{:else if onboarding.step === 'connect_bh1750' && !engine.cable1Connected}
 						<rect
@@ -393,7 +397,7 @@
 							class="guided-spotlight sky"
 						/>
 						<text x="419" y="95" text-anchor="middle" class="hotspot-tag action">
-							STEP 2 · PLUG CABLE #1
+							LIGHT SENSOR CABLE
 						</text>
 					{:else if onboarding.step === 'try_light'}
 						<rect
@@ -405,7 +409,7 @@
 							class="guided-spotlight amber"
 						/>
 						<text x="122" y="102" text-anchor="middle" class="hotspot-tag doc">
-							NEOPIXEL
+							BOARD LIGHT
 						</text>
 						<rect
 							x="498"
@@ -416,7 +420,7 @@
 							class="guided-spotlight amber"
 						/>
 						<text x="538" y="88" text-anchor="middle" class="hotspot-tag doc">
-							WATCH LUX REACT
+							LIGHT SENSOR
 						</text>
 					{:else if onboarding.step === 'connect_bme280' && !engine.cable2Connected}
 						<rect
@@ -428,7 +432,7 @@
 							class="guided-spotlight emerald"
 						/>
 						<text x="652" y="95" text-anchor="middle" class="hotspot-tag emerald">
-							STEP 4 · PLUG CABLE #2
+							WEATHER SENSOR CABLE
 						</text>
 					{/if}
 				</g>
@@ -562,7 +566,7 @@
 					: 'border-amber-500/45 bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 dark:text-amber-300'}"
 			>
 				<PlugIcon class="size-3" />
-				<span>USB 5V: {engine.usbConnected ? 'ON' : 'OFF'}</span>
+				<span>Board power · {engine.usbConnected ? 'On' : 'Off'}</span>
 			</Button>
 
 			<Button
@@ -575,7 +579,7 @@
 					: 'border-rose-500/40 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 dark:text-rose-300'}"
 			>
 				<CableIcon class="size-3" />
-				<span>Cable #1: {engine.cable1Connected ? 'IN' : 'OUT'}</span>
+				<span>Light sensor cable · {engine.cable1Connected ? 'Connected' : 'Disconnected'}</span>
 			</Button>
 
 			<Button
@@ -588,7 +592,7 @@
 					: 'border-rose-500/40 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 dark:text-rose-300'}"
 			>
 				<CableIcon class="size-3" />
-				<span>Cable #2: {engine.cable2Connected ? 'IN' : 'OUT'}</span>
+				<span>Weather sensor cable · {engine.cable2Connected ? 'Connected' : 'Disconnected'}</span>
 			</Button>
 
 			<Button
@@ -640,7 +644,13 @@
 <HardwareHoverCard activeId={wb.hoveredId} anchorRect={wb.hoverAnchor} />
 
 <style>
-	.bench-svg :global(.bench-label) {
+	.bench-svg .bench-heading {
+		fill: var(--bench-label);
+		font-size: 15px;
+		font-weight: 700;
+	}
+
+	.bench-svg .bench-label {
 		fill: var(--bench-label);
 		font-family: var(--font-mono);
 		font-size: 10.5px;

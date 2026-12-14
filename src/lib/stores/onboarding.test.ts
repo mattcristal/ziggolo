@@ -166,7 +166,7 @@ describe('OnboardingStore', () => {
 		expect(store.completed).toBe(true);
 		expect(eng.guidedResetCount).toBe(0);
 
-		// Replay Guide powers everything down and restarts from Step 1
+		// Restart setup powers everything down and restarts from Step 1
 		store.restart(eng);
 		expect(eng.guidedResetCount).toBe(1);
 		expect(store.isActive).toBe(true);
@@ -190,6 +190,34 @@ describe('OnboardingStore', () => {
 		expect(store.isActive).toBe(false);
 		expect(store.completed).toBe(true);
 		expect(storage.getItem(ONBOARDING_STORAGE_KEY)).toBe('1');
+	});
+
+	test('restarting during the light experiment starts a fresh guide', () => {
+		const store = new OnboardingStore();
+		const eng = createFakeEngine();
+		const lightSensorConnected = {
+			usbConnected: true,
+			cable1Connected: true,
+			cable2Connected: false,
+			lux: 640,
+		};
+
+		store.init(eng);
+		store.syncHardwareState(lightSensorConnected);
+		store.dismissPopup();
+		store.markLightTested();
+		expect(store.currentMeta.number).toBe(3);
+		expect(store.lightTested).toBe(true);
+
+		store.restart(eng);
+		expect(store.currentMeta.number).toBe(1);
+		expect(store.lightTested).toBe(false);
+		expect(store.activePopup).toBeNull();
+		expect(eng.usbConnected).toBe(false);
+		expect(eng.cable1Connected).toBe(false);
+
+		store.syncHardwareState(lightSensorConnected);
+		expect(store.activePopup).toBe('bh1750');
 	});
 
 	test('handles connecting Cable #1 before plugging USB power smoothly', () => {

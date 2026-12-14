@@ -1,62 +1,6 @@
-export type OnboardingStepId =
-	| 'power_usb'
-	| 'connect_bh1750'
-	| 'try_light'
-	| 'connect_bme280'
-	| 'explore';
+import { ONBOARDING_STEPS, type OnboardingStepId, type OnboardingStepMeta } from '$lib/data/onboardingSteps';
 
 export type SensorPopupId = 'bh1750' | 'bme280';
-
-export interface OnboardingStepMeta {
-	id: OnboardingStepId;
-	number: number;
-	shortLabel: string;
-	title: string;
-	instruction: string;
-}
-
-export const ONBOARDING_STEPS: OnboardingStepMeta[] = [
-	{
-		id: 'power_usb',
-		number: 1,
-		shortLabel: 'USB Power',
-		title: 'Plug in USB-C Power',
-		instruction:
-			'Click the dangling USB-C cable on the left of the Feather RP2350 (or the USB Power button below) to supply 5 V power and boot MicroZig.',
-	},
-	{
-		id: 'connect_bh1750',
-		number: 2,
-		shortLabel: 'BH1750 Lux',
-		title: 'Connect the First Sensor (BH1750)',
-		instruction:
-			'Click STEMMA QT Cable #1 between the Feather RP2350 and the BH1750 breakout to wire 3.3 V power and I2C1 (SDA/SCL).',
-	},
-	{
-		id: 'try_light',
-		number: 3,
-		shortLabel: 'Test Light',
-		title: 'Trigger a Live Sensor Reaction',
-		instruction:
-			'Change the ambient light below 80 lx to see the Feather NeoPixel (GP21) switch to dark-room Indigo, or crank it up to brighten the photodiode.',
-	},
-	{
-		id: 'connect_bme280',
-		number: 4,
-		shortLabel: 'BME280 Env',
-		title: 'Daisy-Chain the BME280 Sensor',
-		instruction:
-			'Click STEMMA QT Cable #2 between BH1750 and BME280 to add temperature, humidity, and barometric pressure on the same I2C1 bus.',
-	},
-	{
-		id: 'explore',
-		number: 5,
-		shortLabel: 'Explore',
-		title: 'Your Hardware Rig is Live!',
-		instruction:
-			'Both I2C sensors are streaming live telemetry. Pick a next challenge below or finish the guide to explore freely.',
-	},
-];
 
 export const ONBOARDING_STORAGE_KEY = 'ziggolo:onboarding-done';
 
