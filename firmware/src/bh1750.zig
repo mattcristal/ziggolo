@@ -2,8 +2,8 @@
 const microzig = @import("microzig");
 const rp2xxx = microzig.hal;
 
-pub const DEFAULT_ADDR: rp2xxx.i2c.Address = @enumFromInt(0x23);
-pub const ALT_ADDR: rp2xxx.i2c.Address = @enumFromInt(0x5C);
+pub const DEFAULT_ADDR: rp2xxx.i2c.Address = @fromBackingInt(0x23);
+pub const ALT_ADDR: rp2xxx.i2c.Address = @fromBackingInt(0x5C);
 
 pub const Cmd = struct {
     pub const power_down: u8 = 0x00;

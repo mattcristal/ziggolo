@@ -11,9 +11,8 @@ pub fn build(b: *std.Build) void {
 
     const firmware = mb.add_firmware(.{
         .name = "ziggolo",
-        // Adafruit Feather RP2350 uses the Raspberry Pi RP2350 (Cortex-M33).
-        // Uses the RP2350 ARM target from MicroZig's rp2xxx port.
-        .target = mb.ports.rp2xxx.boards.raspberrypi.pico2_arm,
+        // Adafruit Feather RP2350 uses the Raspberry Pi RP2350 (Cortex-M33, 8 MB flash).
+        .target = mb.ports.rp2xxx.boards.adafruit.feather_rp2350,
         .optimize = .ReleaseSmall,
         .root_source_file = b.path("src/main.zig"),
     });

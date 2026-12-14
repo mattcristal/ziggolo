@@ -9,10 +9,17 @@ const std = @import("std");
 const microzig = @import("microzig");
 const rp2xxx = microzig.hal;
 const time = rp2xxx.time;
-const usb = rp2xxx.usb;
+const usb = microzig.core.usb;
 
 const bh1750_mod = @import("bh1750.zig");
 const bme280_mod = @import("bme280.zig");
+
+pub const std_options = microzig.std_options(.{});
+pub const panic = microzig.panic;
+
+comptime {
+    _ = microzig.export_startup();
+}
 
 // User-tunable constants (also parsed by Ziggolo's virtual simulator):
 pub const BH1750_ADDR: u7 = 0x23; // ADA-4681 (0x5C if ADDR jumper HIGH)
@@ -36,44 +43,41 @@ const pin_config = rp2xxx.pins.GlobalConfiguration{
 };
 
 // Native RP2350 USB-CDC virtual COM port (appears as Web Serial device over USB-C)
-var usb_device: usb.Usb(.{}) = .{};
-var usb_cdc_driver: usb.drivers.Cdc = .{};
-var usb_drivers = [_]*usb.types.DeviceDriver{&usb_cdc_driver.driver};
+const UsbDevice = rp2xxx.usb.Polled(.{});
 
-var usb_config: usb.DeviceConfiguration = .{
-    .device_descriptor = &.{
-        .descriptor_type = usb.DescType.Device,
-        .bcd_usb = 0x0200,
-        .device_class = 0xEF,
-        .device_subclass = 0x02,
-        .device_protocol = 0x01,
-        .max_packet_size0 = 64,
-        .vendor = 0x239A, // Adafruit VID
-        .product = 0x8148, // Feather RP2350 HSTX PID
-        .bcd_device = 0x0100,
-        .manufacturer_s = 1,
-        .product_s = 2,
-        .serial_s = 3,
-        .num_configurations = 1,
+var usb_device: UsbDevice = undefined;
+
+var usb_controller: usb.DeviceController(.{
+    .device_triple = .unspecified,
+    .vendor = .{ .id = 0x239A, .str = "Ziggolo" }, // Adafruit VID
+    .product = .{ .id = 0x8148, .str = "Feather RP2350 Sensor Hub" }, // Feather RP2350 HSTX PID
+    .bcd_device = .v1_00,
+    .serial = "ZIGGOLO-0001",
+    .device_capabilities = UsbDevice.device_capabilities,
+}, &.{usb.Configuration(
+    .{ .attributes = .{ .self_powered = false }, .max_current_ma = 250 },
+    .{
+        .serial = usb.drivers.CDC{
+            .itf_notifi_str = "Ziggolo CDC",
+            .itf_data_str = "Ziggolo CDC Data",
+        },
     },
-    .config_descriptor = &usb.drivers.Cdc.config_descriptor,
-    .lang_descriptor = "\x04\x03\x09\x04",
-    .descriptor_strings = &.{
-        &usb.utf8ToUtf16Le("Ziggolo"),
-        &usb.utf8ToUtf16Le("Feather RP2350 Sensor Hub"),
-        &usb.utf8ToUtf16Le("ZIGGOLO-0001"),
-    },
-    .drivers = &usb_drivers,
-};
+)}) = .init;
 
 fn usbWriteAll(bytes: []const u8) void {
-    var written: usize = 0;
+    usb_device.poll(&usb_controller);
+    const drivers = usb_controller.drivers() orelse return;
+    var tx = bytes;
     var retries: u32 = 0;
-    while (written < bytes.len and retries < 200) : (retries += 1) {
-        usb_device.task(false) catch {};
-        const slice = usb_cdc_driver.write(bytes[written..]);
-        written += slice.len;
-        if (written < bytes.len) time.sleep_us(250);
+    while (tx.len > 0 and retries < 200) : (retries += 1) {
+        tx = tx[drivers.serial.write(tx)..];
+        usb_device.poll(&usb_controller);
+        if (tx.len > 0) time.sleep_us(250);
+    }
+    retries = 0;
+    while (!drivers.serial.flush() and retries < 200) : (retries += 1) {
+        usb_device.poll(&usb_controller);
+        time.sleep_us(250);
     }
 }
 
@@ -81,7 +85,7 @@ fn sleepWhileServicingUsb(ms: u32) void {
     const start = time.get_time_since_boot();
     const target_us: u64 = start.to_us() + @as(u64, ms) * 1000;
     while (time.get_time_since_boot().to_us() < target_us) {
-        usb_device.task(false) catch {};
+        usb_device.poll(&usb_controller);
         time.sleep_us(500);
     }
 }
@@ -90,8 +94,7 @@ pub fn main() !void {
     const pins = pin_config.apply();
 
     // Initialize USB-CDC so Web Serial connects directly over USB-C
-    usb_device.init_clk();
-    usb_device.init_device(&usb_config) catch {};
+    usb_device = .init();
 
     // Also mirror telemetry on UART0 (GP0/GP1 @ 115200 baud)
     const uart0 = rp2xxx.uart.instance.num(0);
@@ -99,7 +102,7 @@ pub fn main() !void {
         .baud_rate = 115200,
         .clock_config = rp2xxx.clock_config,
     });
-    const uart_writer = uart0.writer();
+    var uart_writer = uart0.writer(.no_deadline, &.{});
 
     const i2c1 = rp2xxx.i2c.instance.num(1);
     i2c1.apply(.{
@@ -107,8 +110,8 @@ pub fn main() !void {
         .baud_rate = 100_000,
     });
 
-    const bh_addr: rp2xxx.i2c.Address = @enumFromInt(BH1750_ADDR);
-    const bme_addr: rp2xxx.i2c.Address = @enumFromInt(BME280_ADDR);
+    const bh_addr: rp2xxx.i2c.Address = @fromBackingInt(BH1750_ADDR);
+    const bme_addr: rp2xxx.i2c.Address = @fromBackingInt(BME280_ADDR);
 
     // Non-fatal init: if a STEMMA QT cable is unplugged at boot, keep running
     // and automatically re-initialize when plugged back in.
@@ -156,28 +159,27 @@ pub fn main() !void {
             "#10d694";
 
         // Emit explicit JSON nulls when a sensor is disconnected/NACKing
-        var fbs = std.io.fixedBufferStream(&line_buf);
-        const w = fbs.writer();
-        w.print("{{\"t_ms\":{d},", .{t_ms}) catch {};
+        var line_writer: std.Io.Writer = .fixed(&line_buf);
+        line_writer.print("{{\"t_ms\":{d},", .{t_ms}) catch {};
         if (env_opt) |env| {
-            w.print("\"temp_c\":{d:.2},\"hum_pct\":{d:.1},\"press_hpa\":{d:.2},", .{
+            line_writer.print("\"temp_c\":{d:.2},\"hum_pct\":{d:.1},\"press_hpa\":{d:.2},", .{
                 env.temp_c, env.hum_pct, env.press_hpa,
             }) catch {};
         } else {
-            w.writeAll("\"temp_c\":null,\"hum_pct\":null,\"press_hpa\":null,") catch {};
+            line_writer.writeAll("\"temp_c\":null,\"hum_pct\":null,\"press_hpa\":null,") catch {};
         }
         if (lux_opt) |lux| {
-            w.print("\"lux\":{d:.1},", .{lux}) catch {};
+            line_writer.print("\"lux\":{d:.1},", .{lux}) catch {};
         } else {
-            w.writeAll("\"lux\":null,") catch {};
+            line_writer.writeAll("\"lux\":null,") catch {};
         }
-        w.print("\"led\":{},\"neopixel\":\"{s}\",\"bh1750_ok\":{},\"bme280_ok\":{}}}\r\n", .{
+        line_writer.print("\"led\":{},\"neopixel\":\"{s}\",\"bh1750_ok\":{},\"bme280_ok\":{}}}\r\n", .{
             led_state, neo_hex, lux_opt != null, env_opt != null,
         }) catch {};
 
-        const line = fbs.getWritten();
+        const line = line_writer.buffered();
         usbWriteAll(line);
-        uart_writer.writeAll(line) catch {};
+        uart_writer.interface.writeAll(line) catch {};
 
         sleepWhileServicingUsb(POLL_INTERVAL_MS);
     }

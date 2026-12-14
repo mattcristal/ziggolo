@@ -80,6 +80,13 @@ const time = rp2xxx.time;
 const bh1750_mod = @import("bh1750.zig");
 const bme280_mod = @import("bme280.zig");
 
+pub const std_options = microzig.std_options(.{});
+pub const panic = microzig.panic;
+
+comptime {
+    _ = microzig.export_startup();
+}
+
 pub const BH1750_ADDR: u7 = 0x23; // ADA-4681 (0x5C if ADDR jumper HIGH)
 pub const BME280_ADDR: u7 = 0x76; // BME280 STEMMA QT (0x77 if SDO jumper HIGH)
 pub const POLL_INTERVAL_MS: u32 = 800;
@@ -99,8 +106,8 @@ pub fn main() !void {
     const i2c1 = rp2xxx.i2c.instance.num(1);
     i2c1.apply(.{ .clock_config = rp2xxx.clock_config, .baud_rate = 100_000 });
 
-    const bh_addr: rp2xxx.i2c.Address = @enumFromInt(BH1750_ADDR);
-    const bme_addr: rp2xxx.i2c.Address = @enumFromInt(BME280_ADDR);
+    const bh_addr: rp2xxx.i2c.Address = @fromBackingInt(BH1750_ADDR);
+    const bme_addr: rp2xxx.i2c.Address = @fromBackingInt(BME280_ADDR);
 
     // Non-fatal init so unplugged STEMMA QT sensors hot-recover cleanly
     var light_sensor: ?bh1750_mod.BH1750 = bh1750_mod.BH1750.init(i2c1, bh_addr) catch null;
@@ -143,6 +150,13 @@ const microzig = @import("microzig");
 const rp2xxx = microzig.hal;
 const time = rp2xxx.time;
 
+pub const std_options = microzig.std_options(.{});
+pub const panic = microzig.panic;
+
+comptime {
+    _ = microzig.export_startup();
+}
+
 pub const POLL_INTERVAL_MS: u32 = 1600;
 
 const pin_config = rp2xxx.pins.GlobalConfiguration{
@@ -157,7 +171,7 @@ pub fn main() !void {
     const pins = pin_config.apply();
     const uart0 = rp2xxx.uart.instance.num(0);
     uart0.apply(.{ .baud_rate = 115200, .clock_config = rp2xxx.clock_config });
-    const writer = uart0.writer();
+    var uart_writer = uart0.writer(.no_deadline, &.{});
 
     const i2c1 = rp2xxx.i2c.instance.num(1);
     i2c1.apply(.{ .clock_config = rp2xxx.clock_config, .baud_rate = 100_000 });
@@ -169,15 +183,15 @@ pub fn main() !void {
         // Probe every valid 7-bit address on the STEMMA QT daisy-chain
         for (0x08..0x78) |addr| {
             var rx: [1]u8 = undefined;
-            const i2c_addr: rp2xxx.i2c.Address = @enumFromInt(@as(u7, @intCast(addr)));
+            const i2c_addr: rp2xxx.i2c.Address = @fromBackingInt(@as(u7, @intCast(addr)));
             if (i2c1.read_blocking(i2c_addr, &rx, null)) |_| {
                 found += 1;
-                writer.print("ACK at 0x{X:0>2}\\r\\n", .{addr}) catch {};
+                uart_writer.interface.print("ACK at 0x{X:0>2}\\r\\n", .{addr}) catch {};
             } else |_| {}
         }
 
         // Virtual NeoPixel: Green = 2 sensors, Amber = 1 sensor, Red = none
-        _ = found;
+        uart_writer.interface.print("Found {d} I2C device(s)\\r\\n", .{found}) catch {};
         pins.led.put(0);
         time.sleep_ms(POLL_INTERVAL_MS);
     }
@@ -198,6 +212,13 @@ const time = rp2xxx.time;
 const bh1750_mod = @import("bh1750.zig");
 const bme280_mod = @import("bme280.zig");
 
+pub const std_options = microzig.std_options(.{});
+pub const panic = microzig.panic;
+
+comptime {
+    _ = microzig.export_startup();
+}
+
 pub const BH1750_ADDR: u7 = 0x23;
 pub const BME280_ADDR: u7 = 0x76;
 pub const POLL_INTERVAL_MS: u32 = 600;
@@ -215,8 +236,8 @@ pub fn main() !void {
     const i2c1 = rp2xxx.i2c.instance.num(1);
     i2c1.apply(.{ .clock_config = rp2xxx.clock_config, .baud_rate = 100_000 });
 
-    const light = try bh1750_mod.BH1750.init(i2c1, @enumFromInt(BH1750_ADDR));
-    const env_dev = try bme280_mod.BME280.init(i2c1, @enumFromInt(BME280_ADDR));
+    const light = try bh1750_mod.BH1750.init(i2c1, @fromBackingInt(BH1750_ADDR));
+    const env_dev = try bme280_mod.BME280.init(i2c1, @fromBackingInt(BME280_ADDR));
 
     while (true) {
         const lux = light.readLux() catch 0.0;
@@ -244,6 +265,13 @@ const microzig = @import("microzig");
 const rp2xxx = microzig.hal;
 const time = rp2xxx.time;
 
+pub const std_options = microzig.std_options(.{});
+pub const panic = microzig.panic;
+
+comptime {
+    _ = microzig.export_startup();
+}
+
 pub const BH1750_ADDR: u7 = 0x23;
 pub const BME280_ADDR: u7 = 0x76;
 pub const POLL_INTERVAL_MS: u32 = 1000;
@@ -259,8 +287,8 @@ pub fn main() !void {
     const i2c1 = rp2xxx.i2c.instance.num(1);
     i2c1.apply(.{ .clock_config = rp2xxx.clock_config, .baud_rate = 100_000 });
 
-    const bh_addr: rp2xxx.i2c.Address = @enumFromInt(BH1750_ADDR);
-    const bme_addr: rp2xxx.i2c.Address = @enumFromInt(BME280_ADDR);
+    const bh_addr: rp2xxx.i2c.Address = @fromBackingInt(BH1750_ADDR);
+    const bme_addr: rp2xxx.i2c.Address = @fromBackingInt(BME280_ADDR);
 
     // 1. Verify BME280 Chip ID register 0xD0 == 0x60
     var chip_id: [1]u8 = undefined;

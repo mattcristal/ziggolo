@@ -145,7 +145,7 @@ i2c1.apply(.{ .clock_config = rp2xxx.clock_config, .baud_rate = 100_000 });`
 		],
 		codeTitle: 'Decode 2-byte BH1750 lux frame (MicroZig)',
 		codeSnippet: `// MicroZig (firmware/src/bh1750.zig)
-const addr: rp2xxx.i2c.Address = @enumFromInt(0x23);
+const addr: rp2xxx.i2c.Address = @fromBackingInt(0x23);
 try i2c1.write_blocking(addr, &.{0x01}, null); // Power On
 try i2c1.write_blocking(addr, &.{0x10}, null); // Continuous High-Res (1 lx)
 
@@ -205,7 +205,7 @@ const lux: f32 = @as(f32, @floatFromInt(raw)) / 1.2;`,
 		],
 		codeTitle: 'Verify BME280 Chip ID & Burst Read (MicroZig)',
 		codeSnippet: `// MicroZig (firmware/src/bme280.zig)
-const addr: rp2xxx.i2c.Address = @enumFromInt(0x76);
+const addr: rp2xxx.i2c.Address = @fromBackingInt(0x76);
 var id: [1]u8 = undefined;
 try i2c1.write_then_read_blocking(addr, &.{0xD0}, &id, null);
 if (id[0] != 0x60) return error.UnexpectedChipId;

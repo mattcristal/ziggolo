@@ -54,12 +54,18 @@ prek run --all-files
 
 ## Running on Real Hardware
 
-The [`firmware/`](./firmware) directory contains a MicroZig project targeting the RP2350 (Zig `0.14.0+`). It reads both sensors over `I2C1` and streams NDJSON over native USB-CDC (also mirrored on `UART0` `GP0`/`GP1` at `115200` baud).
+The [`firmware/`](./firmware) directory contains a MicroZig project targeting the Adafruit Feather RP2350 (Zig `0.17.1+`, MicroZig `0.17.46`). It reads both sensors over `I2C1` and streams NDJSON over native USB-CDC (also mirrored on `UART0` `GP0`/`GP1` at `115200` baud).
 
 ```bash
 cd firmware
-zig fetch --save=microzig https://github.com/ZigEmbeddedGroup/microzig/releases/download/0.14.0/microzig.tar.gz
 zig build
+```
+
+To update the pinned MicroZig dependency in [`firmware/build.zig.zon`](./firmware/build.zig.zon):
+
+```bash
+cd firmware
+zig fetch --save=microzig https://github.com/ZigEmbeddedGroup/microzig/releases/download/0.17.46/microzig.tar.gz
 ```
 
 1. Hold **BOOTSEL**, tap **RESET**, and release **BOOTSEL** to mount the RP2350 USB drive.
