@@ -7,6 +7,7 @@
 	import { canAdvance } from '$lib/learning/evaluation';
 	import { lessons } from '$lib/learning/lessons';
 	import { Button } from '../ui/button';
+	import ContextFeedback from './ContextFeedback.svelte';
 	import ExperimentPanel from './ExperimentPanel.svelte';
 
 	let { lesson, entry = $bindable(), openLesson }: {
@@ -57,12 +58,6 @@
 	<h2 bind:this={heading} tabindex="-1" id="guided-setup-title" class="scroll-mt-32 text-xl font-semibold outline-none">{step?.phase ?? 'Lesson complete'}</h2>
 	{#if step}
 		<p class="my-4 max-w-[66ch] text-lg leading-relaxed">{step.text}</p>
-		{#if step.hint}
-			<details class="mb-4 max-w-prose text-sm">
-				<summary class="w-fit cursor-pointer font-medium text-amber-800 dark:text-amber-300">Hint</summary>
-				<p class="mt-2 rounded-lg bg-amber-500/10 p-3">{step.hint}</p>
-			</details>
-		{/if}
 		<ExperimentPanel {step} />
 		{#if step.question}
 			<div class="my-4 grid max-w-xl gap-2">
@@ -70,9 +65,9 @@
 					<button aria-pressed={choice === i} class="rounded-xl border p-4 text-left hover:bg-muted aria-pressed:border-amber-500 aria-pressed:bg-amber-500/10" onclick={() => choice = i}>{label}</button>
 				{/each}
 			</div>
-			<p role="status">{choice === undefined ? '' : ready ? 'That’s right!' : step.question.feedback + ' Try again.'}</p>
-		{:else if step.goal}
-			<p class="mt-3 font-medium text-emerald-800 dark:text-emerald-300" role="status">{ready ? 'Target reached.' : ''}</p>
+		{/if}
+		{#if step.goal || step.question}
+			<ContextFeedback {step} {ready} {choice} />
 		{/if}
 		<div class="mt-5 flex flex-wrap items-center gap-3">
 			<Button class="ziggolo-primary min-h-11 px-5" disabled={!ready} onclick={proceed}>{entry.index === lesson.steps.length-1 ? 'Finish lesson' : 'Continue'}</Button>

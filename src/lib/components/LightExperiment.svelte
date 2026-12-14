@@ -149,7 +149,7 @@
 				</li>
 			</ol>
 
-			<p class="text-sm leading-relaxed" aria-live="polite" aria-atomic="true">
+			<p class="text-sm leading-relaxed">
 				{#if reading}
 					The sensor reads <strong>{formatLux(reading.sensorLux)}</strong>.
 					That is {below ? 'below' : 'at or above'} the program’s limit of
@@ -184,7 +184,7 @@
 		</table>
 	</div>
 
-	<div role="status" class="text-sm">
+	<div class="text-sm">
 		{#if onboarding.lightTested}
 			<p class="flex items-start gap-2 font-semibold text-emerald-800 dark:text-emerald-300">
 				<CheckIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -192,12 +192,6 @@
 			</p>
 		{:else if !canCross}
 			<p class="text-muted-foreground">This sensor can’t cross the limit of {formatLux(threshold)}. Change the limit in the Code Editor or skip this experiment.</p>
-		{:else if reading}
-			<p class="text-muted-foreground">
-				{below
-					? 'Make the room brighter until the reading reaches or passes the limit.'
-					: 'Dim the room until the sensor reads below the limit.'}
-			</p>
 		{/if}
 	</div>
 

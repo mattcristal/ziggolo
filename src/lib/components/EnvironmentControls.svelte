@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { ENVIRONMENT_PRESETS } from '$lib/sim/presets';
 	import { computeAltitudeMeters, computeDewPointC } from '$lib/sim/metrics';
@@ -22,6 +23,14 @@
 	import AudioWaveformIcon from '@lucide/svelte/icons/audio-waveform';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
 	import GaugeIcon from '@lucide/svelte/icons/gauge';
+
+	let { feedback }: { feedback?: Snippet } = $props();
+	const fields = ['lux', 'tempC', 'humPct', 'pressHpa'] as const;
+	let channel = $state<number | null>(null);
+	function adjust(field: typeof fields[number], value: number) {
+		channel = fields.indexOf(field);
+		engine.env[field] = value;
+	}
 
 	let activeLightState = $derived(getLightState(engine.env.lux));
 	let activeTempState = $derived(getTempState(engine.env.tempC));
@@ -76,7 +85,7 @@
 							? 'text-emerald-600 dark:text-emerald-400'
 							: 'text-muted-foreground'}"
 					/>
-					<Switch id="env-live-wave" size="sm" bind:checked={engine.env.dynamicWave} />
+					<Switch onclick={() => channel = null} id="env-live-wave" size="sm" bind:checked={engine.env.dynamicWave} />
 					<Label
 						for="env-live-wave"
 						class="cursor-pointer text-xs font-medium {engine.env.dynamicWave
@@ -98,7 +107,7 @@
 							? 'text-emerald-600 dark:text-emerald-400'
 							: 'text-muted-foreground'}"
 					/>
-					<Switch id="env-noise" size="sm" bind:checked={engine.env.noiseEnabled} />
+					<Switch onclick={() => channel = null} id="env-noise" size="sm" bind:checked={engine.env.noiseEnabled} />
 					<Label
 						for="env-noise"
 						class="cursor-pointer text-xs font-medium {engine.env.noiseEnabled
@@ -121,7 +130,7 @@
 						type="button"
 						title={preset.description}
 						aria-pressed={active}
-						onclick={() => engine.applyPreset(preset)}
+						onclick={() => { channel = null; engine.applyPreset(preset); }}
 						class="group flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all {active
 							? 'border-amber-500/55 bg-amber-500/10 shadow-xs ring-1 ring-amber-500/25'
 							: 'border-border/80 bg-muted/30 hover:border-amber-500/40 hover:bg-muted/65'}"
@@ -146,8 +155,15 @@
 		</Card.Content>
 	</Card.Root>
 
-	<!-- FOUR SENSOR CHANNEL CARDS -->
+	<!-- Keep the live region mounted while positioning it after the active row. -->
 	<div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+		<div
+			class="col-span-full row-start-[var(--single)] empty:hidden has-[[role=status]:empty]:-mb-4 xl:row-start-[var(--double)]"
+			style:--single={channel === null ? 1 : channel + 2}
+			style:--double={channel === null ? 1 : Math.floor(channel / 2) + 2}
+		>
+			{@render feedback?.()}
+		</div>
 		<EnvironmentChannelCard
 			title="Ambient Light"
 			sensorLabel="BH1750 · {bh1750Hex}"
@@ -175,8 +191,8 @@
 			scaleCenter="Finer steps in dim light"
 			scaleRight={formatLux(MAX_ROOM_LUX)}
 			gridClass="grid-cols-3 sm:grid-cols-6"
-			onSliderChange={(position) => (engine.env.lux = sliderToLux(position))}
-			onSelectState={(v) => (engine.env.lux = v)}
+			onSliderChange={(position) => adjust('lux', sliderToLux(position))}
+			onSelectState={(v) => adjust('lux', v)}
 		/>
 
 		<EnvironmentChannelCard
@@ -205,8 +221,8 @@
 			scaleCenter="Bosch MEMS thermal die"
 			scaleRight="55 °C"
 			gridClass="grid-cols-3 sm:grid-cols-6"
-			onSliderChange={(v) => (engine.env.tempC = v)}
-			onSelectState={(v) => (engine.env.tempC = v)}
+			onSliderChange={(v) => adjust('tempC', v)}
+			onSelectState={(v) => adjust('tempC', v)}
 		/>
 
 		<EnvironmentChannelCard
@@ -230,8 +246,8 @@
 			scaleCenter="Capacitive hygrometer element"
 			scaleRight="100 %RH"
 			gridClass="grid-cols-2 sm:grid-cols-5"
-			onSliderChange={(v) => (engine.env.humPct = v)}
-			onSelectState={(v) => (engine.env.humPct = v)}
+			onSliderChange={(v) => adjust('humPct', v)}
+			onSelectState={(v) => adjust('humPct', v)}
 		/>
 
 		<EnvironmentChannelCard
@@ -255,8 +271,8 @@
 			scaleCenter="1013.25 hPa sea-level ref"
 			scaleRight="1050 hPa"
 			gridClass="grid-cols-2 sm:grid-cols-4"
-			onSliderChange={(v) => (engine.env.pressHpa = v)}
-			onSelectState={(v) => (engine.env.pressHpa = v)}
+			onSliderChange={(v) => adjust('pressHpa', v)}
+			onSelectState={(v) => adjust('pressHpa', v)}
 		/>
 	</div>
 </div>

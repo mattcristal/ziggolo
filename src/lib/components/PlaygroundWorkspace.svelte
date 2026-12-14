@@ -3,6 +3,7 @@
 	import { rgbToHex } from '$lib/sim/metrics';
 	import type { ConsoleTab, PageTab, PlaygroundRoute } from '$lib/stores/navigation';
 	import SidebarNav, { playgroundItems } from './SidebarNav.svelte';
+	import ContextFeedback from './learning/ContextFeedback.svelte';
 	import HardwareWorkbench from './HardwareWorkbench.svelte';
 	import LiveTelemetryBar from './LiveTelemetryBar.svelte';
 	import QuickEnvironmentBar from './QuickEnvironmentBar.svelte';
@@ -25,7 +26,25 @@
 	let activeConsoleTab = $derived(route.consoleTab ?? 'serial');
 	let activeNavMeta = $derived(playgroundItems[activePage]);
 	let neoHex = $derived(rgbToHex(engine.neoPixel.r, engine.neoPixel.g, engine.neoPixel.b));
+	const key = 'ziggolo:playground-feedback';
+	function preference() {
+		try {
+			const saved = localStorage.getItem(key);
+			if (saved === 'off' || saved === 'problems') return saved;
+		} catch { /* Memory only. */ }
+		return 'all';
+	}
+	let level = $state(preference());
+	$effect(() => {
+		try { localStorage.setItem(key, level); } catch { /* Memory only. */ }
+	});
 </script>
+
+{#snippet feedback()}
+	{#if !engine.serialConnected && level !== 'off'}
+		<ContextFeedback {level} />
+	{/if}
+{/snippet}
 
 <div class="mx-auto grid w-full max-w-[1480px] gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-6 lg:py-6">
 	<SidebarNav {activePage} />
@@ -35,6 +54,15 @@
 				<h1 data-view-heading tabindex="-1" class="text-2xl font-bold tracking-tight outline-none sm:text-3xl">{activeNavMeta.label}</h1>
 				<p class="mt-1 text-sm text-muted-foreground">{activeNavMeta.subtitle}</p>
 			</div>
+			{#if !engine.serialConnected}
+				<label class="flex items-center gap-2 text-sm text-muted-foreground">Learning tips
+					<select class="rounded-md border bg-background px-2 py-1.5 text-foreground" bind:value={level}>
+						<option value="all">All</option>
+						<option value="problems">Warnings &amp; problems</option>
+						<option value="off">Off</option>
+					</select>
+				</label>
+			{/if}
 			{#if activePage === 'workbench' && !engine.serialConnected}
 				<LiveTelemetryBar onNavigate={navigateTo} />
 			{/if}
@@ -46,8 +74,10 @@
 					{@render simulationNotice('Virtual workbench', 'The power, reset, and cable controls work only with the virtual board. Disconnect your real board to resume the simulation.')}
 				{:else}
 					<HardwareWorkbench />
+					{@render feedback()}
 				{/if}
 			{:else if activePage === 'code'}
+				{@render feedback()}
 				<div class="flex flex-col gap-4">
 					<Card.Root class="flex min-h-[600px] flex-col gap-0 overflow-hidden py-0">
 						{#await import('$lib/components/MicroZigEditor.svelte') then { default: MicroZigEditor }}
@@ -117,6 +147,7 @@
 					{/if}
 				</div>
 			{:else if activePage === 'console'}
+				{@render feedback()}
 				<Card.Root class="flex min-h-[600px] flex-col gap-0 overflow-hidden py-0">
 					<Tabs.Root
 						value={activeConsoleTab}
@@ -178,7 +209,7 @@
 			{:else if activePage === 'environment'}
 				<div class="flex flex-col gap-4">
 					{#await import('$lib/components/EnvironmentControls.svelte') then { default: EnvironmentControls }}
-						<EnvironmentControls />
+						<EnvironmentControls {feedback} />
 					{/await}
 
 					<Card.Root size="sm">
@@ -253,6 +284,7 @@
 
 					{#if !engine.serialConnected}
 						<QuickEnvironmentBar idPrefix="dash" />
+						{@render feedback()}
 					{/if}
 				</div>
 			{/if}
