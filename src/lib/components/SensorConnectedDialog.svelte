@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import { untrack } from 'svelte';
 	import SensorInfoDialog from '$lib/components/SensorInfoDialog.svelte';
 	import { getSensorConnectionReading } from '$lib/components/sensorConnectionReading';
@@ -23,6 +24,7 @@
 
 	const weatherMetrics = [
 		{
+			term: 'temperature' as const,
 			label: 'Temperature',
 			description: 'How hot or cold the air is.',
 			unit: '°C',
@@ -31,6 +33,7 @@
 			accent: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
 		},
 		{
+			term: 'humidity' as const,
 			label: 'Humidity',
 			description: 'How much moisture is in the air compared with what it can hold at that temperature.',
 			unit: '%',
@@ -39,6 +42,7 @@
 			accent: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
 		},
 		{
+			term: 'pressure' as const,
 			label: 'Air pressure',
 			description: 'The force of the air around us per unit area.',
 			unit: 'hPa',
@@ -161,7 +165,7 @@
 							<span class="row-span-2 flex size-8 items-center justify-center rounded-lg min-[600px]:row-span-1 {metric.accent}">
 								<metric.icon class="size-4" />
 							</span>
-							<span class="text-sm font-semibold">{metric.label}</span>
+							<span class="text-sm font-semibold"><GlossaryTerm term={metric.term} label={metric.label} /></span>
 						</dt>
 						<dd class="min-w-0">
 							{#if value != null}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 
 	import HeartPulseIcon from '@lucide/svelte/icons/heart-pulse';
@@ -67,7 +68,7 @@
 					When your board is running on its own without a screen, built-in lights act like
 					<strong class="font-semibold text-foreground">glowing emoji faces</strong>! The Feather RP2350
 					gives you a simple <strong class="font-semibold text-foreground">Red Blinking LED</strong>
-					(GPIO 7) and a color-changing <strong class="font-semibold text-foreground">RGB NeoPixel</strong>
+					(GPIO 7) and a color-changing <strong class="font-semibold text-foreground">RGB <GlossaryTerm term="neopixel" label="NeoPixel" /></strong>
 					(GPIO 21) that can shine in <strong class="font-semibold text-foreground">16.7 million colors</strong>!
 				</p>
 

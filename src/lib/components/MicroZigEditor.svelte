@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import { useEngine } from '$lib/sim/context';
 	const engine = useEngine();
 	let { guided = false }: { guided?: boolean } = $props();
@@ -162,7 +163,7 @@
 		<div class="flex flex-wrap items-center gap-3 border-b p-3">
 			<Button variant="outline" onclick={() => focusConstant('LUX_DARK_THRESHOLD')}>Select threshold value</Button>
 			<Button variant="ghost" onclick={() => engine.code = FIRMWARE_EXAMPLES[0].code}>Restore example</Button>
-			<p class="text-sm text-muted-foreground">Flash &amp; Run applies the constants to the simulated board.</p>
+			<p class="text-sm text-muted-foreground"><GlossaryTerm term="flashing" label="Flash & Run" /> applies the <GlossaryTerm term="constant" label="constants" /> to the simulated board.</p>
 		</div>
 	{:else}
 	<!-- Context Explainer Banner -->
@@ -184,11 +185,11 @@
 						</Badge>
 					</div>
 					<p class="text-[11.5px] leading-relaxed text-muted-foreground">
-						4 ready-to-run Zig firmware examples for the Feather RP2350 + BH1750 + BME280 kit. The
+						4 ready-to-run <GlossaryTerm term="zig" /> firmware examples for the Feather RP2350 + BH1750 + BME280 kit. The
 						browser does not compile arbitrary Zig—clicking
 						<strong class="font-semibold text-foreground">Flash &amp; Run</strong>
 						switches the virtual board's firmware mode and applies the
-						<strong class="font-semibold text-foreground">5 live constants</strong>
+						<strong class="font-semibold text-foreground">5 live <GlossaryTerm term="constant" label="constants" /></strong>
 						parsed below.
 					</p>
 				</div>

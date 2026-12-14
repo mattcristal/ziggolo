@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryText from '$lib/components/GlossaryText.svelte';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { rgbToHex } from '$lib/sim/metrics';
 	import type { ConsoleTab, PageTab, PlaygroundRoute } from '$lib/stores/navigation';
@@ -52,7 +53,10 @@
 		<div class="mb-4 flex flex-wrap items-end justify-between gap-2">
 			<div>
 				<h1 data-view-heading tabindex="-1" class="text-2xl font-bold tracking-tight outline-none sm:text-3xl">{activeNavMeta.label}</h1>
-				<p class="mt-1 text-sm text-muted-foreground">{activeNavMeta.subtitle}</p>
+				<p class="mt-1 text-sm text-muted-foreground"><GlossaryText text={activeNavMeta.subtitle} terms={{
+					microzig: 'MicroZig', firmware: 'firmware', serial: 'serial', i2c: 'I2C',
+					data: 'sensor data', board: 'board'
+				}} /></p>
 			</div>
 			{#if !engine.serialConnected}
 				<label class="flex items-center gap-2 text-sm text-muted-foreground">Learning tips

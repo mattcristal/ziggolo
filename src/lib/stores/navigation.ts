@@ -1,9 +1,12 @@
+import { isTermId, type TermId } from '../data/glossary';
+import { lessons } from '../learning/lessons';
+
 export const PLAYGROUND_PAGES = ['workbench', 'code', 'console', 'environment', 'dashboard'] as const;
 export type PageTab = (typeof PLAYGROUND_PAGES)[number];
 export type ConsoleTab = 'serial' | 'i2c';
 
 export type PlaygroundRoute = { view: 'playground'; page: PageTab; consoleTab?: ConsoleTab };
-export type AppRoute = { view: 'welcome' | 'learn' | 'reference' } | PlaygroundRoute;
+export type AppRoute = { view: 'welcome' } | { view: 'learn'; lesson?: string } | { view: 'reference'; term?: TermId } | PlaygroundRoute;
 
 export const WELCOME_STORAGE_KEY = 'ziggolo:welcome-complete';
 export const MODE_STORAGE_KEY = 'ziggolo:preferred-mode';
@@ -18,12 +21,17 @@ function isPlaygroundPage(value: string): value is PageTab {
 function readRoute(hash: string): AppRoute | undefined {
 	const value = hash.slice(1);
 	if (value === 'welcome' || value === 'learn' || value === 'reference') return { view: value };
+	const destination = value.slice(value.indexOf('/') + 1);
+	if (value.startsWith('reference/') && isTermId(destination)) return { view: 'reference', term: destination };
+	if (value.startsWith('learn/') && lessons.some(item => item.id === destination)) return { view: 'learn', lesson: destination };
 	if (value === 'playground') return { view: 'playground', page: 'workbench' };
 	if (value === 'console/i2c') return { view: 'playground', page: 'console', consoleTab: 'i2c' };
 	if (isPlaygroundPage(value)) return { view: 'playground', page: value };
 }
 
 export function routeHash(route: AppRoute): string {
+	if (route.view === 'reference' && route.term) return `#reference/${route.term}`;
+	if (route.view === 'learn' && route.lesson) return `#learn/${route.lesson}`;
 	if (route.view !== 'playground') return `#${route.view}`;
 	return route.page === 'console' && route.consoleTab === 'i2c' ? '#console/i2c' : `#${route.page}`;
 }

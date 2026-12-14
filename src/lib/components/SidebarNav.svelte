@@ -7,11 +7,11 @@
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 
 	export const playgroundItems = {
-		workbench: { label: 'My Board', subtitle: 'Build and try a virtual circuit', icon: CpuIcon },
+		workbench: { label: 'My Board', subtitle: 'Build a circuit on your virtual board', icon: CpuIcon },
 		code: { label: 'Code Editor', subtitle: 'Edit MicroZig firmware for the simulator', icon: CodeIcon },
 		console: { label: 'Messages', subtitle: 'Inspect serial messages and I2C traffic', icon: TerminalIcon },
 		environment: { label: 'Environment', subtitle: 'Change the virtual conditions', icon: SlidersHorizontalIcon },
-		dashboard: { label: 'Sensor Readings', subtitle: 'Watch measurements from your sensors', icon: ActivityIcon },
+		dashboard: { label: 'Sensor Readings', subtitle: 'Track sensor data over time', icon: ActivityIcon },
 	} as const satisfies Record<PageTab, { label: string; subtitle: string; icon: typeof CpuIcon }>;
 </script>
 

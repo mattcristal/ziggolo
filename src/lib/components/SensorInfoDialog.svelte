@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryText from '$lib/components/GlossaryText.svelte';
 	import type { Snippet } from 'svelte';
 	import { Dialog } from 'bits-ui';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -54,7 +55,7 @@
 						{title}
 					</Dialog.Title>
 					<Dialog.Description class="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-base">
-						{description}
+						<GlossaryText text={description} terms={{ sensor: 'sensor' }} />
 					</Dialog.Description>
 				</div>
 				<Dialog.Close
@@ -72,7 +73,7 @@
 						{#each sections as section (section.title)}
 							{@render disclosure(section.title, sectionContent)}
 							{#snippet sectionContent()}
-								{#if section.body}<p>{section.body}</p>{/if}
+								{#if section.body}<p><GlossaryText text={section.body} terms={{ lux: 'lux', current: 'current' }} /></p>{/if}
 								{#if section.examples}
 									<dl class="space-y-2 {section.body ? 'mt-3' : ''}">
 										{#each section.examples as example (example.label)}

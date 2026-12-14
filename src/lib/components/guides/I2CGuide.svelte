@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 
 	import CableIcon from '@lucide/svelte/icons/cable';
@@ -65,7 +66,7 @@
 
 				<p class="text-sm leading-relaxed text-muted-foreground">
 					Imagine connecting 10 sensors without a giant rat's nest of wires!
-					<strong class="font-semibold text-foreground">I2C</strong> ("eye-squared-see") puts every
+					<strong class="font-semibold text-foreground"><GlossaryTerm term="i2c" label="I2C" /></strong> ("eye-squared-see") puts every
 					sensor on <strong class="font-semibold text-foreground">one shared 2-wire street</strong>.
 					Each chip has its own house number (like <code class="font-mono text-foreground">0x23</code> or
 					<code class="font-mono text-foreground">0x76</code>) and only answers when its number is called!

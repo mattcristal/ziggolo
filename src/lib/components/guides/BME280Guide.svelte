@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 
 	import ThermometerIcon from '@lucide/svelte/icons/thermometer';
@@ -67,7 +68,7 @@
 				</h3>
 
 				<p class="text-sm leading-relaxed text-muted-foreground">
-					Look closely at the <strong class="font-semibold text-foreground">BME280</strong> and you will
+					Look closely at the <strong class="font-semibold text-foreground"><GlossaryTerm term="bme280" label="BME280" /></strong> and you will
 					spot a tiny silver square with a <strong class="font-semibold text-foreground">microscopic pinhole</strong>.
 					Air sneaks through that hole onto three super-tiny silicon sensors (<strong class="font-semibold text-foreground">MEMS</strong>)
 					that feel temperature, humidity, and air pressure all at once!

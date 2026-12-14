@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import type { Snippet } from 'svelte';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { ENVIRONMENT_PRESETS } from '$lib/sim/presets';
@@ -69,7 +70,7 @@
 			<div class="space-y-0.5">
 				<Card.Title class="text-sm font-semibold tracking-tight">Scenario Presets &amp; Signal Generators</Card.Title>
 				<Card.Description class="text-xs">
-					Inject physical conditions into BH1750 &amp; BME280 silicon or jump straight to a sensor state
+					Change the light reaching the <GlossaryTerm term="bh1750" /> or the air around the <GlossaryTerm term="bme280" />.
 				</Card.Description>
 			</div>
 
@@ -166,6 +167,7 @@
 		</div>
 		<EnvironmentChannelCard
 			title="Ambient Light"
+			term="lux"
 			sensorLabel="BH1750 · {bh1750Hex}"
 			sensorBadgeClass="border-amber-500/35 bg-amber-500/15 text-amber-700 dark:text-amber-300"
 			powered={engine.bh1750Powered}
@@ -197,6 +199,7 @@
 
 		<EnvironmentChannelCard
 			title="Temperature"
+			term="temperature"
 			sensorLabel="BME280 · {bme280Hex}"
 			sensorBadgeClass="border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
 			powered={engine.bme280Powered}
@@ -227,6 +230,7 @@
 
 		<EnvironmentChannelCard
 			title="Relative Humidity"
+			term="humidity"
 			sensorLabel="BME280 · {bme280Hex}"
 			sensorBadgeClass="border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
 			powered={engine.bme280Powered}
@@ -252,6 +256,7 @@
 
 		<EnvironmentChannelCard
 			title="Barometric Pressure"
+			term="pressure"
 			sensorLabel="BME280 · {bme280Hex}"
 			sensorBadgeClass="border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
 			powered={engine.bme280Powered}

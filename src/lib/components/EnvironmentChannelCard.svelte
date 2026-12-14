@@ -1,4 +1,6 @@
 <script lang="ts">
+	import GlossaryTerm from './GlossaryTerm.svelte';
+	import type { TermId } from '$lib/data/glossary';
 	import type { ChannelState } from '$lib/data/environmentChannels';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Badge } from '$lib/components/ui/badge/index.js';
@@ -6,6 +8,7 @@
 
 	interface Props {
 		title: string;
+		term: TermId;
 		sensorLabel: string;
 		sensorBadgeClass: string;
 		powered: boolean;
@@ -33,6 +36,7 @@
 
 	let {
 		title,
+		term,
 		sensorLabel,
 		sensorBadgeClass,
 		powered,
@@ -81,7 +85,7 @@
 				<div class="space-y-1.5">
 					<div class="flex flex-wrap items-center gap-2">
 						<h3 class="text-base font-bold tracking-tight text-foreground sm:text-lg">
-							{title}
+							<GlossaryTerm {term} label={title} />
 						</h3>
 						<Badge variant="outline" class="h-5 px-1.5 font-mono text-[10px] font-bold {sensorBadgeClass}">
 							{sensorLabel}

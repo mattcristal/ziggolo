@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryTerm from './GlossaryTerm.svelte';
 	import { useEngine } from '$lib/sim/context';
 	const engine = useEngine();
 	import {
@@ -218,7 +219,7 @@
 						>
 							BME280{#if !engine.serialConnected} · 0x{engine.bme280Address.toString(16).toUpperCase()}{/if}
 						</Badge>
-						<h3 class="text-xs font-semibold text-muted-foreground">Temperature</h3>
+						<h3 class="text-xs font-semibold text-muted-foreground"><GlossaryTerm term="temperature" label="Temperature" /></h3>
 					</div>
 					<span
 						class="mt-1 size-2 rounded-full {latest?.bme280_ok
@@ -259,7 +260,7 @@
 						>
 							BME280{#if !engine.serialConnected} · 0x{engine.bme280Address.toString(16).toUpperCase()}{/if}
 						</Badge>
-						<h3 class="text-xs font-semibold text-muted-foreground">Relative Humidity</h3>
+						<h3 class="text-xs font-semibold text-muted-foreground"><GlossaryTerm term="humidity" label="Relative Humidity" /></h3>
 					</div>
 					<span
 						class="mt-1 size-2 rounded-full {latest?.bme280_ok
@@ -297,7 +298,7 @@
 						>
 							BME280{#if !engine.serialConnected} · 0x{engine.bme280Address.toString(16).toUpperCase()}{/if}
 						</Badge>
-						<h3 class="text-xs font-semibold text-muted-foreground">Barometric Pressure</h3>
+						<h3 class="text-xs font-semibold text-muted-foreground"><GlossaryTerm term="pressure" label="Barometric Pressure" /></h3>
 					</div>
 					<span class="font-mono text-[11px] text-muted-foreground">
 						{latest?.press_hpa != null ? classifyPressure(latest.press_hpa) : 'Offline'}
@@ -331,7 +332,7 @@
 						>
 							BH1750{#if !engine.serialConnected} · 0x{engine.bh1750Address.toString(16).toUpperCase()}{/if}
 						</Badge>
-						<h3 class="text-xs font-semibold text-muted-foreground">Ambient Light</h3>
+						<h3 class="text-xs font-semibold text-muted-foreground"><GlossaryTerm term="lux" label="Ambient Light" /></h3>
 					</div>
 					<span class="font-mono text-[11px] font-medium text-muted-foreground">
 						{lightInfo.label}

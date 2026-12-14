@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryTerm from './GlossaryTerm.svelte';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { formatHexBytes } from '$lib/sim/metrics';
 	import type { I2CTransaction } from '$lib/sim/types';
@@ -192,17 +193,17 @@
 					<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
 						<span class="font-bold text-foreground">What is the I2C1 Bus?</span>
 						<span class="text-muted-foreground">
-							A microscope on the two STEMMA QT signal wires
-							(<strong class="font-semibold text-sky-600 dark:text-sky-400">Blue SDA = Data</strong>,
-							<strong class="font-semibold text-amber-600 dark:text-amber-400">Yellow SCL = Clock</strong>)
-							watching the RP2350 and sensors talk in raw hex.
+							Follow messages on the two <GlossaryTerm term="stemma" /> signal wires
+							(<strong class="font-semibold text-sky-600 dark:text-sky-400">Blue <GlossaryTerm term="sda" /> = Data</strong>,
+							<strong class="font-semibold text-amber-600 dark:text-amber-400">Yellow <GlossaryTerm term="scl" /> = Clock</strong>)
+							between the board and its sensors.
 						</span>
 					</div>
 
 					<div class="grid grid-cols-1 gap-1.5 text-[11px] sm:grid-cols-2 lg:grid-cols-4">
 						<div class="rounded-lg border border-border/70 bg-card/80 px-2.5 py-1.5 text-muted-foreground">
 							<span class="font-mono font-bold text-amber-700 dark:text-amber-300">Addr</span>
-							— Chip mailbox (<code class="font-mono text-foreground">0x23</code> Lux, <code class="font-mono text-foreground">0x76</code> Env)
+							— <GlossaryTerm term="address" /> (<code class="font-mono text-foreground">0x23</code> Lux, <code class="font-mono text-foreground">0x76</code> Env)
 						</div>
 						<div class="rounded-lg border border-border/70 bg-card/80 px-2.5 py-1.5 text-muted-foreground">
 							<span class="font-mono font-bold text-sky-700 dark:text-sky-300">Dir</span>
@@ -210,12 +211,12 @@
 						</div>
 						<div class="rounded-lg border border-border/70 bg-card/80 px-2.5 py-1.5 text-muted-foreground">
 							<span class="font-mono font-bold text-emerald-700 dark:text-emerald-300">TX / RX</span>
-							— Exact raw hex bytes sent &amp; received
+							— Sent and received <GlossaryTerm term="byte" label="bytes" /> in <GlossaryTerm term="hex" label="hex" />
 						</div>
 						<div class="rounded-lg border border-border/70 bg-card/80 px-2.5 py-1.5 text-muted-foreground">
-							<span class="font-mono font-bold text-emerald-700 dark:text-emerald-300">ACK</span> /
-							<span class="font-mono font-bold text-rose-700 dark:text-rose-300">NACK</span>
-							— "Got it!" vs. unplugged or wrong address
+							<span class="font-mono font-bold text-emerald-700 dark:text-emerald-300"><GlossaryTerm term="ack" /></span> /
+							<span class="font-mono font-bold text-rose-700 dark:text-rose-300"><GlossaryTerm term="nack" /></span>
+							— Did the device answer its address?
 						</div>
 					</div>
 				</div>

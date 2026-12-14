@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryText from '$lib/components/GlossaryText.svelte';
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { ZiggoloEngine } from '$lib/sim/engine.svelte';
 	import { provideEngine } from '$lib/sim/context';
@@ -57,7 +58,9 @@
 {#key entry.index}
 	<h2 bind:this={heading} tabindex="-1" id="guided-setup-title" class="scroll-mt-32 text-xl font-semibold outline-none">{step?.phase ?? 'Lesson complete'}</h2>
 	{#if step}
-		<p class="my-4 max-w-[66ch] text-lg leading-relaxed">{step.text}</p>
+		<p class="my-4 max-w-[66ch] text-lg leading-relaxed">
+			<GlossaryText text={step.text} terms={step.terms ?? {}} />
+		</p>
 		<ExperimentPanel {step} />
 		{#if step.question}
 			<div class="my-4 grid max-w-xl gap-2">

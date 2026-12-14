@@ -1,3 +1,5 @@
+import type { TermId } from '../data/glossary';
+
 export const phases = ['Learn', 'Predict', 'Experiment', 'Observe', 'Understand', 'Apply'] as const;
 export type Phase = typeof phases[number];
 export type Goal = 'power' | 'dark' | 'bright' | 'pressure' | 'tropical' | 'messages'
@@ -11,6 +13,7 @@ export interface Question {
 export interface Step {
 	phase: Phase;
 	text: string;
+	terms?: Partial<Record<TermId, string>>;
 	panel?: Panel;
 	goal?: Goal;
 	question?: Question;

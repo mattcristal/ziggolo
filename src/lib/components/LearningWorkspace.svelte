@@ -6,10 +6,15 @@
 	import { Button } from './ui/button';
 	import LessonLayout from './learning/LessonLayout.svelte';
 
+	let { initialLesson }: { initialLesson?: string } = $props();
+
 	function load() {
 		let raw;
 		try { raw = localStorage.getItem(key); } catch { /* Memory only. */ }
-		return restore(raw, onboarding.stepIndex, onboarding.completed);
+		const saved = restore(raw, onboarding.stepIndex, onboarding.completed);
+		const linked = lessons.find(item => item.id === initialLesson);
+		if (linked) select(saved, linked);
+		return saved;
 	}
 
 	let progress = $state(load());
@@ -29,6 +34,7 @@
 		const next = lessons.find(l => l.id === id);
 		if (!next) return;
 		select(progress, next, restart);
+		if (initialLesson) window.history.replaceState(null, '', '#learn');
 		revision++;
 		menu.open = false;
 		await tick();

@@ -61,7 +61,7 @@
 
 		const samePlaygroundPage = previous?.view === 'playground' && next.view === 'playground'
 			&& previous.page === next.page;
-		if (previous && !samePlaygroundPage) {
+		if (previous && !samePlaygroundPage && !(next.view === 'reference' && next.term)) {
 			void tick().then(() => {
 				main.querySelector<HTMLElement>('[data-view-heading]')?.focus({ preventScroll: true });
 				window.scrollTo(0, 0);
@@ -150,11 +150,11 @@
 		{#if route?.view === 'welcome'}
 			<WelcomeScreen playgroundHref={routeHash(playground)} onConnect={(trigger) => hardwareControls?.openConnection(trigger)} />
 		{:else if route?.view === 'learn'}
-			<LearningWorkspace />
+			{#key route.lesson}<LearningWorkspace initialLesson={route.lesson} />{/key}
 		{:else if route?.view === 'playground'}
 			<PlaygroundWorkspace {route} {navigateTo} />
 		{:else if route?.view === 'reference'}
-			<ReferenceWorkspace />
+			<ReferenceWorkspace term={route.term} />
 		{/if}
 	</main>
 

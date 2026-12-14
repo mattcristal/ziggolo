@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 
 	import SunIcon from '@lucide/svelte/icons/sun';
@@ -80,7 +81,7 @@
 					Inside the <strong class="font-semibold text-foreground">BH1750</strong> is a tiny
 					light-catching window called a <strong class="font-semibold text-foreground">photodiode</strong>.
 					When light rays hit it, the chip turns them straight into a clean number called
-					<strong class="font-semibold text-foreground">Lux (lx)</strong>—tuned to see brightness
+					<strong class="font-semibold text-foreground"><GlossaryTerm term="lux" label="Lux" /> (lx)</strong>—tuned to see brightness
 					almost the exact same way human eyes do!
 				</p>
 

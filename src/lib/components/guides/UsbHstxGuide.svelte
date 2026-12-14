@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 
 	import UsbIcon from '@lucide/svelte/icons/usb';
@@ -35,7 +36,7 @@
 				</h3>
 
 				<p class="text-sm leading-relaxed text-muted-foreground">
-					On the left edge sits a familiar <strong class="font-semibold text-foreground">USB-C port</strong>
+					On the left edge sits a familiar <strong class="font-semibold text-foreground"><GlossaryTerm term="usb" label="USB-C" /> port</strong>
 					that powers the board, uploads your code, and streams live sensor data straight into your web browser.
 					On the other side is RP2350's brand-new <strong class="font-semibold text-foreground">22-pin HSTX port</strong>—a
 					turbo express lane that can draw crisp video directly onto a real monitor!

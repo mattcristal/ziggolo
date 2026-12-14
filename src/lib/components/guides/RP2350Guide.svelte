@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 
 	import CpuIcon from '@lucide/svelte/icons/cpu';
@@ -132,7 +133,7 @@
 				<p class="text-sm leading-relaxed text-muted-foreground">
 					Imagine shrinking a super-fast computer down to the size of your
 					<strong class="font-semibold text-foreground">fingernail</strong>! Unlike a laptop that
-					waits for Windows or macOS to load, the <strong class="font-semibold text-foreground">RP2350</strong>
+					waits for Windows or macOS to load, the <strong class="font-semibold text-foreground"><GlossaryTerm term="rp2350" label="RP2350" /></strong>
 					wakes up in a blink and runs your code directly—talking straight to LEDs, buttons,
 					motors, screens, and sensors.
 				</p>
