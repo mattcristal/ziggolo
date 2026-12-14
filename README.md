@@ -43,6 +43,15 @@ bun run dev
 | `bun run build` | Build production bundle to `dist/` |
 | `bun run preview` | Serve the production build locally |
 
+### Git Hooks
+
+This repository uses [prek](https://prek.j178.dev/) (configured in [`prek.toml`](./prek.toml)) for fast `pre-commit` and `pre-push` checks (file hygiene, syntax validation, `svelte-check`, `bun test`, `zig fmt` when Zig is installed, and `vite build` on push):
+
+```bash
+prek install
+prek run --all-files
+```
+
 ## Running on Real Hardware
 
 The [`firmware/`](./firmware) directory contains a MicroZig project targeting the RP2350 (Zig `0.14.0+`). It reads both sensors over `I2C1` and streams NDJSON over native USB-CDC (also mirrored on `UART0` `GP0`/`GP1` at `115200` baud).
