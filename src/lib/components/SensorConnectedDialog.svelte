@@ -8,7 +8,8 @@
 	import { HARDWARE_TOPIC_ICONS } from '$lib/data/hardwareIcons';
 	import { formatLuxValue } from '$lib/data/lightEnvironment';
 	import { SENSOR_LESSONS } from '$lib/data/sensorLessons';
-	import { engine } from '$lib/sim/engine.svelte';
+	import { useEngine } from '$lib/sim/context';
+	const engine = useEngine();
 	import type { TelemetrySample } from '$lib/sim/types';
 	import { onboarding, type SensorPopupId } from '$lib/stores/onboarding.svelte';
 	import { docsDialog } from '$lib/stores/docsDialog.svelte';

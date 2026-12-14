@@ -1,0 +1,20 @@
+import type { ZiggoloEngine } from '../sim/engine.svelte';
+import { FIRMWARE_EXAMPLES } from '../sim/presets';
+
+export const roomLimits = [150, 400];
+export const channels = [
+	['lux', 'Brightness', 0, 1000, 'lux'],
+	['tempC', 'Temperature', 10, 40, '°C'],
+	['humPct', 'Relative humidity', 10, 100, '%'],
+	['pressHpa', 'Air pressure', 950, 1050, 'hPa'],
+] as const;
+
+export function programWithLimit(limit: number) {
+	return FIRMWARE_EXAMPLES[0].code.replace(/(LUX_DARK_THRESHOLD: f32 = )[0-9.]+/,
+		(_, prefix) => prefix + limit.toFixed(1));
+}
+
+export function configureRoom(engine: ZiggoloEngine, limit: number) {
+	engine.code = programWithLimit(limit);
+	engine.flashAndRun();
+}

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { engine } from '$lib/sim/engine.svelte';
+	import { useEngine } from '$lib/sim/context';
+	const engine = useEngine();
 	import type { HardwareDocTopicId } from '$lib/data/hardwareDocs';
 	import { BOTTOM_HEADER_PINS, TOP_HEADER_PINS } from '$lib/data/featherPinout';
 	import type { WorkbenchHoverId } from '$lib/components/HardwareHoverCard.svelte';

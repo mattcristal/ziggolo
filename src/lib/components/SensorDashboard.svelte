@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { engine } from '$lib/sim/engine.svelte';
+	import { useEngine } from '$lib/sim/context';
+	const engine = useEngine();
 	import {
 		classifyLight,
 		classifyPressure,

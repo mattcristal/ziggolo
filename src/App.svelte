@@ -26,9 +26,8 @@
 	let route = $state<AppRoute>();
 	let playground = $state(readLastPlayground(getStorage()));
 	let docsEverOpened = $state(false);
-	let hardwareControls: HardwareModeControls;
+	let hardwareControls = $state<HardwareModeControls>();
 	let main: HTMLElement;
-	let simulationInUse = false;
 
 	$effect(() => {
 		if (docsDialog.isOpen) docsEverOpened = true;
@@ -42,18 +41,6 @@
 		}
 	}
 
-	function prepareLessonCircuit() {
-		engine.enterGuidedInitialState();
-		if (onboarding.stepIndex >= 2) engine.toggleCable1();
-		if (onboarding.stepIndex >= 4) engine.toggleCable2();
-		if (onboarding.stepIndex >= 1) engine.powerOn();
-	}
-
-	function restartLesson() {
-		onboarding.restart();
-		prepareLessonCircuit();
-	}
-
 	function navigateTo(page: PageTab, consoleTab?: ConsoleTab) {
 		const next: AppRoute = { view: 'playground', page, consoleTab };
 		const hash = routeHash(next);
@@ -65,15 +52,7 @@
 		const previous = route;
 		if (previous && routeHash(previous) === routeHash(next)) return;
 
-		if (next.view === 'learn') {
-			onboarding.begin();
-			if (!simulationInUse && !onboarding.completed && !engine.serialConnected) prepareLessonCircuit();
-			simulationInUse = true;
-		}
-		if (next.view === 'playground') {
-			playground = next;
-			simulationInUse = true;
-		}
+		if (next.view === 'playground') playground = next;
 		if (next.view !== 'learn') onboarding.activePopup = null;
 		docsDialog.close();
 		hardwareControls?.closeConnection();
@@ -146,11 +125,13 @@
 			</nav>
 
 			<div class="col-start-2 row-start-1 flex items-center justify-end gap-1.5 sm:col-start-3 sm:gap-2">
+				{#if route?.view !== 'learn'}
 				<HardwareModeControls
 					bind:this={hardwareControls}
-					showSimulationControls={route?.view === 'playground' || route?.view === 'learn'}
+					showSimulationControls={route?.view === 'playground'}
 					onConnected={() => navigateTo('dashboard')}
 				/>
+				{/if}
 				<ThemeToggle />
 			</div>
 		</div>
@@ -167,9 +148,9 @@
 		{/if}
 
 		{#if route?.view === 'welcome'}
-			<WelcomeScreen playgroundHref={routeHash(playground)} onConnect={(trigger) => hardwareControls.openConnection(trigger)} />
+			<WelcomeScreen playgroundHref={routeHash(playground)} onConnect={(trigger) => hardwareControls?.openConnection(trigger)} />
 		{:else if route?.view === 'learn'}
-			<LearningWorkspace onRestart={restartLesson} />
+			<LearningWorkspace />
 		{:else if route?.view === 'playground'}
 			<PlaygroundWorkspace {route} {navigateTo} />
 		{:else if route?.view === 'reference'}

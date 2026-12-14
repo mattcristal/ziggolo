@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { engine } from '$lib/sim/engine.svelte';
+	import { useEngine } from '$lib/sim/context';
+	const engine = useEngine();
 	import type { HardwareDocTopicId } from '$lib/data/hardwareDocs';
 	import type { WorkbenchHoverId } from '$lib/components/HardwareHoverCard.svelte';
 	import { activateOnKey } from './cableGeometry';

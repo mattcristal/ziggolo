@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { engine } from '$lib/sim/engine.svelte';
+	import { useEngine } from '$lib/sim/context';
+	const engine = useEngine();
+	let { guided = false }: { guided?: boolean } = $props();
 	import { FIRMWARE_EXAMPLES } from '$lib/sim/presets';
 	import { highlightZig } from '$lib/utils/zigHighlight';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -156,6 +158,13 @@
 </script>
 
 <div class="flex h-full min-h-[600px] flex-1 flex-col">
+	{#if guided}
+		<div class="flex flex-wrap items-center gap-3 border-b p-3">
+			<Button variant="outline" onclick={() => focusConstant('LUX_DARK_THRESHOLD')}>Select threshold value</Button>
+			<Button variant="ghost" onclick={() => engine.code = FIRMWARE_EXAMPLES[0].code}>Restore example</Button>
+			<p class="text-sm text-muted-foreground">Flash &amp; Run applies the constants to the simulated board.</p>
+		</div>
+	{:else}
 	<!-- Context Explainer Banner -->
 	<div
 		class="border-b border-border bg-gradient-to-r from-amber-500/8 via-muted/25 to-sky-500/8 px-4 py-3"
@@ -272,6 +281,7 @@
 		{/each}
 	</div>
 
+	{/if}
 	<!-- Description + actions -->
 	<div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-border px-4 py-2.5">
 		<div class="flex min-w-[180px] flex-1 flex-wrap items-center gap-2">

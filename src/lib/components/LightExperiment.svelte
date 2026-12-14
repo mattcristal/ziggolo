@@ -15,10 +15,15 @@
 		sliderToLux,
 	} from '$lib/data/lightEnvironment';
 	import { BH1750Emulator } from '$lib/sim/bh1750';
-	import { engine } from '$lib/sim/engine.svelte';
+	import { useEngine } from '$lib/sim/context';
+	const engine = useEngine();
 	import { rgbToHex } from '$lib/sim/metrics';
-	import { onboarding } from '$lib/stores/onboarding.svelte';
+	import { OnboardingStore } from '$lib/stores/onboarding.svelte';
 
+	let { sliderOnly = false }: { sliderOnly?: boolean } = $props();
+	const onboarding = new OnboardingStore();
+	onboarding.started = true;
+	onboarding.step = 'try_light';
 	const presetIcons = { dark: MoonIcon, office: LampDeskIcon, sun: SunIcon };
 	const ledLabels: Record<string, string> = {
 		'#000000': 'Off',
@@ -79,6 +84,7 @@
 {/snippet}
 
 <div class="flex w-full max-w-5xl flex-col gap-4">
+	{#if !sliderOnly}
 	<div class="flex flex-wrap gap-2" role="group" aria-label="Light presets">
 		{#each GUIDED_LIGHT_PRESETS as preset (preset.id)}
 			{@const Icon = presetIcons[preset.id]}
@@ -95,6 +101,7 @@
 		{/each}
 	</div>
 
+	{/if}
 	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:gap-6">
 		<div class="space-y-4 rounded-lg border border-border bg-background/70 p-3 sm:p-4">
 			<div>

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { engine } from '$lib/sim/engine.svelte';
+	import { useEngine } from '$lib/sim/context';
+	const engine = useEngine();
 	import { rgbToHex } from '$lib/sim/metrics';
 	import { docsDialog } from '$lib/stores/docsDialog.svelte';
 	import { onboarding } from '$lib/stores/onboarding.svelte';

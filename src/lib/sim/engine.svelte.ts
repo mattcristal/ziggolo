@@ -135,8 +135,8 @@ export class ZiggoloEngine {
 		return this.readings.serialLines;
 	}
 
-	constructor() {
-		this.registerWindowApi();
+	constructor(private readonly isolated = false) {
+		if (!isolated) this.registerWindowApi();
 	}
 
 	private registerWindowApi(): void {
@@ -154,7 +154,7 @@ export class ZiggoloEngine {
 
 	public start(): void {
 		this.destroyed = false;
-		if (!this.broadcastChannel && typeof BroadcastChannel !== 'undefined') {
+		if (!this.isolated && !this.broadcastChannel && typeof BroadcastChannel !== 'undefined') {
 			this.broadcastChannel = new BroadcastChannel('ziggolo-telemetry');
 		}
 		if (!this.usbConnected || this.serialConnected) {
@@ -620,6 +620,10 @@ export class ZiggoloEngine {
 		}
 	}
 
+	public sampleEnvironment(): void {
+		this.runVirtualCycle();
+	}
+
 	private runVirtualCycle(): void {
 		if (!this.usbConnected || this.firmwareStatus !== 'running' || this.sourceMode !== 'virtual') return;
 		const lightOnly = this.lightExperimentActive;
@@ -692,6 +696,7 @@ export class ZiggoloEngine {
 	// --- Real Hardware Web Serial Bridge (USB-C CDC @ 115200 baud) ---
 
 	public async connectSerial(): Promise<'connected' | 'cancelled' | 'error'> {
+		if (this.isolated) return 'cancelled';
 		if (this.serialConnected || this.serialConnecting || this.serialDisconnecting || this.destroyed) {
 			return 'cancelled';
 		}
