@@ -2,14 +2,18 @@
 	import { engine } from '$lib/sim/engine.svelte';
 	import { rgbToHex } from '$lib/sim/metrics';
 	import { docsDialog } from '$lib/stores/docsDialog.svelte';
+	import { onboarding } from '$lib/stores/onboarding.svelte';
 	import type { HardwareDocTopicId } from '$lib/data/hardwareDocs';
+	import type { PageTab } from './SidebarNav.svelte';
 	import HardwareHoverCard, {
 		type WorkbenchHoverId,
 	} from '$lib/components/HardwareHoverCard.svelte';
+	import GuidedSetupBar from '$lib/components/GuidedSetupBar.svelte';
 	import FeatherRP2350Svg from './workbench/FeatherRP2350Svg.svelte';
 	import BH1750Svg from './workbench/BH1750Svg.svelte';
 	import BME280Svg from './workbench/BME280Svg.svelte';
 	import StemmaCableSvg from './workbench/StemmaCableSvg.svelte';
+	import UsbPowerCableSvg from './workbench/UsbPowerCableSvg.svelte';
 	import { WorkbenchController } from './workbench/workbenchState.svelte';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -18,8 +22,16 @@
 	import HardDriveUploadIcon from '@lucide/svelte/icons/hard-drive-upload';
 	import ZapIcon from '@lucide/svelte/icons/zap';
 	import CableIcon from '@lucide/svelte/icons/cable';
+	import PlugIcon from '@lucide/svelte/icons/plug';
+	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import SparklesIcon from '@lucide/svelte/icons/sparkles';
+
+	interface Props {
+		onNavigate?: (page: PageTab, consoleTab?: 'serial' | 'i2c') => void;
+	}
+
+	let { onNavigate }: Props = $props();
 
 	const wb = new WorkbenchController(engine);
 
@@ -32,9 +44,13 @@
 
 	let bhMismatch = $derived(engine.bh1750Address !== engine.parsedConfig.bh1750Addr);
 	let bmeMismatch = $derived(engine.bme280Address !== engine.parsedConfig.bme280Addr);
+	let anyDialogOpen = $derived(docsDialog.isOpen || onboarding.activePopup !== null);
 
 	$effect(() => {
 		wb.onBusPulse(engine.lastI2CPulseAt);
+	});
+	$effect(() => {
+		wb.syncUsb(engine.usbConnected);
 	});
 	$effect(() => {
 		wb.syncCable1(engine.cable1Connected);
@@ -49,10 +65,10 @@
 		wb.syncReset(engine.resetSeq, engine.bootloaderMode);
 	});
 	$effect(() => {
-		wb.syncRunState(engine.running, engine.bootloaderMode);
+		wb.syncRunState(engine.running, engine.bootloaderMode, engine.usbConnected);
 	});
 	$effect(() => {
-		if (docsDialog.isOpen) {
+		if (anyDialogOpen) {
 			wb.clearHover();
 		}
 	});
@@ -62,13 +78,13 @@
 			onpointerenter: (e: PointerEvent) => {
 				if (e.pointerType === 'touch') return;
 				if (e.currentTarget instanceof Element) {
-					wb.showHover(id, e.currentTarget, docsDialog.isOpen);
+					wb.showHover(id, e.currentTarget, anyDialogOpen);
 				}
 			},
 			onpointerleave: () => wb.scheduleHideHover(id),
 			onfocus: (e: FocusEvent) => {
 				if (e.currentTarget instanceof Element) {
-					wb.showHover(id, e.currentTarget, docsDialog.isOpen, true);
+					wb.showHover(id, e.currentTarget, anyDialogOpen, true);
 				}
 			},
 			onblur: () => wb.scheduleHideHover(id),
@@ -97,73 +113,92 @@
 	});
 </script>
 
-<Card.Root class="gap-0 overflow-hidden py-0">
-	<Card.Header
-		class="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/35 px-4 py-2.5"
-	>
-		<div class="flex flex-wrap items-center gap-2">
-			<Card.Title class="text-sm font-semibold">Interactive PCB Bench</Card.Title>
-			<span class="hidden text-xs text-muted-foreground sm:inline">
-				Click cables, jumpers, buttons, or chips to interact &amp; inspect docs
-			</span>
-		</div>
-
-		<Button
-			variant={showHotspots ? 'secondary' : 'outline'}
-			size="xs"
-			onclick={() => (showHotspots = !showHotspots)}
-			aria-pressed={showHotspots}
-			class={showHotspots
-				? 'border-amber-500/45 bg-amber-500/15 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300'
-				: ''}
-		>
-			<SparklesIcon class="size-3" />
-			<span>{showHotspots ? 'Hide Hotspots' : 'Show Hotspots'}</span>
-		</Button>
-	</Card.Header>
-
-	{#if engine.bootloaderMode}
-		<div class="border-b border-border px-4 py-2.5">
-			<Alert.Root
-				class="flex items-center justify-between gap-3 border-sky-500/35 bg-sky-500/10 py-2 text-sky-900 dark:text-sky-200"
-			>
-				<div class="flex items-center gap-2">
-					<HardDriveUploadIcon class="size-4 shrink-0 text-sky-600 dark:text-sky-400" />
-					<Alert.Description class="text-xs text-sky-900 dark:text-sky-200">
-						RP2350 UF2 Bootloader Active — Mounted
-						<code class="rounded bg-sky-500/15 px-1 py-0.5 font-mono text-[11px]">RP2350</code>
-						Mass Storage Drive
-					</Alert.Description>
-				</div>
-				<Button
-					size="xs"
-					onclick={() => engine.flashAndRun()}
-					class="bg-amber-500 font-semibold text-zinc-950 hover:bg-amber-400"
-				>
-					<ZapIcon class="size-3" />
-					<span>Flash MicroZig UF2</span>
-				</Button>
-			</Alert.Root>
-		</div>
-	{:else if engine.lastI2CError}
-		<div class="border-b border-border px-4 py-2.5">
-			<Alert.Root variant="destructive" class="py-2">
-				<AlertTriangleIcon class="size-4" />
-				<Alert.Title class="text-xs font-semibold">I2C1 Bus Fault</Alert.Title>
-				<Alert.Description class="text-xs">{engine.lastI2CError}</Alert.Description>
-			</Alert.Root>
-		</div>
+<div class="flex flex-col gap-4">
+	{#if onboarding.isActive}
+		<GuidedSetupBar {onNavigate} />
 	{/if}
 
-	<Card.Content class="p-3">
-		<svg
-			viewBox="0 0 880 330"
-			class="bench-svg block h-auto w-full select-none rounded-lg border border-border/60 {showHotspots
-				? 'hotspots-visible'
-				: ''}"
-			role="img"
-			aria-label="Interactive Adafruit Feather RP2350 connected via two STEMMA QT cables to BH1750 light sensor and BME280 environmental sensor"
+	<Card.Root class="gap-0 overflow-hidden py-0">
+		<Card.Header
+			class="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/35 px-4 py-2.5"
 		>
+			<div class="flex flex-wrap items-center gap-2">
+				<Card.Title class="text-sm font-semibold">Interactive PCB Bench</Card.Title>
+				<span class="hidden text-xs text-muted-foreground sm:inline">
+					Hover any pin, LED, or chip for info · click parts to interact &amp; inspect docs
+				</span>
+			</div>
+
+			<div class="flex items-center gap-1.5">
+				{#if !onboarding.isActive}
+					<Button
+						variant="outline"
+						size="xs"
+						onclick={() => onboarding.restart(engine)}
+						title="Power off the rig and replay the guided hardware setup walkthrough"
+					>
+						<RotateCcwIcon class="size-3" />
+						<span>Replay Guide</span>
+					</Button>
+				{/if}
+
+				<Button
+					variant={showHotspots ? 'secondary' : 'outline'}
+					size="xs"
+					onclick={() => (showHotspots = !showHotspots)}
+					aria-pressed={showHotspots}
+					class={showHotspots
+						? 'border-amber-500/45 bg-amber-500/15 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300'
+						: ''}
+				>
+					<SparklesIcon class="size-3" />
+					<span>{showHotspots ? 'Hide Hotspots' : 'Show Hotspots'}</span>
+				</Button>
+			</div>
+		</Card.Header>
+
+		{#if engine.bootloaderMode}
+			<div class="border-b border-border px-4 py-2.5">
+				<Alert.Root
+					class="flex items-center justify-between gap-3 border-sky-500/35 bg-sky-500/10 py-2 text-sky-900 dark:text-sky-200"
+				>
+					<div class="flex items-center gap-2">
+						<HardDriveUploadIcon class="size-4 shrink-0 text-sky-600 dark:text-sky-400" />
+						<Alert.Description class="text-xs text-sky-900 dark:text-sky-200">
+							RP2350 UF2 Bootloader Active — Mounted
+							<code class="rounded bg-sky-500/15 px-1 py-0.5 font-mono text-[11px]">RP2350</code>
+							Mass Storage Drive
+						</Alert.Description>
+					</div>
+					<Button
+						size="xs"
+						onclick={() => engine.flashAndRun()}
+						class="bg-amber-500 font-semibold text-zinc-950 hover:bg-amber-400"
+					>
+						<ZapIcon class="size-3" />
+						<span>Flash MicroZig UF2</span>
+					</Button>
+				</Alert.Root>
+			</div>
+		{:else if engine.lastI2CError && !onboarding.suppressAssemblyFaults}
+			<div class="border-b border-border px-4 py-2.5">
+				<Alert.Root variant="destructive" class="py-2">
+					<AlertTriangleIcon class="size-4" />
+					<Alert.Title class="text-xs font-semibold">I2C1 Bus Fault</Alert.Title>
+					<Alert.Description class="text-xs">{engine.lastI2CError}</Alert.Description>
+				</Alert.Root>
+			</div>
+		{/if}
+
+		<Card.Content class="p-3">
+			<svg
+				viewBox="-92 0 972 330"
+				class="bench-svg block h-auto w-full select-none rounded-lg border border-border/60 {showHotspots
+					? 'hotspots-visible'
+					: ''}"
+				role="img"
+				aria-label="Interactive Adafruit Feather RP2350 with USB-C power cable and two STEMMA QT cables to BH1750 light sensor and BME280 environmental sensor"
+			>
 			<defs>
 				<pattern id="bench-grid" width="24" height="24" patternUnits="userSpaceOnUse">
 					<path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--bench-grid)" stroke-width="1" />
@@ -201,20 +236,21 @@
 			</defs>
 
 			<!-- ESD Anti-static Workbench Mat -->
-			<rect x="0" y="0" width="880" height="330" rx="12" fill="var(--bench-mat)" />
-			<rect x="0" y="0" width="880" height="330" rx="12" fill="url(#bench-grid)" />
+			<rect x="-92" y="0" width="972" height="330" rx="12" fill="var(--bench-mat)" />
+			<rect x="-92" y="0" width="972" height="330" rx="12" fill="url(#bench-grid)" />
 
 			<!-- Silkscreen bench labels -->
+			<text x="-74" y="28" class="bench-label">USB 5V</text>
 			<text x="26" y="28" class="bench-label">ADA-6000 · FEATHER RP2350 HSTX</text>
 			<text x="468" y="28" class="bench-label">ADA-4681 · BH1750 LUX</text>
 			<text x="688" y="28" class="bench-label">BME280 · TEMP / HUM / PRESS</text>
 
-			<!-- Pause veil while halted -->
-			{#if wb.pausedDimOpacity > 0.005 && !engine.bootloaderMode}
+			<!-- Pause / Unpowered veil -->
+			{#if wb.pausedDimOpacity > 0.005 && !engine.bootloaderMode && engine.usbConnected}
 				<rect
-					x="0"
+					x="-92"
 					y="0"
-					width="880"
+					width="972"
 					height="330"
 					rx="12"
 					fill="#0f172a"
@@ -258,6 +294,16 @@
 				</g>
 			{/if}
 
+			<!-- 0. Interactive USB-C Power Cable -->
+			<UsbPowerCableSvg
+				connected={engine.usbConnected}
+				geom={wb.usbGeom}
+				burst={wb.usbBurst}
+				highlighted={onboarding.isActive && onboarding.step === 'power_usb'}
+				onToggle={() => engine.toggleUsbPower()}
+				{hoverHandlers}
+			/>
+
 			<!-- 1. Adafruit Feather RP2350 -->
 			<FeatherRP2350Svg
 				{neoHex}
@@ -276,8 +322,8 @@
 				ariaLabel="Toggle STEMMA QT Cable 1 between Feather RP2350 and BH1750"
 				tagConnected="ADA-4210 #1"
 				connected={engine.cable1Connected}
-				powerLive={engine.cable1Connected}
-				busActive={wb.busFlashing && engine.cable1Connected}
+				powerLive={engine.usbConnected && engine.cable1Connected}
+				busActive={wb.busFlashing && engine.bh1750Powered}
 				geom={wb.cable1Geom}
 				burst={wb.cable1Burst}
 				hitX={370}
@@ -302,7 +348,7 @@
 				ariaLabel="Toggle STEMMA QT Cable 2 between BH1750 and BME280"
 				tagConnected="ADA-4210 #2"
 				connected={engine.cable2Connected}
-				powerLive={engine.cable1Connected && engine.cable2Connected}
+				powerLive={engine.bme280Powered}
 				busActive={wb.busFlashing && engine.bme280Powered}
 				geom={wb.cable2Geom}
 				burst={wb.cable2Burst}
@@ -322,10 +368,79 @@
 			<!-- 3. BME280 Environmental Sensor -->
 			<BME280Svg {tempHue} {openDoc} {hoverHandlers} />
 
+			<!-- Guided Walkthrough Spotlight Callouts -->
+			{#if onboarding.isActive}
+				<g class="pointer-events-none">
+					{#if onboarding.step === 'power_usb' && !engine.usbConnected}
+						<rect
+							x="-84"
+							y="112"
+							width="112"
+							height="118"
+							rx="10"
+							class="guided-spotlight amber"
+						/>
+						<text x="-28" y="102" text-anchor="middle" class="hotspot-tag doc">
+							STEP 1 · PLUG USB-C
+						</text>
+					{:else if onboarding.step === 'connect_bh1750' && !engine.cable1Connected}
+						<rect
+							x="368"
+							y="104"
+							width="102"
+							height="118"
+							rx="10"
+							class="guided-spotlight sky"
+						/>
+						<text x="419" y="95" text-anchor="middle" class="hotspot-tag action">
+							STEP 2 · PLUG CABLE #1
+						</text>
+					{:else if onboarding.step === 'try_light'}
+						<rect
+							x="104"
+							y="108"
+							width="36"
+							height="46"
+							rx="8"
+							class="guided-spotlight amber"
+						/>
+						<text x="122" y="102" text-anchor="middle" class="hotspot-tag doc">
+							NEOPIXEL
+						</text>
+						<rect
+							x="498"
+							y="96"
+							width="80"
+							height="82"
+							rx="10"
+							class="guided-spotlight amber"
+						/>
+						<text x="538" y="88" text-anchor="middle" class="hotspot-tag doc">
+							WATCH LUX REACT
+						</text>
+					{:else if onboarding.step === 'connect_bme280' && !engine.cable2Connected}
+						<rect
+							x="608"
+							y="104"
+							width="88"
+							height="118"
+							rx="10"
+							class="guided-spotlight emerald"
+						/>
+						<text x="652" y="95" text-anchor="middle" class="hotspot-tag emerald">
+							STEP 4 · PLUG CABLE #2
+						</text>
+					{/if}
+				</g>
+			{/if}
+
 			<!-- Optional Discoverability Hotspot Callout Overlay -->
 			{#if showHotspots}
 				<g class="pointer-events-none hotspot-overlay">
 					<!-- Interactive actions (sky dashed) -->
+					<rect x="-82" y="116" width="102" height="66" rx="8" class="hotspot-action-box" />
+					<text x="-31" y="109" text-anchor="middle" class="hotspot-tag action">USB POWER</text>
+
 					<rect x="372" y="102" width="90" height="58" rx="8" class="hotspot-action-box" />
 					<text x="417" y="96" text-anchor="middle" class="hotspot-tag action">CLICK CABLE</text>
 
@@ -354,43 +469,52 @@
 			{/if}
 
 			<!-- Bottom Status Legend Strip inside Canvas -->
-			<g transform="translate(26, 282)">
+			<g transform="translate(-66, 282)">
 				<rect
 					x="0"
 					y="0"
-					width="828"
+					width="920"
 					height="32"
 					rx="8"
 					fill="var(--bench-legend-bg)"
 					stroke="var(--bench-legend-border)"
 				/>
-				<circle cx="18" cy="16" r="4.5" fill={neoHex} />
-				<text x="30" y="20" class="legend-text">NeoPixel GP21: {neoHex.toUpperCase()}</text>
-
-				<circle cx="205" cy="16" r="4.5" fill={engine.redLedOn ? '#ff3b5c' : '#64748b'} />
-				<text x="217" y="20" class="legend-text">
-					Red LED GP7: {engine.redLedOn ? 'HIGH' : 'LOW'}
+				<circle cx="18" cy="16" r="4.5" fill={engine.usbConnected ? neoHex : '#475569'} />
+				<text x="30" y="20" class="legend-text">
+					NeoPixel GP21: {engine.usbConnected ? neoHex.toUpperCase() : 'OFF'}
 				</text>
 
-				<text x="372" y="20" class="legend-text">
+				<circle
+					cx="222"
+					cy="16"
+					r="4.5"
+					fill={engine.usbConnected && engine.redLedOn ? '#ff3b5c' : '#64748b'}
+				/>
+				<text x="234" y="20" class="legend-text">
+					Red LED GP7: {engine.usbConnected ? (engine.redLedOn ? 'HIGH' : 'LOW') : 'OFF'}
+				</text>
+
+				<text x="404" y="20" class="legend-text">
 					STEMMA QT Bus:
 					<tspan fill="var(--telemetry-hum)" font-weight="600">Blue=SDA(GP2)</tspan> ·
 					<tspan fill="var(--telemetry-lux)" font-weight="600">Yellow=SCL(GP3)</tspan>
 				</text>
 
-				<text x="812" y="20" text-anchor="end" class="legend-text">
-					{engine.bootloaderMode
-						? 'UF2 BOOTLOADER'
-						: !engine.running
-							? 'PAUSED'
-							: engine.sourceMode === 'serial'
-								? 'USB SERIAL LIVE'
-								: `POLL ${engine.parsedConfig.pollIntervalMs} ms`}
+				<text x="904" y="20" text-anchor="end" class="legend-text">
+					{!engine.usbConnected
+						? 'NO POWER'
+						: engine.bootloaderMode
+							? 'UF2 BOOTLOADER'
+							: !engine.running
+								? 'PAUSED'
+								: engine.sourceMode === 'serial'
+									? 'USB SERIAL LIVE'
+									: `POLL ${engine.parsedConfig.pollIntervalMs} ms`}
 				</text>
 			</g>
 
 			<!-- Energetic I2C wake-up packet pulse traveling down connected bus when Resuming -->
-			{#if wb.runBurst?.running && engine.cable1Connected}
+			{#if wb.runBurst?.running && engine.bh1750Powered}
 				{#key wb.runBurst.key}
 					<g class="pointer-events-none">
 						<circle cx="378" cy="131" r="4.5" fill="#10d694" class="bus-wake-packet">
@@ -427,6 +551,19 @@
 			>
 				Bench Controls:
 			</span>
+
+			<Button
+				variant="outline"
+				size="xs"
+				onclick={() => engine.toggleUsbPower()}
+				aria-pressed={engine.usbConnected}
+				class="font-mono text-[11px] {engine.usbConnected
+					? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300'
+					: 'border-amber-500/45 bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 dark:text-amber-300'}"
+			>
+				<PlugIcon class="size-3" />
+				<span>USB 5V: {engine.usbConnected ? 'ON' : 'OFF'}</span>
+			</Button>
 
 			<Button
 				variant="outline"
@@ -482,6 +619,7 @@
 		<Button
 			variant="outline"
 			size="xs"
+			disabled={!engine.usbConnected}
 			onclick={() => (engine.bootloaderMode ? engine.flashAndRun() : engine.enterBootloader())}
 			class="font-mono text-[11px] {engine.bootloaderMode
 				? 'border-amber-500/45 bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 dark:text-amber-300'
@@ -497,6 +635,7 @@
 		</Button>
 	</div>
 </Card.Root>
+</div>
 
 <HardwareHoverCard activeId={wb.hoveredId} anchorRect={wb.hoverAnchor} />
 
@@ -558,6 +697,30 @@
 		filter: brightness(1.18);
 	}
 
+	.bench-svg :global(.pin-hotspot .pin-hit) {
+		fill: transparent;
+		stroke: transparent;
+		transition: fill 0.14s ease, stroke 0.14s ease;
+	}
+
+	.bench-svg :global(.pin-hotspot:hover .pin-hit),
+	.bench-svg :global(.pin-hotspot:focus-visible .pin-hit) {
+		fill: rgba(250, 204, 21, 0.14);
+		stroke: rgba(250, 204, 21, 0.65);
+		stroke-width: 1;
+	}
+
+	.bench-svg :global(.pin-hotspot:hover .pin-text),
+	.bench-svg :global(.pin-hotspot:focus-visible .pin-text),
+	.bench-svg :global(.pin-hotspot:hover .tiny-silk),
+	.bench-svg :global(.pin-hotspot:focus-visible .tiny-silk) {
+		fill: #f8fafc;
+	}
+
+	.bench-svg :global(.pin-hotspot:focus-visible) {
+		outline: none;
+	}
+
 	.bench-svg :global(.chip-hotspot:hover .chip-body) {
 		stroke: #fbbf24;
 		stroke-width: 2.2;
@@ -594,12 +757,41 @@
 		fill: #d97706;
 	}
 
+	.hotspot-tag.emerald {
+		fill: #059669;
+	}
+
 	:global(.dark) .hotspot-tag.action {
 		fill: #7dd3fc;
 	}
 
 	:global(.dark) .hotspot-tag.doc {
 		fill: #fcd34d;
+	}
+
+	:global(.dark) .hotspot-tag.emerald {
+		fill: #6ee7b7;
+	}
+
+	.guided-spotlight {
+		stroke-width: 2;
+		stroke-dasharray: 6 4;
+		animation: hotspot-pulse 1.5s ease-in-out infinite;
+	}
+
+	.guided-spotlight.amber {
+		fill: rgba(245, 158, 11, 0.08);
+		stroke: #f59e0b;
+	}
+
+	.guided-spotlight.sky {
+		fill: rgba(56, 189, 248, 0.08);
+		stroke: #38bdf8;
+	}
+
+	.guided-spotlight.emerald {
+		fill: rgba(16, 185, 129, 0.08);
+		stroke: #10b981;
 	}
 
 	@keyframes hotspot-pulse {

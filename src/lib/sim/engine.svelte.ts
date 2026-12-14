@@ -59,7 +59,7 @@ export class ZiggoloEngine {
 	public lastI2CPulseAt = $state(0);
 	public lastI2CPulseTarget = $state<'none' | 'bh1750' | 'bme280' | 'scan'>('none');
 	public lastI2CError = $state<string | null>(null);
-	public firmwareStatus = $state<'running' | 'paused' | 'flashing' | 'bootloader'>('running');
+	public firmwareStatus = $state<'running' | 'paused' | 'flashing' | 'bootloader' | 'unpowered'>('running');
 
 	// Data source: Virtual RP2350 or Real Hardware via Web Serial API
 	public sourceMode = $state<'virtual' | 'serial'>('virtual');
@@ -121,12 +121,102 @@ export class ZiggoloEngine {
 		if (!this.broadcastChannel && typeof BroadcastChannel !== 'undefined') {
 			this.broadcastChannel = new BroadcastChannel('ziggolo-telemetry');
 		}
+		if (!this.usbConnected) {
+			return;
+		}
 		if (!this.booted) {
 			this.booted = true;
 			this.bootVirtualBoard();
 		} else if (this.sourceMode === 'virtual' && this.running && !this.bootloaderMode) {
 			this.startLoop();
 		}
+	}
+
+	public enterGuidedInitialState(): void {
+		this.stopLoop();
+		this.clearPendingTimers();
+		if (this.serialConnected) {
+			void this.disconnectSerial();
+		}
+		this.sourceMode = 'virtual';
+		this.usbConnected = false;
+		this.cable1Connected = false;
+		this.cable2Connected = false;
+		this.running = false;
+		this.bootloaderMode = false;
+		this.bootselPressed = false;
+		this.firmwareStatus = 'unpowered';
+		this.redLedOn = false;
+		this.neoPixel = { r: 0, g: 0, b: 0 };
+		this.lastI2CError = null;
+		this.lastI2CPulseAt = 0;
+		this.lastI2CPulseTarget = 'none';
+		this.latest = null;
+		this.history = [];
+		this.i2cLog = [];
+		this.serialLines = [];
+		this.booted = false;
+		this.board.resetAll();
+	}
+
+	public powerAndConnectAll(): void {
+		const needsPowerOn = !this.usbConnected;
+		if (!this.cable1Connected) {
+			this.cable1Connected = true;
+		}
+		if (!this.cable2Connected) {
+			this.cable2Connected = true;
+		}
+		if (needsPowerOn) {
+			this.usbConnected = true;
+			this.booted = true;
+			this.appendSerial(
+				'sys',
+				'USB-C 5V power & STEMMA QT cables connected — powering on full Ziggolo rig.'
+			);
+			this.bootVirtualBoard();
+		} else if (!this.running && !this.bootloaderMode) {
+			this.toggleRunPause();
+		}
+	}
+
+	public toggleUsbPower(): void {
+		if (this.usbConnected) {
+			this.powerOff();
+		} else {
+			this.powerOn();
+		}
+	}
+
+	public powerOn(): void {
+		if (this.usbConnected) return;
+		this.usbConnected = true;
+		this.booted = true;
+		this.appendSerial('sys', 'USB-C 5V power plugged into Adafruit Feather RP2350.');
+		this.bootVirtualBoard();
+	}
+
+	public powerOff(): void {
+		if (!this.usbConnected) return;
+		this.stopLoop();
+		this.clearPendingTimers();
+		if (this.serialConnected) {
+			void this.disconnectSerial();
+		}
+		this.usbConnected = false;
+		this.running = false;
+		this.bootloaderMode = false;
+		this.bootselPressed = false;
+		this.firmwareStatus = 'unpowered';
+		this.redLedOn = false;
+		this.neoPixel = { r: 0, g: 0, b: 0 };
+		this.lastI2CError = null;
+		this.lastI2CPulseTarget = 'none';
+		this.board.resetAll();
+		this.appendSerial(
+			'warn',
+			'USB-C power unplugged — Feather RP2350 and STEMMA QT sensors powered off.'
+		);
 	}
 
 	private get wiring(): BusWiringState {
@@ -147,11 +237,11 @@ export class ZiggoloEngine {
 	}
 
 	public get bh1750Powered(): boolean {
-		return VirtualI2CBoard.isBH1750Powered(this);
+		return this.usbConnected && VirtualI2CBoard.isBH1750Powered(this);
 	}
 
 	public get bme280Powered(): boolean {
-		return VirtualI2CBoard.isBME280Powered(this);
+		return this.usbConnected && VirtualI2CBoard.isBME280Powered(this);
 	}
 
 	public get hasUnflashedChanges(): boolean {
@@ -254,12 +344,16 @@ export class ZiggoloEngine {
 	}
 
 	public enterBootloader(): void {
-		if (this.bootloaderMode) return;
+		if (!this.usbConnected || this.bootloaderMode) return;
 		this.bootselPressed = true;
 		this.pressReset();
 	}
 
 	public pressReset(): void {
+		if (!this.usbConnected) {
+			this.appendSerial('warn', 'Cannot reset: plug in USB-C power first.');
+			return;
+		}
 		this.clearPendingTimers();
 		this.resetSeq += 1;
 		if (this.bootselPressed) {
@@ -291,6 +385,10 @@ export class ZiggoloEngine {
 	}
 
 	public toggleRunPause(): void {
+		if (!this.usbConnected) {
+			this.powerOn();
+			return;
+		}
 		if (this.bootloaderMode) {
 			this.bootloaderMode = false;
 			this.bootVirtualBoard();
@@ -318,6 +416,11 @@ export class ZiggoloEngine {
 		this.clearPendingTimers();
 		if (this.serialConnected) {
 			void this.disconnectSerial();
+		}
+		if (!this.usbConnected) {
+			this.usbConnected = true;
+			this.booted = true;
+			this.appendSerial('sys', 'USB-C 5V power connected automatically for flashing.');
 		}
 		this.sourceMode = 'virtual';
 		this.bootloaderMode = false;
@@ -506,6 +609,7 @@ export class ZiggoloEngine {
 			onConnected: () => {
 				this.clearPendingTimers();
 				this.stopLoop();
+				this.usbConnected = true;
 				this.sourceMode = 'serial';
 				this.serialConnected = true;
 				this.bootloaderMode = false;
@@ -526,7 +630,12 @@ export class ZiggoloEngine {
 				}
 				if (wasConnected && !this.destroyed) {
 					this.appendSerial('sys', 'Switched back to Virtual Feather RP2350.');
-					if (this.running && !this.bootloaderMode && this.firmwareStatus !== 'flashing') {
+					if (
+						this.usbConnected &&
+						this.running &&
+						!this.bootloaderMode &&
+						this.firmwareStatus !== 'flashing'
+					) {
 						this.startLoop();
 					}
 				}
@@ -608,7 +717,12 @@ export class ZiggoloEngine {
 		this.sourceMode = 'virtual';
 		if (wasConnected && !this.destroyed) {
 			this.appendSerial('sys', 'Disconnected Web Serial — switched back to Virtual Feather RP2350.');
-			if (this.running && !this.bootloaderMode && this.firmwareStatus !== 'flashing') {
+			if (
+				this.usbConnected &&
+				this.running &&
+				!this.bootloaderMode &&
+				this.firmwareStatus !== 'flashing'
+			) {
 				this.startLoop();
 			}
 		}

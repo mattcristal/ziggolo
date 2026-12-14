@@ -558,4 +558,55 @@ describe('ZiggoloEngine', () => {
 		jest.advanceTimersByTime(4000);
 		expect(serialEngine.history.length).toBe(historyAtDestroy);
 	});
+
+	test('supports guided unpowered initial state, USB-C power toggling, and powerAndConnectAll()', () => {
+		eng.enterGuidedInitialState();
+		expect(eng.usbConnected).toBe(false);
+		expect(eng.cable1Connected).toBe(false);
+		expect(eng.cable2Connected).toBe(false);
+		expect(eng.running).toBe(false);
+		expect(eng.firmwareStatus).toBe('unpowered');
+		expect(eng.bh1750Powered).toBe(false);
+		expect(eng.bme280Powered).toBe(false);
+
+		// Calling start() while unpowered does not boot or poll
+		eng.start();
+		expect(eng.running).toBe(false);
+		expect(eng.history.length).toBe(0);
+		jest.advanceTimersByTime(2400);
+		expect(eng.history.length).toBe(0);
+
+		// Reset while unpowered is safely ignored
+		const resetBefore = eng.resetSeq;
+		eng.pressReset();
+		expect(eng.resetSeq).toBe(resetBefore);
+
+		// Plugging in USB-C boots the board
+		eng.toggleUsbPower();
+		expect(eng.usbConnected).toBe(true);
+		expect(eng.running).toBe(true);
+		expect(eng.firmwareStatus).toBe('running');
+		expect(eng.bh1750Powered).toBe(false); // Cable #1 still unplugged
+
+		// Plugging in Cable #1 powers BH1750 only
+		eng.toggleCable1();
+		expect(eng.bh1750Powered).toBe(true);
+		expect(eng.bme280Powered).toBe(false);
+
+		// Unplugging USB power turns off board and downstream sensors
+		eng.powerOff();
+		expect(eng.usbConnected).toBe(false);
+		expect(eng.firmwareStatus).toBe('unpowered');
+		expect(eng.bh1750Powered).toBe(false);
+		expect(eng.neoPixel).toEqual({ r: 0, g: 0, b: 0 });
+
+		// powerAndConnectAll powers on and connects both cables
+		eng.powerAndConnectAll();
+		expect(eng.usbConnected).toBe(true);
+		expect(eng.cable1Connected).toBe(true);
+		expect(eng.cable2Connected).toBe(true);
+		expect(eng.bh1750Powered).toBe(true);
+		expect(eng.bme280Powered).toBe(true);
+		expect(eng.running).toBe(true);
+	});
 });

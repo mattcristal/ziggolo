@@ -3,6 +3,7 @@ import type { AnchorRect, WorkbenchHoverId } from '$lib/components/HardwareHover
 import { buildCableGeometry, type CableBurst } from './cableGeometry';
 
 export interface WorkbenchSource {
+	usbConnected?: boolean;
 	cable1Connected: boolean;
 	cable2Connected: boolean;
 	bootselPressed: boolean;
@@ -12,8 +13,19 @@ export interface WorkbenchSource {
 	lastI2CPulseAt: number;
 }
 
+export interface UsbCableGeom {
+	plugX: number;
+	plugY: number;
+	rotDeg: number;
+	unpluggedAmt: number;
+	tipOpacity: number;
+	labelY: number;
+	cordPath: string;
+}
+
 export class WorkbenchController {
 	public busFlashing = $state(false);
+	public usbBurst = $state<CableBurst | null>(null);
 	public cable1Burst = $state<CableBurst | null>(null);
 	public cable2Burst = $state<CableBurst | null>(null);
 	public bootselRipple = $state<{ key: number; pressed: boolean } | null>(null);
@@ -23,6 +35,7 @@ export class WorkbenchController {
 	public hoveredId = $state<WorkbenchHoverId | null>(null);
 	public hoverAnchor = $state<AnchorRect | null>(null);
 
+	public readonly usbSpring: Spring<number>;
 	public readonly cable1Spring: Spring<number>;
 	public readonly cable2Spring: Spring<number>;
 	public readonly bootselSpring: Spring<number>;
@@ -31,6 +44,7 @@ export class WorkbenchController {
 	public readonly pausedBadgeSpring: Spring<number>;
 
 	private burstSeq = 0;
+	private prevUsb: boolean;
 	private prevCable1: boolean;
 	private prevCable2: boolean;
 	private prevBootsel: boolean;
@@ -40,6 +54,11 @@ export class WorkbenchController {
 	private timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 	constructor(initial: WorkbenchSource) {
+		const initialUsb = initial.usbConnected ?? true;
+		this.usbSpring = new Spring(initialUsb ? 1 : 0, {
+			stiffness: 0.16,
+			damping: 0.48,
+		});
 		this.cable1Spring = new Spring(initial.cable1Connected ? 1 : 0, {
 			stiffness: 0.14,
 			damping: 0.42,
@@ -54,11 +73,15 @@ export class WorkbenchController {
 		});
 		this.resetSpring = new Spring(0, { stiffness: 0.42, damping: 0.52 });
 		this.runSpring = new Spring(initial.running ? 1 : 0, { stiffness: 0.16, damping: 0.65 });
-		this.pausedBadgeSpring = new Spring(!initial.running && !initial.bootloaderMode ? 1 : 0, {
-			stiffness: 0.24,
-			damping: 0.62,
-		});
+		this.pausedBadgeSpring = new Spring(
+			initialUsb && !initial.running && !initial.bootloaderMode ? 1 : 0,
+			{
+				stiffness: 0.24,
+				damping: 0.62,
+			}
+		);
 
+		this.prevUsb = initialUsb;
 		this.prevCable1 = initial.cable1Connected;
 		this.prevCable2 = initial.cable2Connected;
 		this.prevBootsel = initial.bootselPressed;
@@ -92,6 +115,18 @@ export class WorkbenchController {
 		this.schedule('flash', () => {
 			this.busFlashing = false;
 		}, 220);
+	}
+
+	public syncUsb(connected: boolean): void {
+		if (connected === this.prevUsb) return;
+		this.prevUsb = connected;
+		this.usbSpring.stiffness = connected ? 0.24 : 0.14;
+		this.usbSpring.damping = connected ? 0.76 : 0.42;
+		this.usbSpring.target = connected ? 1 : 0;
+		this.usbBurst = { key: ++this.burstSeq, kind: connected ? 'plug' : 'unplug' };
+		this.schedule('usbBurst', () => {
+			this.usbBurst = null;
+		}, 520);
 	}
 
 	public syncCable1(connected: boolean): void {
@@ -141,17 +176,50 @@ export class WorkbenchController {
 		}, 680);
 	}
 
-	public syncRunState(isRunning: boolean, isBootloader: boolean): void {
+	public syncRunState(isRunning: boolean, isBootloader: boolean, isUsbPowered = true): void {
 		this.runSpring.target = isRunning ? 1 : 0;
-		this.pausedBadgeSpring.target = !isRunning && !isBootloader ? 1 : 0;
+		this.pausedBadgeSpring.target = isUsbPowered && !isRunning && !isBootloader ? 1 : 0;
 		if (isRunning === this.prevRunning) return;
 		this.prevRunning = isRunning;
-		if (!isBootloader) {
+		if (!isBootloader && isUsbPowered) {
 			this.runBurst = { key: ++this.burstSeq, running: isRunning };
 			this.schedule('runBurst', () => {
 				this.runBurst = null;
 			}, 760);
 		}
+	}
+
+	public get usbGeom(): UsbCableGeom {
+		const u = 1 - this.usbSpring.current;
+		const uPos = Math.max(0, u);
+		const plugSeatedX = -6;
+		const yMid = 145;
+		const plugX = plugSeatedX - 24 * Math.min(1.12, uPos * 1.12);
+		const plugY = yMid + 28 * uPos;
+		const rotDeg = 16 * u;
+
+		const rad = (rotDeg * Math.PI) / 180;
+		const cos = Math.cos(rad);
+		const sin = Math.sin(rad);
+		const rearX = plugX - 20 * cos;
+		const rearY = plugY - 20 * sin;
+
+		const startX = -96;
+		const startY = yMid + 4 * uPos;
+		const c1x = startX + 26;
+		const c1y = startY + 12 * uPos;
+		const c2x = rearX - 20 * cos;
+		const c2y = rearY - 20 * sin;
+
+		return {
+			plugX,
+			plugY,
+			rotDeg,
+			unpluggedAmt: Math.min(1, uPos),
+			tipOpacity: Math.min(1, Math.max(0, (uPos - 0.04) / 0.22)),
+			labelY: 184 + Math.min(1.06, uPos) * 32,
+			cordPath: `M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${rearX.toFixed(1)} ${rearY.toFixed(1)}`,
+		};
 	}
 
 	public get cable1Geom() {

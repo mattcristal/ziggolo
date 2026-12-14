@@ -10,6 +10,12 @@ import UsbIcon from '@lucide/svelte/icons/usb';
 import PowerIcon from '@lucide/svelte/icons/power';
 import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
+import ZapIcon from '@lucide/svelte/icons/zap';
+import BatteryChargingIcon from '@lucide/svelte/icons/battery-charging';
+import RocketIcon from '@lucide/svelte/icons/rocket';
+import ArrowLeftRightIcon from '@lucide/svelte/icons/arrow-left-right';
+import GaugeIcon from '@lucide/svelte/icons/gauge';
+import ActivityIcon from '@lucide/svelte/icons/activity';
 
 export type HardwareIconComponent = Component<{ class?: string }>;
 
@@ -36,7 +42,13 @@ export type HoverIconKey =
 	| 'usb'
 	| 'power'
 	| 'reset'
-	| 'jumper';
+	| 'jumper'
+	| 'zap'
+	| 'battery'
+	| 'spi'
+	| 'uart'
+	| 'adc'
+	| 'gpio';
 
 export const HOVER_ICONS: Record<HoverIconKey, HardwareIconMeta> = {
 	cpu: HARDWARE_TOPIC_ICONS.rp2350,
@@ -48,4 +60,10 @@ export const HOVER_ICONS: Record<HoverIconKey, HardwareIconMeta> = {
 	power: { icon: PowerIcon, colorClass: 'text-amber-600 dark:text-amber-400' },
 	reset: { icon: RotateCcwIcon, colorClass: 'text-rose-600 dark:text-rose-400' },
 	jumper: { icon: SlidersHorizontalIcon, colorClass: 'text-amber-600 dark:text-amber-400' },
+	zap: { icon: ZapIcon, colorClass: 'text-rose-600 dark:text-rose-400' },
+	battery: { icon: BatteryChargingIcon, colorClass: 'text-amber-600 dark:text-amber-400' },
+	spi: { icon: RocketIcon, colorClass: 'text-violet-600 dark:text-violet-400' },
+	uart: { icon: ArrowLeftRightIcon, colorClass: 'text-teal-600 dark:text-teal-400' },
+	adc: { icon: GaugeIcon, colorClass: 'text-emerald-600 dark:text-emerald-400' },
+	gpio: { icon: ActivityIcon, colorClass: 'text-amber-600 dark:text-amber-400' },
 };

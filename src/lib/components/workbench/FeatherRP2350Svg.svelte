@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { engine } from '$lib/sim/engine.svelte';
 	import type { HardwareDocTopicId } from '$lib/data/hardwareDocs';
+	import { BOTTOM_HEADER_PINS, TOP_HEADER_PINS } from '$lib/data/featherPinout';
 	import type { WorkbenchHoverId } from '$lib/components/HardwareHoverCard.svelte';
 	import { activateOnKey } from './cableGeometry';
 
@@ -38,7 +39,7 @@
 		height="196"
 		rx="14"
 		fill="url(#pcb-dark)"
-		stroke={engine.running ? '#384664' : '#263046'}
+		stroke={!engine.usbConnected ? '#1e293b' : engine.running ? '#384664' : '#263046'}
 		stroke-width="2"
 		class="pcb-body-border"
 	/>
@@ -65,29 +66,41 @@
 	{/each}
 
 	<!-- Top Header Pins -->
-	{#each ['BAT', 'EN', 'USB', '13', '12', '11', '10', '9', '6', '5', 'SCL', 'SDA'] as label, i}
+	{#each TOP_HEADER_PINS as pin, i (pin.id)}
 		{@const px = 48 + i * 22}
-		<circle
-			cx={px}
-			cy="14"
-			r="5.2"
-			fill={label === 'SCL' ? '#facc15' : label === 'SDA' ? '#38bdf8' : '#d4a338'}
-		/>
-		<circle cx={px} cy="14" r="2.4" fill="#0b101b" />
-		<text x={px} y="30" text-anchor="middle" class="pin-text">{label}</text>
+		<g
+			class="pin-hotspot doc-hotspot"
+			role="button"
+			tabindex="0"
+			aria-label="{pin.title} — inspect pin details"
+			onclick={() => openDoc(pin.docTopic)}
+			onkeydown={(e) => activateOnKey(e, () => openDoc(pin.docTopic))}
+			{...hoverHandlers(pin.id)}
+		>
+			<rect x={px - 10} y="4" width="20" height="31" rx="4" class="pin-hit" />
+			<circle cx={px} cy="14" r="5.2" fill={pin.padColor ?? '#d4a338'} />
+			<circle cx={px} cy="14" r="2.4" fill="#0b101b" />
+			<text x={px} y="30" text-anchor="middle" class="pin-text">{pin.label}</text>
+		</g>
 	{/each}
 
 	<!-- Bottom Header Pins -->
-	{#each ['RST', '3V', 'AR', 'GND', 'A0', 'A1', 'A2', 'A3', '24', '25', 'SCK', 'MO', 'MI', 'RX', 'TX', 'D7'] as label, i}
+	{#each BOTTOM_HEADER_PINS as pin, i (pin.id)}
 		{@const px = 32 + i * 19}
-		<circle
-			cx={px}
-			cy="182"
-			r="4.8"
-			fill={label === 'D7' ? '#fb7185' : label === '3V' ? '#ef4444' : '#d4a338'}
-		/>
-		<circle cx={px} cy="182" r="2.2" fill="#0b101b" />
-		<text x={px} y="170" text-anchor="middle" class="pin-text">{label}</text>
+		<g
+			class="pin-hotspot doc-hotspot"
+			role="button"
+			tabindex="0"
+			aria-label="{pin.title} — inspect pin details"
+			onclick={() => openDoc(pin.docTopic)}
+			onkeydown={(e) => activateOnKey(e, () => openDoc(pin.docTopic))}
+			{...hoverHandlers(pin.id)}
+		>
+			<rect x={px - 9} y="160" width="18" height="31" rx="4" class="pin-hit" />
+			<circle cx={px} cy="182" r="4.8" fill={pin.padColor ?? '#d4a338'} />
+			<circle cx={px} cy="182" r="2.2" fill="#0b101b" />
+			<text x={px} y="170" text-anchor="middle" class="pin-text">{pin.label}</text>
+		</g>
 	{/each}
 
 	<!-- USB-C Port -->
@@ -95,9 +108,12 @@
 		class="doc-hotspot"
 		role="button"
 		tabindex="0"
-		aria-label="Open USB-C and Web Serial documentation"
-		onclick={() => openDoc('usb_hstx')}
-		onkeydown={(e) => activateOnKey(e, () => openDoc('usb_hstx'))}
+		aria-label={engine.usbConnected
+			? 'Open USB-C and Web Serial documentation'
+			: 'Plug in USB-C power to turn on Feather RP2350'}
+		onclick={() => (engine.usbConnected ? openDoc('usb_hstx') : engine.powerOn())}
+		onkeydown={(e) =>
+			activateOnKey(e, () => (engine.usbConnected ? openDoc('usb_hstx') : engine.powerOn()))}
 		{...hoverHandlers('usb_c')}
 	>
 		<rect
@@ -115,11 +131,34 @@
 	</g>
 
 	<!-- JST-PH Battery Port -->
-	<rect x="6" y="34" width="30" height="24" rx="3" fill="#e2e8f0" stroke="#64748b" />
-	<rect x="11" y="39" width="20" height="14" rx="1.5" fill="#1e293b" />
+	<g
+		class="pin-hotspot doc-hotspot"
+		role="button"
+		tabindex="0"
+		aria-label="JST-PH 2-Pin LiPo Battery Port — open power and battery documentation"
+		onclick={() => openDoc('usb_hstx')}
+		onkeydown={(e) => activateOnKey(e, () => openDoc('usb_hstx'))}
+		{...hoverHandlers('jst_bat')}
+	>
+		<rect x="3" y="31" width="33" height="30" rx="4" class="pin-hit" />
+		<rect x="6" y="34" width="30" height="24" rx="3" fill="#e2e8f0" stroke="#64748b" />
+		<rect x="11" y="39" width="20" height="14" rx="1.5" fill="#1e293b" />
+	</g>
+
 	<!-- CHG Amber LED -->
-	<circle cx="44" cy="46" r="3.5" fill={engine.usbConnected ? '#f59e0b' : '#475569'} />
-	<text x="44" y="58" text-anchor="middle" class="tiny-silk">CHG</text>
+	<g
+		class="pin-hotspot doc-hotspot"
+		role="button"
+		tabindex="0"
+		aria-label="CHG LiPo Battery Charger LED — open power and battery documentation"
+		onclick={() => openDoc('usb_hstx')}
+		onkeydown={(e) => activateOnKey(e, () => openDoc('usb_hstx'))}
+		{...hoverHandlers('chg_led')}
+	>
+		<rect x="36" y="38" width="18" height="24" rx="4" class="pin-hit" />
+		<circle cx="44" cy="46" r="3.5" fill={engine.usbConnected ? '#f59e0b' : '#475569'} />
+		<text x="44" y="58" text-anchor="middle" class="tiny-silk">CHG</text>
+	</g>
 
 	<!-- Red User LED (GPIO 7 / D7) -->
 	<g
@@ -139,8 +178,8 @@
 			width="10"
 			height="8"
 			rx="1.5"
-			fill={engine.redLedOn ? '#ff3b5c' : '#581c2c'}
-			filter={engine.redLedOn ? 'url(#glow-red)' : undefined}
+			fill={engine.usbConnected && engine.redLedOn ? '#ff3b5c' : '#3a1824'}
+			filter={engine.usbConnected && engine.redLedOn ? 'url(#glow-red)' : undefined}
 		/>
 		<text x="0" y="18" text-anchor="middle" class="tiny-silk">LED D7</text>
 	</g>
@@ -157,8 +196,16 @@
 		{...hoverHandlers('neopixel')}
 	>
 		<rect x="-11" y="-11" width="22" height="22" rx="3" fill="#e2e8f0" stroke="#64748b" />
-		<circle cx="0" cy="0" r="7.5" fill={neoHex} filter="url(#glow-neo)" />
-		<circle cx="0" cy="0" r="3" fill="rgba(255,255,255,0.65)" />
+		<circle
+			cx="0"
+			cy="0"
+			r="7.5"
+			fill={engine.usbConnected ? neoHex : '#1e293b'}
+			filter={engine.usbConnected ? 'url(#glow-neo)' : undefined}
+		/>
+		{#if engine.usbConnected}
+			<circle cx="0" cy="0" r="3" fill="rgba(255,255,255,0.65)" />
+		{/if}
 		<text x="0" y="23" text-anchor="middle" class="tiny-silk">NEO GP21</text>
 	</g>
 
@@ -179,7 +226,7 @@
 			<rect x="-38" y={-32 + k * 7} width="6" height="3" fill="#94a3b8" />
 			<rect x="32" y={-32 + k * 7} width="6" height="3" fill="#94a3b8" />
 		{/each}
-		{#if engine.running && !engine.bootloaderMode}
+		{#if engine.usbConnected && engine.running && !engine.bootloaderMode}
 			<rect
 				x="-37"
 				y="-37"
@@ -200,7 +247,13 @@
 			height="68"
 			rx="4"
 			fill="#1e2433"
-			stroke={engine.bootloaderMode ? '#38bdf8' : engine.running ? '#f7a41d' : '#475569'}
+			stroke={!engine.usbConnected
+				? '#334155'
+				: engine.bootloaderMode
+					? '#38bdf8'
+					: engine.running
+						? '#f7a41d'
+						: '#475569'}
 			stroke-width="1.5"
 		/>
 		{#if runBurst}
@@ -275,7 +328,9 @@
 		</g>
 		<text x="0" y="-6" text-anchor="middle" class="chip-title">RP2350</text>
 		<text x="0" y="8" text-anchor="middle" class="chip-sub">Cortex-M33</text>
-		<text x="0" y="20" text-anchor="middle" class="chip-sub">MicroZig</text>
+		<text x="0" y="20" text-anchor="middle" class="chip-sub">
+			{engine.usbConnected ? 'MicroZig' : 'NO POWER'}
+		</text>
 	</g>
 
 	<!-- Interactive BOOTSEL Button -->

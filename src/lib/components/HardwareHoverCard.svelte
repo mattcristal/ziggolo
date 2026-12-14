@@ -1,4 +1,6 @@
 <script module lang="ts">
+	import type { FeatherDetailHoverId } from '$lib/data/featherPinout';
+
 	export type WorkbenchHoverId =
 		| 'rp2350'
 		| 'bh1750'
@@ -7,13 +9,15 @@
 		| 'led_d7'
 		| 'neopixel'
 		| 'usb_c'
+		| 'usb_cable'
 		| 'hstx'
 		| 'bootsel'
 		| 'reset'
 		| 'cable1'
 		| 'cable2'
 		| 'bh1750_addr'
-		| 'bme280_addr';
+		| 'bme280_addr'
+		| FeatherDetailHoverId;
 
 	export interface AnchorRect {
 		left: number;
@@ -28,6 +32,13 @@
 <script lang="ts">
 	import { Portal } from 'bits-ui';
 	import { HARDWARE_DOC_MAP } from '$lib/data/hardwareDocs';
+	import {
+		CATEGORY_STYLE,
+		DOC_TOPIC_HINTS,
+		FEATHER_PIN_MAP,
+		getFeatherPinLiveStatus,
+		isFeatherDetailHoverId,
+	} from '$lib/data/featherPinout';
 	import { HOVER_ICONS, type HoverIconKey } from '$lib/data/hardwareIcons';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { rgbToHex } from '$lib/sim/metrics';
@@ -68,6 +79,32 @@
 	let info = $derived.by<HoverInfo | null>(() => {
 		if (!activeId) return null;
 
+		if (isFeatherDetailHoverId(activeId)) {
+			const spec = FEATHER_PIN_MAP[activeId];
+			const style = CATEGORY_STYLE[spec.category];
+			const live = getFeatherPinLiveStatus(activeId, {
+				usbConnected: engine.usbConnected,
+				running: engine.running,
+				bootloaderMode: engine.bootloaderMode,
+				redLedOn: engine.redLedOn,
+				lastI2CError: engine.lastI2CError,
+				i2cFrames: engine.i2cLog.length,
+			});
+			return {
+				title: spec.title,
+				subtitle: spec.subtitle,
+				badge: spec.badge,
+				accentClass: style.accentClass,
+				summary: spec.summary,
+				stats: spec.stats,
+				liveText: live.text,
+				liveDotColor: live.dotColor,
+				actionHint: DOC_TOPIC_HINTS[spec.docTopic],
+				isDoc: true,
+				icon: style.icon,
+			};
+		}
+
 		switch (activeId) {
 			case 'rp2350': {
 				const doc = HARDWARE_DOC_MAP.rp2350;
@@ -78,18 +115,22 @@
 					accentClass: doc.accentClass,
 					summary: doc.summary,
 					stats: doc.stats.map((s) => ({ label: s.label, value: s.value })),
-					liveText: engine.bootloaderMode
-						? 'UF2 Bootloader Active — Mounted RP2350 drive'
-						: engine.serialConnected
-							? 'Connected to real Feather RP2350 via USB Serial'
+					liveText: !engine.usbConnected
+						? 'Unpowered — plug in USB-C cable to boot RP2350'
+						: engine.bootloaderMode
+							? 'UF2 Bootloader Active — Mounted RP2350 drive'
+							: engine.serialConnected
+								? 'Connected to real Feather RP2350 via USB Serial'
+								: engine.running
+									? `Running MicroZig firmware · ${engine.parsedConfig.pollIntervalMs} ms poll`
+									: 'CPU Halted (Paused)',
+					liveDotColor: !engine.usbConnected
+						? '#64748b'
+						: engine.bootloaderMode
+							? '#38bdf8'
 							: engine.running
-								? `Running MicroZig firmware · ${engine.parsedConfig.pollIntervalMs} ms poll`
-								: 'CPU Halted (Paused)',
-					liveDotColor: engine.bootloaderMode
-						? '#38bdf8'
-						: engine.running
-							? '#10b981'
-							: '#94a3b8',
+								? '#10b981'
+								: '#94a3b8',
 					actionHint: 'Click for full specs, pinout & code',
 					isDoc: true,
 					icon: 'cpu'
@@ -109,7 +150,9 @@
 					stats: doc.stats.map((s) => ({ label: s.label, value: s.value })),
 					liveText: engine.bh1750Powered
 						? `Powered · ${lux} lx @ ${addr}`
-						: 'Unpowered (NO PWR) — reconnect Cable #1',
+						: !engine.usbConnected
+							? 'Unpowered (NO PWR) — plug in USB-C power first'
+							: 'Unpowered (NO PWR) — reconnect Cable #1',
 					liveDotColor: engine.bh1750Powered ? '#facc15' : '#f43f5e',
 					actionHint: 'Click for I2C opcodes, wiring & code',
 					isDoc: true,
@@ -132,7 +175,9 @@
 					stats: doc.stats.map((s) => ({ label: s.label, value: s.value })),
 					liveText: engine.bme280Powered
 						? `Powered · ${temp}°C · ${hum}% RH · ${press} hPa`
-						: 'Unpowered (NO PWR) — check Cables #1 & #2',
+						: !engine.usbConnected
+							? 'Unpowered (NO PWR) — plug in USB-C power first'
+							: 'Unpowered (NO PWR) — check Cables #1 & #2',
 					liveDotColor: engine.bme280Powered ? '#10b981' : '#f43f5e',
 					actionHint: 'Click for registers, wiring & code',
 					isDoc: true,
@@ -203,11 +248,37 @@
 				};
 			}
 
+			case 'usb_cable': {
+				return {
+					title: 'USB-C 5 V Power & Data Cable',
+					subtitle: 'Supplies regulated 3.3 V power and USB-CDC link to Feather RP2350',
+					badge: engine.usbConnected ? '5 V Connected' : 'POWER OFF',
+					accentClass: engine.usbConnected
+						? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+						: 'border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300',
+					summary:
+						'Plugging in USB-C energizes the Feather RP2350 LDO (5 V → 3.3 V), boots the MicroZig firmware, and powers the STEMMA QT I2C1 bus.',
+					stats: [
+						{ label: 'Supply Rail', value: engine.usbConnected ? '5 V → 3.3 V OK' : '0 V (Off)' },
+						{ label: 'MCU State', value: engine.usbConnected ? 'Powered On' : 'Unpowered' }
+					],
+					liveText: engine.usbConnected
+						? 'USB-C 5 V power active — Feather RP2350 online'
+						: 'USB-C cable unplugged — click to power on the board',
+					liveDotColor: engine.usbConnected ? '#10b981' : '#f59e0b',
+					actionHint: engine.usbConnected
+						? 'Click cable to unplug USB-C power'
+						: 'Click cable to plug in USB-C power',
+					isDoc: false,
+					icon: 'usb'
+				};
+			}
+
 			case 'usb_c': {
 				return {
 					title: 'USB-C Power, Flashing & Web Serial',
 					subtitle: '5 V power input, UF2 mass-storage bootloader & USB-CDC telemetry',
-					badge: 'USB-C · 115200',
+					badge: engine.usbConnected ? 'USB-C · 115200' : 'NO POWER',
 					accentClass: 'border-purple-500/35 bg-purple-500/10 text-purple-700 dark:text-purple-300',
 					summary:
 						'Powers the Feather RP2350 and STEMMA QT sensors, mounts the RP2350 UF2 drive during bootloader mode, and streams newline-delimited JSON telemetry into your browser.',
@@ -217,17 +288,29 @@
 						{ label: 'Telemetry', value: 'NDJSON @ 115200' },
 						{
 							label: 'Link Mode',
-							value: engine.serialConnected ? 'Physical USB' : 'Virtual CDC'
+							value: !engine.usbConnected
+								? 'Unplugged'
+								: engine.serialConnected
+									? 'Physical USB'
+									: 'Virtual CDC'
 						}
 					],
-					liveText: engine.bootloaderMode
-						? 'Mounted USB mass-storage drive "RP2350"'
-						: engine.serialConnected
-							? 'Streaming live telemetry from physical hardware'
-							: 'Virtual USB-C connected (5 V power active)',
-					liveDotColor: engine.bootloaderMode ? '#38bdf8' : '#10b981',
-					actionHint: 'Click for USB-C & HSTX docs',
-					isDoc: true,
+					liveText: !engine.usbConnected
+						? 'USB-C unpowered — click to plug in 5 V power'
+						: engine.bootloaderMode
+							? 'Mounted USB mass-storage drive "RP2350"'
+							: engine.serialConnected
+								? 'Streaming live telemetry from physical hardware'
+								: 'Virtual USB-C connected (5 V power active)',
+					liveDotColor: !engine.usbConnected
+						? '#f59e0b'
+						: engine.bootloaderMode
+							? '#38bdf8'
+							: '#10b981',
+					actionHint: engine.usbConnected
+						? 'Click for USB-C & HSTX docs'
+						: 'Click to plug in USB-C power',
+					isDoc: engine.usbConnected,
 					icon: 'usb'
 				};
 			}

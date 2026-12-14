@@ -6,10 +6,12 @@
 	import { engine } from '$lib/sim/engine.svelte';
 	import { rgbToHex } from '$lib/sim/metrics';
 	import { docsDialog } from '$lib/stores/docsDialog.svelte';
+	import { onboarding } from '$lib/stores/onboarding.svelte';
 	import type { HardwareDocTopicId } from '$lib/data/hardwareDocs';
 
 	import SidebarNav, { type NavItem, type PageTab } from '$lib/components/SidebarNav.svelte';
 	import HardwareWorkbench from '$lib/components/HardwareWorkbench.svelte';
+	import SensorConnectedDialog from '$lib/components/SensorConnectedDialog.svelte';
 	import LiveTelemetryBar from '$lib/components/LiveTelemetryBar.svelte';
 	import QuickEnvironmentBar from '$lib/components/QuickEnvironmentBar.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
@@ -23,6 +25,7 @@
 	import ActivityIcon from '@lucide/svelte/icons/activity';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import PauseIcon from '@lucide/svelte/icons/pause';
+	import PowerIcon from '@lucide/svelte/icons/power';
 	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import UsbIcon from '@lucide/svelte/icons/usb';
 	import TerminalIcon from '@lucide/svelte/icons/terminal';
@@ -64,6 +67,15 @@
 		}
 	});
 
+	$effect(() => {
+		onboarding.syncHardwareState({
+			usbConnected: engine.usbConnected,
+			cable1Connected: engine.cable1Connected,
+			cable2Connected: engine.cable2Connected,
+			lux: engine.env.lux,
+		});
+	});
+
 	function prefersReducedMotion(): boolean {
 		return (
 			typeof window !== 'undefined' &&
@@ -88,8 +100,12 @@
 			id: 'workbench',
 			label: 'Hardware',
 			subtitle: 'Virtual Hardware Bench',
-			badge: engine.bootloaderMode ? 'UF2' : undefined,
-			badgeTone: 'info',
+			badge: !engine.usbConnected
+				? 'OFF'
+				: engine.bootloaderMode
+					? 'UF2'
+					: undefined,
+			badgeTone: !engine.usbConnected ? 'warn' : 'info',
 		},
 		{
 			id: 'code',
@@ -102,7 +118,7 @@
 			id: 'console',
 			label: 'Monitoring',
 			subtitle: 'Serial logs & I2C traffic',
-			badge: engine.lastI2CError ? 'NACK' : undefined,
+			badge: engine.lastI2CError && !onboarding.suppressAssemblyFaults ? 'NACK' : undefined,
 			badgeTone: 'error',
 		},
 		{
@@ -159,6 +175,10 @@
 	}
 
 	onMount(() => {
+		const startedGuided = onboarding.init(engine);
+		if (startedGuided && activePage !== 'workbench') {
+			selectPage('workbench', false);
+		}
 		engine.start();
 		const onHashChange = () => {
 			selectPage(readPageFromHash(), false);
@@ -233,39 +253,55 @@
 				<div class="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
 					<LiveTelemetryBar onNavigate={navigateTo} />
 
-					<Button
-						variant={engine.running ? 'outline' : 'default'}
-						size="sm"
-						onclick={() => engine.toggleRunPause()}
-						title={engine.running ? 'Pause virtual RP2350' : 'Resume virtual RP2350'}
-						class="transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] {!engine.running
-							? 'bg-emerald-600 text-white shadow-sm shadow-emerald-500/25 hover:bg-emerald-700 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400'
-							: ''}"
-					>
-						<span class="relative flex size-3.5 items-center justify-center">
-							<span
-								class="absolute inset-0 flex items-center justify-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] {engine.running
-									? 'rotate-0 scale-100 opacity-100'
-									: '-rotate-90 scale-50 opacity-0'}"
-							>
-								<PauseIcon class="size-3.5" />
+					{#if !engine.usbConnected}
+						<Button
+							variant="default"
+							size="sm"
+							onclick={() => engine.powerOn()}
+							title="Plug in USB-C 5V power to turn on the Feather RP2350"
+							class="bg-amber-500 font-semibold text-zinc-950 shadow-sm shadow-amber-500/25 hover:bg-amber-400"
+						>
+							<PowerIcon class="size-3.5" />
+							<span>Power On</span>
+						</Button>
+					{:else}
+						<Button
+							variant={engine.running ? 'outline' : 'default'}
+							size="sm"
+							onclick={() => engine.toggleRunPause()}
+							title={engine.running ? 'Pause virtual RP2350' : 'Resume virtual RP2350'}
+							class="transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] {!engine.running
+								? 'bg-emerald-600 text-white shadow-sm shadow-emerald-500/25 hover:bg-emerald-700 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400'
+								: ''}"
+						>
+							<span class="relative flex size-3.5 items-center justify-center">
+								<span
+									class="absolute inset-0 flex items-center justify-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] {engine.running
+										? 'rotate-0 scale-100 opacity-100'
+										: '-rotate-90 scale-50 opacity-0'}"
+								>
+									<PauseIcon class="size-3.5" />
+								</span>
+								<span
+									class="absolute inset-0 flex items-center justify-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] {engine.running
+										? 'rotate-90 scale-50 opacity-0'
+										: 'rotate-0 scale-100 opacity-100'}"
+								>
+									<PlayIcon class="size-3.5" />
+								</span>
 							</span>
-							<span
-								class="absolute inset-0 flex items-center justify-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] {engine.running
-									? 'rotate-90 scale-50 opacity-0'
-									: 'rotate-0 scale-100 opacity-100'}"
-							>
-								<PlayIcon class="size-3.5" />
-							</span>
-						</span>
-						<span>{engine.running ? 'Pause' : 'Run'}</span>
-					</Button>
+							<span>{engine.running ? 'Pause' : 'Run'}</span>
+						</Button>
+					{/if}
 
 					<Button
 						variant="outline"
 						size="sm"
+						disabled={!engine.usbConnected}
 						onclick={() => engine.pressReset()}
-						title="Reset Feather RP2350"
+						title={engine.usbConnected
+							? 'Reset Feather RP2350'
+							: 'Plug in USB-C power before resetting'}
 					>
 						<RotateCcwIcon class="size-3.5" />
 						<span class="hidden sm:inline">Reset</span>
@@ -305,7 +341,7 @@
 			{#key activePage}
 				<div in:pageEnter={{ dir: tabDirection }}>
 					{#if activePage === 'workbench'}
-						<HardwareWorkbench />
+						<HardwareWorkbench onNavigate={navigateTo} />
 					{:else if activePage === 'code'}
 						<div class="flex flex-col gap-4">
 							<Card.Root class="flex min-h-[600px] flex-col gap-0 overflow-hidden py-0">
@@ -553,6 +589,9 @@
 		</footer>
 	</div>
 </div>
+
+<!-- Global Guided Sensor Connected Info Popup -->
+<SensorConnectedDialog />
 
 <!-- Global Hardware Documentation Pop-up Dialog (lazy-loaded on first open) -->
 {#if docsEverOpened}

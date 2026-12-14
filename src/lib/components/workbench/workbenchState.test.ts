@@ -238,4 +238,22 @@ describe('WorkbenchController', () => {
 		// Hover open timer was cancelled before firing
 		expect(controller.hoveredId).toBeNull();
 	});
+
+	test('syncUsb updates USB cable spring, burst feedback, and suppresses paused badge when unpowered', () => {
+		controller = new WorkbenchController(defaultSource({ usbConnected: false, running: false }));
+		expect(controller.usbSpring.current).toBe(0);
+		expect(controller.usbGeom.unpluggedAmt).toBe(1);
+		expect(controller.pausedBadgeVal).toBe(0);
+
+		controller.syncUsb(true);
+		expect(controller.usbSpring.target).toBe(1);
+		expect(controller.usbBurst?.kind).toBe('plug');
+
+		jest.advanceTimersByTime(520);
+		expect(controller.usbBurst).toBeNull();
+
+		controller.syncUsb(false);
+		expect(controller.usbSpring.target).toBe(0);
+		expect(controller.usbBurst?.kind).toBe('unplug');
+	});
 });
