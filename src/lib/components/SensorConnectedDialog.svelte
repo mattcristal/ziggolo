@@ -6,6 +6,7 @@
 	import { getLightState, LIGHT_STATES } from '$lib/data/environmentChannels';
 	import { HARDWARE_DOC_MAP } from '$lib/data/hardwareDocs';
 	import { HARDWARE_TOPIC_ICONS } from '$lib/data/hardwareIcons';
+	import { formatLuxValue } from '$lib/data/lightEnvironment';
 	import { SENSOR_LESSONS } from '$lib/data/sensorLessons';
 	import { engine } from '$lib/sim/engine.svelte';
 	import type { TelemetrySample } from '$lib/sim/types';
@@ -133,7 +134,7 @@
 					<p class="text-sm font-semibold text-amber-900 dark:text-amber-200">Live brightness</p>
 					<p class="mt-1 flex flex-wrap items-baseline gap-x-2 tabular-nums">
 						<span class="text-4xl leading-none font-bold tracking-tight sm:text-5xl">
-							{Math.round(lux).toLocaleString()}
+							{formatLuxValue(lux)}
 						</span>
 						<span class="text-lg font-medium text-muted-foreground">lux</span>
 					</p>

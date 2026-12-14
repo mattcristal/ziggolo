@@ -805,7 +805,6 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.bench-svg *,
 		.bench-svg :global(*) {
 			animation: none !important;
 			transition: none !important;

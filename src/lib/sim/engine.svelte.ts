@@ -138,6 +138,7 @@ export class ZiggoloEngine {
 	public enterGuidedInitialState(): void {
 		this.stopLoop();
 		this.clearPendingTimers();
+		this.lastLightExperimentReading = null;
 		if (this.serialConnected) {
 			void this.disconnectSerial();
 		}
@@ -171,7 +172,9 @@ export class ZiggoloEngine {
 			this.firmwareStatus !== 'running' ||
 			!this.bh1750Powered ||
 			this.bh1750Address !== this.parsedConfig.bh1750Addr
-		) return null;
+		) {
+			return null;
+		}
 		return reading;
 	}
 
@@ -558,7 +561,6 @@ export class ZiggoloEngine {
 	}
 
 	private clearPendingTimers(): void {
-		this.lastLightExperimentReading = null;
 		if (this.flashTimer !== null) {
 			clearTimeout(this.flashTimer);
 			this.flashTimer = null;
@@ -572,6 +574,7 @@ export class ZiggoloEngine {
 	public destroy(): void {
 		this.destroyed = true;
 		this.lightExperimentActive = false;
+		this.lastLightExperimentReading = null;
 		this.stopLoop();
 		this.clearPendingTimers();
 		this.broadcastChannel?.close();
@@ -665,6 +668,7 @@ export class ZiggoloEngine {
 			onConnected: () => {
 				this.clearPendingTimers();
 				this.stopLoop();
+				this.lastLightExperimentReading = null;
 				this.usbConnected = true;
 				this.sourceMode = 'serial';
 				this.serialConnected = true;
