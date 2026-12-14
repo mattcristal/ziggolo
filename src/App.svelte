@@ -196,10 +196,10 @@
 	<!-- MAIN SHELL: TOP BAR + ACTIVE VIEW + FOOTER -->
 	<div class="flex min-w-0 flex-1 flex-col">
 		<header
-			class="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/75"
+			class="sticky top-0 z-20 flex min-h-14 items-center border-b border-border bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/75 lg:h-14"
 		>
 			<div
-				class="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-5"
+				class="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-5 lg:flex-nowrap"
 			>
 				<!-- Left: Mobile Sidebar Toggle + Current Active Page Heading & Subtitle -->
 				<div class="flex min-w-0 items-center gap-2.5">
@@ -230,7 +230,7 @@
 				</div>
 
 				<!-- Right: Live Telemetry Strip + Hardware Controls + Theme Toggle -->
-				<div class="flex flex-wrap items-center gap-2">
+				<div class="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
 					<LiveTelemetryBar onNavigate={navigateTo} />
 
 					<Button

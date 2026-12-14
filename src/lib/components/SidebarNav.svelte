@@ -133,7 +133,7 @@
 >
 	<!-- Sidebar Brand Header -->
 	<div
-		class="flex h-[57px] shrink-0 items-center justify-between gap-2 overflow-hidden border-b border-sidebar-border px-3 lg:px-4"
+		class="flex h-14 shrink-0 items-center justify-between gap-2 overflow-hidden border-b border-sidebar-border px-3 lg:px-4"
 	>
 		<div
 			class="flex min-w-0 items-center {collapsed
