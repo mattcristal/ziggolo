@@ -96,6 +96,7 @@ describe('ZiggoloEngine', () => {
 
 	afterEach(() => {
 		eng.destroy();
+		jest.restoreAllMocks();
 		jest.useRealTimers();
 
 		if (originalNavigatorDescriptor) {
@@ -388,6 +389,8 @@ describe('ZiggoloEngine', () => {
 
 		expect(serialEngine.serialConnected).toBe(true);
 		expect(serialEngine.sourceMode).toBe('serial');
+		serialEngine.env.dynamicWave = true;
+		serialEngine.beginLightExperiment();
 
 		// Valid NDJSON sample with both sensors OK
 		fake.pushLine(
@@ -409,6 +412,9 @@ describe('ZiggoloEngine', () => {
 		expect(serialEngine.latest?.t_ms).toBe(4200);
 		expect(serialEngine.latest?.temp_c).toBe(26.25);
 		expect(serialEngine.latest?.lux).toBe(410.5);
+		expect(serialEngine.lightExperimentReading).toBeNull();
+		serialEngine.endLightExperiment();
+		expect(serialEngine.env.dynamicWave).toBe(true);
 		expect(serialEngine.latest?.led).toBe(false);
 		expect(serialEngine.redLedOn).toBe(false);
 		expect(serialEngine.neoPixel).toEqual({ r: 255, g: 68, b: 68 });
@@ -608,5 +614,97 @@ describe('ZiggoloEngine', () => {
 		expect(eng.bh1750Powered).toBe(true);
 		expect(eng.bme280Powered).toBe(true);
 		expect(eng.running).toBe(true);
+	});
+
+	test('uses deterministic introductory readings and resumes the saved noise and wave preferences on exit', () => {
+		const random = jest.spyOn(Math, 'random').mockReturnValue(0.9);
+		eng.env.noiseEnabled = true;
+		eng.env.dynamicWave = true;
+		eng.env.lux = 25;
+		eng.start();
+		random.mockClear();
+
+		eng.beginLightExperiment();
+		jest.advanceTimersByTime(3 * eng.parsedConfig.pollIntervalMs);
+		expect(random).not.toHaveBeenCalled();
+		expect(eng.history.slice(-4).map((sample) => sample.lux)).toEqual([25, 25, 25, 25]);
+		expect(eng.lightExperimentReading?.ledHex).toBe('#6c63ff');
+
+		eng.endLightExperiment();
+		expect(eng.lightExperimentReading).toBeNull();
+		expect(eng.env.noiseEnabled).toBe(true);
+		expect(eng.env.dynamicWave).toBe(true);
+		expect(eng.latest?.lux).not.toBe(25);
+		expect(random).toHaveBeenCalled();
+
+		eng.env.noiseEnabled = false;
+		eng.env.dynamicWave = false;
+		random.mockClear();
+		eng.beginLightExperiment();
+		eng.endLightExperiment();
+		expect(eng.env.noiseEnabled).toBe(false);
+		expect(eng.env.dynamicWave).toBe(false);
+		expect(eng.latest?.lux).toBe(25);
+		expect(random).not.toHaveBeenCalled();
+	});
+
+	test('uses the flashed light threshold and isolates the lesson from temperature and scan modes', () => {
+		eng.env.tempC = 40;
+		eng.env.lux = 500;
+		eng.code = eng.code.replace('LUX_DARK_THRESHOLD: f32 = 80.0', 'LUX_DARK_THRESHOLD: f32 = 500.0');
+		eng.start();
+		expect(eng.latest?.neopixel).toBe('#ff4444');
+
+		eng.beginLightExperiment();
+		expect(eng.lightExperimentReading).toEqual({
+			roomLux: 500,
+			sensorLux: 500,
+			thresholdLux: 500,
+			ledHex: '#10d694',
+		});
+		eng.env.lux = 499;
+		expect(eng.lightExperimentReading).toBeNull();
+		eng.refreshLightExperiment();
+		expect(eng.lightExperimentReading?.sensorLux).toBe(499.2);
+		expect(eng.lightExperimentReading?.ledHex).toBe('#6c63ff');
+		eng.endLightExperiment();
+		expect(eng.latest?.neopixel).toBe('#ff4444');
+		expect(eng.parsedConfig.luxDarkThreshold).toBe(500);
+
+		eng.selectExample('i2c_bus_scan');
+		jest.advanceTimersByTime(260);
+		eng.code += '\n// Draft comment';
+		eng.beginLightExperiment();
+		expect(eng.lightExperimentReading?.sensorLux).toBe(499.2);
+		expect(eng.parsedConfig.mode).toBe('scan');
+		expect(eng.hasUnflashedChanges).toBe(true);
+		eng.endLightExperiment();
+		expect(eng.serialLines.at(-1)?.text).toContain('[I2C1 Scan');
+		expect(eng.hasUnflashedChanges).toBe(true);
+	});
+
+	test('requires a new valid sample after disconnecting or changing the light sensor address', () => {
+		eng.start();
+		eng.beginLightExperiment();
+		expect(eng.lightExperimentReading?.sensorLux).toBe(640);
+		eng.toggleCable1();
+		expect(eng.lightExperimentReading).toBeNull();
+		eng.env.lux = 25;
+		eng.refreshLightExperiment();
+		expect(eng.lightExperimentReading).toBeNull();
+
+		eng.toggleCable1();
+		expect(eng.lightExperimentReading).toBeNull();
+		eng.toggleBH1750Address();
+		jest.advanceTimersByTime(eng.parsedConfig.pollIntervalMs);
+		expect(eng.lightExperimentReading).toBeNull();
+		eng.toggleBH1750Address();
+		jest.advanceTimersByTime(eng.parsedConfig.pollIntervalMs);
+		expect(eng.lightExperimentReading?.sensorLux).toBe(25);
+
+		eng.toggleRunPause();
+		expect(eng.lightExperimentReading).toBeNull();
+		eng.refreshLightExperiment();
+		expect(eng.lightExperimentReading).toBeNull();
 	});
 });

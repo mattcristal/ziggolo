@@ -72,7 +72,6 @@
 			usbConnected: engine.usbConnected,
 			cable1Connected: engine.cable1Connected,
 			cable2Connected: engine.cable2Connected,
-			lux: engine.env.lux,
 		});
 	});
 

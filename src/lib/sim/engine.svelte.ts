@@ -1,6 +1,6 @@
 import { parseFirmwareSource } from './firmwareParser';
 import { hexToRgb } from './metrics';
-import { FIRMWARE_EXAMPLES } from './presets';
+import { FIRMWARE_EXAMPLES, OFFICE_LUX } from './presets';
 import { executeVirtualCommand } from './serialCommands';
 import { WebSerialTransport } from './serialTransport';
 import { VirtualI2CBoard, type BusWiringState } from './virtualBus';
@@ -8,6 +8,7 @@ import type {
 	EnvironmentPreset,
 	EnvironmentState,
 	I2CTransaction,
+	LightExperimentReading,
 	ParsedFirmwareConfig,
 	RgbColor,
 	SerialLine,
@@ -37,7 +38,7 @@ export class ZiggoloEngine {
 		tempC: 23.4,
 		humPct: 46.0,
 		pressHpa: 1015.2,
-		lux: 640,
+		lux: OFFICE_LUX,
 		noiseEnabled: true,
 		dynamicWave: false,
 	});
@@ -96,6 +97,8 @@ export class ZiggoloEngine {
 	private serialSeq = 1;
 	private booted = false;
 	private destroyed = false;
+	private lightExperimentActive = false;
+	private lastLightExperimentReading = $state.raw<LightExperimentReading | null>(null);
 	private broadcastChannel: BroadcastChannel | null = null;
 	private serialTransport = new WebSerialTransport();
 
@@ -157,6 +160,36 @@ export class ZiggoloEngine {
 		this.serialLines = [];
 		this.booted = false;
 		this.board.resetAll();
+	}
+
+	public get lightExperimentReading(): LightExperimentReading | null {
+		const reading = this.lastLightExperimentReading;
+		if (
+			reading?.roomLux !== this.env.lux ||
+			reading.thresholdLux !== this.parsedConfig.luxDarkThreshold ||
+			this.sourceMode !== 'virtual' ||
+			this.firmwareStatus !== 'running' ||
+			!this.bh1750Powered ||
+			this.bh1750Address !== this.parsedConfig.bh1750Addr
+		) return null;
+		return reading;
+	}
+
+	public beginLightExperiment(): void {
+		if (this.lightExperimentActive) return;
+		this.lightExperimentActive = true;
+		this.runVirtualCycle();
+	}
+
+	public refreshLightExperiment(): void {
+		if (this.lightExperimentActive && !this.lightExperimentReading) this.runVirtualCycle();
+	}
+
+	public endLightExperiment(): void {
+		if (!this.lightExperimentActive) return;
+		this.lightExperimentActive = false;
+		this.lastLightExperimentReading = null;
+		this.runVirtualCycle();
 	}
 
 	public powerAndConnectAll(): void {
@@ -303,6 +336,7 @@ export class ZiggoloEngine {
 
 	public toggleCable1(): void {
 		this.cable1Connected = !this.cable1Connected;
+		this.lastLightExperimentReading = null;
 		if (!this.cable1Connected) {
 			this.board.onCable1Disconnected();
 			this.appendSerial(
@@ -329,6 +363,7 @@ export class ZiggoloEngine {
 
 	public toggleBH1750Address(): void {
 		this.bh1750AddrHigh = !this.bh1750AddrHigh;
+		this.lastLightExperimentReading = null;
 		this.appendSerial(
 			'sys',
 			`BH1750 ADDR jumper set to ${this.bh1750AddrHigh ? 'HIGH (0x5C)' : 'LOW (0x23)'}`
@@ -401,6 +436,7 @@ export class ZiggoloEngine {
 			this.appendSerial('sys', 'RP2350 CPU resumed.');
 		} else {
 			this.firmwareStatus = 'paused';
+			this.lastLightExperimentReading = null;
 			this.stopLoop();
 			this.appendSerial('sys', 'RP2350 CPU halted.');
 		}
@@ -522,6 +558,7 @@ export class ZiggoloEngine {
 	}
 
 	private clearPendingTimers(): void {
+		this.lastLightExperimentReading = null;
 		if (this.flashTimer !== null) {
 			clearTimeout(this.flashTimer);
 			this.flashTimer = null;
@@ -534,6 +571,7 @@ export class ZiggoloEngine {
 
 	public destroy(): void {
 		this.destroyed = true;
+		this.lightExperimentActive = false;
 		this.stopLoop();
 		this.clearPendingTimers();
 		this.broadcastChannel?.close();
@@ -544,15 +582,20 @@ export class ZiggoloEngine {
 	}
 
 	private runVirtualCycle(): void {
-		if (!this.running || this.sourceMode !== 'virtual') return;
+		if (!this.usbConnected || this.firmwareStatus !== 'running' || this.sourceMode !== 'virtual') return;
+		const lightOnly = this.lightExperimentActive;
+		const config = this.parsedConfig;
+		// Scope the experiment to virtual polling so the editor and environment settings stay intact.
+		const env = lightOnly ? { ...this.env, noiseEnabled: false, dynamicWave: false } : this.env;
 		const nowMs = Date.now();
 		const result = this.board.runCycle({
-			config: this.parsedConfig,
+			config,
 			wiring: this.wiring,
-			env: this.env,
+			env,
 			uptimeMs: this.uptimeMs,
 			nowMs,
 			currentRedLedOn: this.redLedOn,
+			lightOnly,
 		});
 
 		if (result.transactions.length > 0) {
@@ -570,6 +613,19 @@ export class ZiggoloEngine {
 		this.lastI2CError = result.lastI2CError;
 		this.redLedOn = result.redLedOn;
 		this.neoPixel = result.neoPixel;
+
+		if (lightOnly) {
+			const sample = result.sample;
+			this.lastLightExperimentReading =
+				sample?.bh1750_ok && sample.lux !== null && Number.isFinite(sample.lux)
+					? {
+							roomLux: env.lux,
+							sensorLux: sample.lux,
+							thresholdLux: config.luxDarkThreshold,
+							ledHex: sample.neopixel,
+						}
+					: null;
+		}
 
 		if (result.sample) {
 			this.pushTelemetry(result.sample);

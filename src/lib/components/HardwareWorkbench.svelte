@@ -804,6 +804,18 @@
 		stroke: #10b981;
 	}
 
+	@media (prefers-reduced-motion: reduce) {
+		.bench-svg *,
+		.bench-svg :global(*) {
+			animation: none !important;
+			transition: none !important;
+		}
+
+		.bus-wake-packet {
+			display: none;
+		}
+	}
+
 	@keyframes hotspot-pulse {
 		0%,
 		100% {

@@ -1,5 +1,7 @@
 import type { EnvironmentPreset, FirmwareExample } from './types';
 
+export const OFFICE_LUX = 640;
+
 export const ENVIRONMENT_PRESETS: EnvironmentPreset[] = [
   {
     id: 'sunny-desk',
@@ -9,7 +11,7 @@ export const ENVIRONMENT_PRESETS: EnvironmentPreset[] = [
     tempC: 23.4,
     humPct: 46.0,
     pressHpa: 1015.2,
-    lux: 640,
+    lux: OFFICE_LUX,
   },
   {
     id: 'night-hack',

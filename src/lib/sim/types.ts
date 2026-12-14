@@ -13,6 +13,13 @@ export interface RgbColor {
   b: number;
 }
 
+export interface LightExperimentReading {
+  roomLux: number;
+  sensorLux: number;
+  thresholdLux: number;
+  ledHex: string;
+}
+
 export interface I2CTransaction {
   id: number;
   timestampMs: number;

@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import {
 	ONBOARDING_STORAGE_KEY,
 	OnboardingStore,
-	type OnboardingEngineTarget,
 } from './onboarding.svelte';
 
 function createFakeStorage() {
@@ -19,15 +18,11 @@ function createFakeStorage() {
 	};
 }
 
-function createFakeEngine(): OnboardingEngineTarget & {
-	guidedResetCount: number;
-	powerAllCount: number;
-} {
+function createFakeEngine() {
 	const eng = {
 		usbConnected: true,
 		cable1Connected: true,
 		cable2Connected: true,
-		env: { lux: 640 },
 		guidedResetCount: 0,
 		powerAllCount: 0,
 		enterGuidedInitialState() {
@@ -44,6 +39,29 @@ function createFakeEngine(): OnboardingEngineTarget & {
 		},
 	};
 	return eng;
+}
+
+const lightSensorConnected = {
+	usbConnected: true,
+	cable1Connected: true,
+	cable2Connected: false,
+};
+
+function reading(roomLux: number, thresholdLux = 80, sensorLux = roomLux) {
+	return {
+		roomLux,
+		sensorLux,
+		thresholdLux,
+		ledHex: sensorLux < thresholdLux ? '#6c63ff' : '#10d694',
+	};
+}
+
+function startLightExperiment() {
+	const store = new OnboardingStore();
+	store.init(createFakeEngine());
+	store.syncHardwareState(lightSensorConnected);
+	store.dismissPopup();
+	return store;
 }
 
 const originalWindowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
@@ -86,7 +104,6 @@ describe('OnboardingStore', () => {
 			usbConnected: true,
 			cable1Connected: false,
 			cable2Connected: false,
-			lux: 640,
 		});
 		expect(store.step).toBe('connect_bh1750');
 		expect(store.activePopup).toBeNull();
@@ -97,7 +114,6 @@ describe('OnboardingStore', () => {
 			usbConnected: true,
 			cable1Connected: true,
 			cable2Connected: false,
-			lux: 640,
 		});
 		expect(store.activePopup).toBe('bh1750');
 		expect(store.step).toBe('connect_bh1750');
@@ -108,13 +124,8 @@ describe('OnboardingStore', () => {
 		expect(store.step).toBe('try_light');
 		expect(store.lightTested).toBe(false);
 
-		// Changing lux triggers lightTested
-		store.syncHardwareState({
-			usbConnected: true,
-			cable1Connected: true,
-			cable2Connected: false,
-			lux: 25,
-		});
+		store.observeLight(reading(640));
+		store.observeLight(reading(25));
 		expect(store.lightTested).toBe(true);
 
 		// Advancing from Step 3 moves to Step 4 (connect_bme280)
@@ -128,7 +139,6 @@ describe('OnboardingStore', () => {
 			usbConnected: true,
 			cable1Connected: true,
 			cable2Connected: true,
-			lux: 25,
 		});
 		expect(store.activePopup).toBe('bme280');
 		expect(store.step).toBe('connect_bme280');
@@ -144,7 +154,6 @@ describe('OnboardingStore', () => {
 			usbConnected: true,
 			cable1Connected: true,
 			cable2Connected: true,
-			lux: 25,
 		});
 		expect(store.activePopup).toBeNull();
 
@@ -195,17 +204,11 @@ describe('OnboardingStore', () => {
 	test('restarting during the light experiment starts a fresh guide', () => {
 		const store = new OnboardingStore();
 		const eng = createFakeEngine();
-		const lightSensorConnected = {
-			usbConnected: true,
-			cable1Connected: true,
-			cable2Connected: false,
-			lux: 640,
-		};
-
 		store.init(eng);
 		store.syncHardwareState(lightSensorConnected);
 		store.dismissPopup();
-		store.markLightTested();
+		store.observeLight(reading(640));
+		store.observeLight(reading(25));
 		expect(store.currentMeta.number).toBe(3);
 		expect(store.lightTested).toBe(true);
 
@@ -218,6 +221,78 @@ describe('OnboardingStore', () => {
 
 		store.syncHardwareState(lightSensorConnected);
 		expect(store.activePopup).toBe('bh1750');
+		store.dismissPopup();
+		expect(store.lastLightReading).toBeNull();
+		expect(store.previousLightReading).toBeNull();
+		store.observeLight(reading(25));
+		expect(store.lightTested).toBe(false);
+		store.observeLight(reading(640));
+		expect(store.lightTested).toBe(true);
+	});
+
+	test('repeating the current preset or varying readings at unchanged room brightness does not count', () => {
+		const store = startLightExperiment();
+		store.observeLight(reading(640, 640));
+		store.observeLight(reading(640, 640));
+		store.observeLight(reading(640, 640, 639));
+		expect(store.previousLightReading).toBeNull();
+		expect(store.lightTested).toBe(false);
+		store.advanceFromLightTest();
+		expect(store.step).toBe('try_light');
+	});
+
+	test.each([[640, 25], [25, 640]])('records a crossing from %i lux to %i lux', (before, after) => {
+		const store = startLightExperiment();
+		store.observeLight(reading(before));
+		store.observeLight(reading(after));
+		store.observeLight(reading(after));
+		expect(store.lightTested).toBe(true);
+		expect(store.previousLightReading).toEqual(reading(before));
+		expect(store.lastLightReading).toEqual(reading(after));
+	});
+
+	test('uses measured lux and clears progress when the configured threshold changes', () => {
+		const store = startLightExperiment();
+		store.observeLight(reading(499, 500, 499.2));
+		store.observeLight(reading(499.9, 500, 500));
+		expect(store.lightTested).toBe(true);
+
+		store.observeLight(reading(640, 700));
+		expect(store.lightTested).toBe(false);
+		expect(store.previousLightReading).toBeNull();
+		store.observeLight(reading(700, 700));
+		expect(store.lightTested).toBe(true);
+	});
+
+	test('requires a changed LED and a valid current reading to continue', () => {
+		const store = startLightExperiment();
+		store.observeLight(null);
+		store.observeLight(reading(640));
+		store.observeLight(null);
+		store.advanceFromLightTest();
+		expect(store.step).toBe('try_light');
+
+		store.observeLight({ ...reading(25), ledHex: '#10d694' });
+		expect(store.lightTested).toBe(false);
+		store.observeLight(reading(640));
+		store.observeLight(reading(25));
+		expect(store.lightTested).toBe(true);
+		store.observeLight(null);
+		store.advanceFromLightTest();
+		expect(store.step).toBe('try_light');
+	});
+
+	test('connecting the weather sensor early leaves the experiment open until explicitly skipped', () => {
+		const store = startLightExperiment();
+		store.syncHardwareState({ ...lightSensorConnected, cable2Connected: true });
+		expect(store.step).toBe('try_light');
+		expect(store.activePopup).toBeNull();
+
+		store.skipLightExperiment();
+		expect(store.lightTested).toBe(false);
+		expect(store.step).toBe('connect_bme280');
+		expect(store.activePopup).toBe('bme280');
+		expect(storage.getItem(ONBOARDING_STORAGE_KEY)).toBeNull();
 	});
 
 	test('handles connecting Cable #1 before plugging USB power smoothly', () => {
@@ -230,7 +305,6 @@ describe('OnboardingStore', () => {
 			usbConnected: false,
 			cable1Connected: true,
 			cable2Connected: false,
-			lux: 640,
 		});
 		expect(store.step).toBe('power_usb');
 		expect(store.activePopup).toBeNull();
@@ -240,7 +314,6 @@ describe('OnboardingStore', () => {
 			usbConnected: true,
 			cable1Connected: true,
 			cable2Connected: false,
-			lux: 640,
 		});
 		expect(store.step).toBe('connect_bh1750');
 		expect(store.activePopup).toBe('bh1750');

@@ -21,6 +21,7 @@
 		sliderStep: number;
 		sliderValue: number;
 		sliderAriaLabel: string;
+		sliderAriaValueText?: string;
 		sliderClass: string;
 		scaleLeft: string;
 		scaleCenter: string;
@@ -47,6 +48,7 @@
 		sliderStep,
 		sliderValue,
 		sliderAriaLabel,
+		sliderAriaValueText,
 		sliderClass,
 		scaleLeft,
 		scaleCenter,
@@ -132,6 +134,7 @@
 				value={sliderValue}
 				onValueChange={onSliderChange}
 				aria-label={sliderAriaLabel}
+				aria-valuetext={sliderAriaValueText}
 				class="py-1 [&_[data-slot=slider-track]]:h-2.5 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:shadow-md {sliderClass}"
 			/>
 			<div class="flex justify-between font-mono text-[11px] text-muted-foreground">

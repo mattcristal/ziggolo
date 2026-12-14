@@ -2,6 +2,7 @@
 	import { engine } from '$lib/sim/engine.svelte';
 	import { ENVIRONMENT_PRESETS } from '$lib/sim/presets';
 	import { computeAltitudeMeters, computeDewPointC } from '$lib/sim/metrics';
+	import { formatLux, formatLuxValue, LIGHT_SLIDER_MAX, luxToSlider, MAX_ROOM_LUX, sliderToLux } from '$lib/data/lightEnvironment';
 	import {
 		HUMIDITY_STATES,
 		LIGHT_STATES,
@@ -40,15 +41,7 @@
 		'0x' + engine.bme280Address.toString(16).toUpperCase().padStart(2, '0')
 	);
 
-	// Logarithmic slider mapping for Lux (0..1000 slider -> 0..25000 lx)
-	let luxSlider = $derived(
-		Math.round((Math.log10(Math.max(1, engine.env.lux + 1)) / Math.log10(25001)) * 1000)
-	);
-
-	function onLuxChange(val: number) {
-		const lx = Math.pow(25001, val / 1000) - 1;
-		engine.env.lux = Math.round(lx);
-	}
+	let luxSlider = $derived(luxToSlider(engine.env.lux));
 
 	function isPresetActive(preset: (typeof ENVIRONMENT_PRESETS)[number]): boolean {
 		return (
@@ -144,9 +137,7 @@
 								{preset.label}
 							</div>
 							<div class="truncate font-mono text-[10px] text-muted-foreground">
-								{preset.lux >= 1000
-									? `${(preset.lux / 1000).toFixed(1)}k lx`
-									: `${preset.lux} lx`} · {preset.tempC.toFixed(0)}°C
+								{formatLux(preset.lux)} · {preset.tempC.toFixed(0)}°C
 							</div>
 						</div>
 					</button>
@@ -164,26 +155,27 @@
 			powered={engine.bh1750Powered}
 			activeState={activeLightState}
 			states={LIGHT_STATES}
-			valueText={engine.env.lux.toLocaleString()}
-			unitText="lx"
+			valueText={formatLuxValue(engine.env.lux)}
+			unitText="lux"
 			valueColorVar="var(--telemetry-lux)"
 			sublabel={isDarkAlert
-				? `Dark trigger active (< ${engine.parsedConfig.luxDarkThreshold} lx)`
-				: `Dark trigger < ${engine.parsedConfig.luxDarkThreshold} lx`}
+				? `Dark trigger active (< ${formatLux(engine.parsedConfig.luxDarkThreshold)})`
+				: `Dark trigger < ${formatLux(engine.parsedConfig.luxDarkThreshold)}`}
 			sublabelClass={isDarkAlert
 				? 'font-semibold text-indigo-600 dark:text-indigo-400'
 				: 'text-muted-foreground'}
 			sliderMin={0}
-			sliderMax={1000}
+			sliderMax={LIGHT_SLIDER_MAX}
 			sliderStep={1}
 			sliderValue={luxSlider}
-			sliderAriaLabel="Ambient Light Lux"
+			sliderAriaLabel="Simulated room brightness"
+			sliderAriaValueText={formatLux(engine.env.lux)}
 			sliderClass="[&_[data-slot=slider-range]]:bg-amber-500 [&_[data-slot=slider-thumb]]:border-amber-500"
-			scaleLeft="0 lx"
-			scaleCenter="Logarithmic photodiode scale"
-			scaleRight="25,000 lx"
+			scaleLeft={formatLux(0)}
+			scaleCenter="Finer steps in dim light"
+			scaleRight={formatLux(MAX_ROOM_LUX)}
 			gridClass="grid-cols-3 sm:grid-cols-6"
-			onSliderChange={onLuxChange}
+			onSliderChange={(position) => (engine.env.lux = sliderToLux(position))}
 			onSelectState={(v) => (engine.env.lux = v)}
 		/>
 

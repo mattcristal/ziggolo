@@ -1,4 +1,6 @@
 import type { Component } from 'svelte';
+import { formatLux } from './lightEnvironment';
+import { OFFICE_LUX } from '$lib/sim/presets';
 
 import EclipseIcon from '@lucide/svelte/icons/eclipse';
 import MoonStarIcon from '@lucide/svelte/icons/moon-star';
@@ -148,7 +150,7 @@ export const LIGHT_STATES: ChannelState[] = [
 		shortLabel: 'Pitch Dark',
 		description: 'No ambient light · photodiode floor',
 		targetValue: 0,
-		targetLabel: '0 lx',
+		targetLabel: formatLux(0),
 		icon: EclipseIcon,
 		glowHex: '#6366f1',
 	}),
@@ -158,7 +160,7 @@ export const LIGHT_STATES: ChannelState[] = [
 		shortLabel: 'Dim Night',
 		description: 'Monitor glow or late-night desk',
 		targetValue: 35,
-		targetLabel: '35 lx',
+		targetLabel: formatLux(35),
 		icon: MoonStarIcon,
 		glowHex: '#818cf8',
 	}),
@@ -168,7 +170,7 @@ export const LIGHT_STATES: ChannelState[] = [
 		shortLabel: 'Indoor',
 		description: 'Soft room or hallway illumination',
 		targetValue: 180,
-		targetLabel: '180 lx',
+		targetLabel: formatLux(180),
 		icon: LampDeskIcon,
 		glowHex: '#38bdf8',
 	}),
@@ -177,8 +179,8 @@ export const LIGHT_STATES: ChannelState[] = [
 		label: 'Bright Desk',
 		shortLabel: 'Bright Desk',
 		description: 'Optimal office & workbench lighting',
-		targetValue: 640,
-		targetLabel: '640 lx',
+		targetValue: OFFICE_LUX,
+		targetLabel: formatLux(OFFICE_LUX),
 		icon: LightbulbIcon,
 		glowHex: '#10b981',
 	}),
@@ -188,7 +190,7 @@ export const LIGHT_STATES: ChannelState[] = [
 		shortLabel: 'Window',
 		description: 'Daylight near window or cloudy sky',
 		targetValue: 3200,
-		targetLabel: '3.2k lx',
+		targetLabel: formatLux(3200),
 		icon: CloudSunIcon,
 		glowHex: '#f59e0b',
 	}),
@@ -198,7 +200,7 @@ export const LIGHT_STATES: ChannelState[] = [
 		shortLabel: 'Direct Sun',
 		description: 'High-glare solar beam on BH1750',
 		targetValue: 18500,
-		targetLabel: '18.5k lx',
+		targetLabel: formatLux(18500),
 		icon: SunIcon,
 		glowHex: '#fb7185',
 	}),

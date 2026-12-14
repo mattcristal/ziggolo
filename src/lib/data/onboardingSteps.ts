@@ -40,9 +40,9 @@ export const ONBOARDING_STEPS: OnboardingStepMeta[] = [
 		shortLabel: 'Experiment with light',
 		title: 'What happens when it gets dark?',
 		instruction:
-			'Light is measured in lux. A higher number means more light. Try changing the brightness and watch the small light on your board.',
+			'Change the room brightness and watch the board light. See what happens when the sensor reading crosses the program’s limit. A higher number of lux means more light.',
 		technicalDetail:
-			'The small light is a color-changing LED called a NeoPixel. The program on the board can change its color based on what the sensors measure.',
+			'The board light is a color-changing LED called a NeoPixel. This experiment uses the program’s light limit and pauses simulated noise and waves so you can see exactly when the color changes.',
 	},
 	{
 		id: 'connect_bme280',

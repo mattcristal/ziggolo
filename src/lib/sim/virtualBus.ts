@@ -113,9 +113,11 @@ export class VirtualI2CBoard {
 		uptimeMs: number;
 		nowMs: number;
 		currentRedLedOn: boolean;
+		lightOnly?: boolean;
 		random?: () => number;
 	}): VirtualCycleResult {
-		const { config, wiring, env, uptimeMs, nowMs, currentRedLedOn, random } = params;
+		const { config, wiring, env, uptimeMs, nowMs, currentRedLedOn, lightOnly, random } = params;
+		const mode = lightOnly ? 'dashboard' : config.mode;
 		this.syncAddresses(wiring);
 
 		const sampled = this.sampleEnvironment(env, random);
@@ -207,7 +209,7 @@ export class VirtualI2CBoard {
 			return rx;
 		};
 
-		if (config.mode === 'scan') {
+		if (mode === 'scan') {
 			const found: { addr: number; name: string }[] = [];
 			const probeAddrs = [0x23, 0x5c, 0x76, 0x77];
 
@@ -274,7 +276,7 @@ export class VirtualI2CBoard {
 		}
 
 		let chipIdHex = 'NACK';
-		if (config.mode === 'raw') {
+		if (mode === 'raw') {
 			const idBytes = i2cWriteThenRead(
 				config.bme280Addr,
 				[0xd0],
@@ -309,13 +311,13 @@ export class VirtualI2CBoard {
 		let neoPixel: RgbColor;
 		if (!lightBytes && !bmeBytes) {
 			neoPixel = { r: 244, g: 63, b: 94 };
-		} else if (config.mode === 'comfort') {
+		} else if (mode === 'comfort') {
 			const comfort = computeWorkspaceComfort(bme?.tempC ?? null, bme?.humPct ?? null, lux);
 			neoPixel = comfort.rgb;
 			if (comfort.score < 60) {
 				redLedOn = true;
 			}
-		} else if (bme && bme.tempC >= config.tempWarnC) {
+		} else if (!lightOnly && bme && bme.tempC >= config.tempWarnC) {
 			neoPixel = { r: 255, g: 68, b: 68 };
 		} else if (lux !== null && lux < config.luxDarkThreshold) {
 			neoPixel = { r: 108, g: 99, b: 255 };
@@ -338,12 +340,12 @@ export class VirtualI2CBoard {
 			bme280_ok: bmeBytes !== null,
 		};
 
-		if (config.mode === 'raw') {
+		if (mode === 'raw') {
 			serialEvents.push({
 				level: bmeBytes && lightBytes ? 'info' : 'warn',
 				text: `BME280[0x${config.bme280Addr.toString(16)}] ID=${chipIdHex} RAW=[${formatHexBytes(bmeBytes ?? [])}] | BH1750[0x${config.bh1750Addr.toString(16)}] RAW=[${formatHexBytes(lightBytes ?? [])}] -> ${lux ?? 'ERR'} lx`,
 			});
-		} else if (config.mode === 'comfort') {
+		} else if (mode === 'comfort') {
 			const comfort = computeWorkspaceComfort(sample.temp_c, sample.hum_pct, sample.lux);
 			serialEvents.push({
 				level: 'json',
