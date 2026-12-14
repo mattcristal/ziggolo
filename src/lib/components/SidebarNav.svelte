@@ -114,6 +114,23 @@
 		});
 		return () => cancelAnimationFrame(raf);
 	});
+	let boardStatus = $derived(
+		engine.serialConnected
+			? 'USB link active'
+			: !engine.usbConnected
+				? 'Virtual board off'
+				: engine.bootloaderMode
+					? 'Virtual bootloader'
+					: engine.running
+						? 'Virtual board running'
+						: 'Virtual board paused'
+	);
+	let boardStatusDetail = $derived(engine.serialConnected
+		? 'USB'
+		: engine.usbConnected
+			? `${engine.parsedConfig.pollIntervalMs}ms`
+			: 'OFF');
+
 </script>
 
 <!-- Mobile Sidebar Backdrop -->
@@ -329,21 +346,13 @@
 			class="flex items-center rounded-lg bg-muted/50 px-2 py-1.5 text-[11px] transition-[gap] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] {collapsed
 				? 'gap-1.5 lg:gap-0'
 				: 'gap-1.5'}"
-			title="{!engine.usbConnected
-				? 'Unpowered'
-				: engine.bootloaderMode
-					? 'UF2 Bootloader'
-					: engine.serialConnected
-						? 'USB Serial Live'
-						: engine.running
-							? 'Sim Running'
-							: 'Paused'} · {engine.usbConnected
-				? `${engine.parsedConfig.pollIntervalMs}ms`
-				: '0V'}"
+			title={boardStatus}
 		>
 			<span class="flex size-7 shrink-0 items-center justify-center">
 				<span
-					class="size-2.5 shrink-0 rounded-full {!engine.usbConnected
+					class="size-2.5 shrink-0 rounded-full {engine.serialConnected
+						? 'bg-emerald-500'
+						: !engine.usbConnected
 						? 'bg-muted-foreground/35'
 						: engine.bootloaderMode
 							? 'bg-sky-400 shadow-[0_0_6px_#38bdf8]'
@@ -358,18 +367,10 @@
 					: 'lg:max-w-[180px] lg:translate-x-0 lg:opacity-100'}"
 			>
 				<span class="truncate font-medium text-foreground">
-					{!engine.usbConnected
-						? 'Unpowered'
-						: engine.bootloaderMode
-							? 'UF2 Bootloader'
-							: engine.serialConnected
-								? 'USB Serial Live'
-								: engine.running
-									? 'Sim Running'
-									: 'Paused'}
+					{boardStatus}
 				</span>
 				<span class="shrink-0 font-mono text-[10px] text-muted-foreground">
-					{engine.usbConnected ? `${engine.parsedConfig.pollIntervalMs}ms` : 'OFF'}
+					{boardStatusDetail}
 				</span>
 			</div>
 		</div>

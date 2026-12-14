@@ -235,12 +235,18 @@
 						Need arbitrary custom Zig code? Edit and build the real MicroZig project in
 						<code class="font-mono text-foreground">firmware/</code>, flash the
 						<code class="font-mono text-foreground">.uf2</code> to your physical Feather RP2350, and
-						click <strong class="text-foreground">Connect USB Serial</strong>.
+						click <strong class="text-foreground">Connect a real board</strong>.
 					</p>
 				</div>
 			</div>
 		{/if}
 	</div>
+
+	{#if engine.serialConnected}
+		<p class="border-b border-border bg-muted/25 px-4 py-2.5 text-sm text-muted-foreground">
+			You can edit or copy code while connected. Running examples and flashing from this editor work only with the virtual board.
+		</p>
+	{/if}
 
 	<!-- Example selector -->
 	<div class="flex flex-wrap items-center gap-2 border-b border-border bg-muted/25 px-4 py-2.5">
@@ -254,6 +260,7 @@
 			<Button
 				variant={active ? 'secondary' : 'outline'}
 				size="sm"
+				disabled={engine.serialConnected}
 				onclick={() => engine.selectExample(ex.id)}
 				title={ex.description}
 				class={active
@@ -309,6 +316,7 @@
 			</Button>
 			<Button
 				size="sm"
+				disabled={engine.serialConnected}
 				onclick={() => engine.flashAndRun()}
 				title="Build and flash to virtual RP2350 (Ctrl/Cmd + Enter)"
 				class="bg-amber-500 font-semibold text-zinc-950 shadow-xs hover:bg-amber-400 {dirty

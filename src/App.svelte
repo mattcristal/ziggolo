@@ -10,6 +10,7 @@
 	import type { HardwareDocTopicId } from '$lib/data/hardwareDocs';
 
 	import SidebarNav, { type NavItem, type PageTab } from '$lib/components/SidebarNav.svelte';
+	import HardwareModeControls from '$lib/components/HardwareModeControls.svelte';
 	import HardwareWorkbench from '$lib/components/HardwareWorkbench.svelte';
 	import SensorConnectedDialog from '$lib/components/SensorConnectedDialog.svelte';
 	import LiveTelemetryBar from '$lib/components/LiveTelemetryBar.svelte';
@@ -23,13 +24,9 @@
 
 	import CpuIcon from '@lucide/svelte/icons/cpu';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
-	import PlayIcon from '@lucide/svelte/icons/play';
-	import PauseIcon from '@lucide/svelte/icons/pause';
-	import PowerIcon from '@lucide/svelte/icons/power';
-	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
-	import UsbIcon from '@lucide/svelte/icons/usb';
 	import TerminalIcon from '@lucide/svelte/icons/terminal';
 	import CableIcon from '@lucide/svelte/icons/cable';
+	import XIcon from '@lucide/svelte/icons/x';
 	import MenuIcon from '@lucide/svelte/icons/menu';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 
@@ -97,38 +94,40 @@
 	let navItems = $derived<NavItem[]>([
 		{
 			id: 'workbench',
-			label: 'Hardware',
-			subtitle: 'Virtual Hardware Bench',
-			badge: !engine.usbConnected
-				? 'OFF'
-				: engine.bootloaderMode
-					? 'UF2'
-					: undefined,
+			label: 'Virtual Workbench',
+			subtitle: 'Build and try a virtual circuit',
+			badge: engine.serialConnected
+				? undefined
+				: !engine.usbConnected
+					? 'OFF'
+					: engine.bootloaderMode ? 'UF2' : undefined,
 			badgeTone: !engine.usbConnected ? 'warn' : 'info',
 		},
 		{
 			id: 'code',
 			label: 'MicroZig Code',
-			subtitle: 'Zig firmware & live flashing',
+			subtitle: 'Edit Zig firmware for the simulator',
 			badge: engine.hasUnflashedChanges ? 'Edited' : undefined,
 			badgeTone: 'warn',
 		},
 		{
 			id: 'console',
 			label: 'Monitoring',
-			subtitle: 'Serial logs & I2C traffic',
-			badge: engine.lastI2CError && !onboarding.suppressAssemblyFaults ? 'NACK' : undefined,
+			subtitle: engine.serialConnected ? 'Messages from your USB board' : 'Virtual serial logs & I2C traffic',
+			badge: !engine.serialConnected && engine.lastI2CError && !onboarding.suppressAssemblyFaults
+				? 'NACK'
+				: undefined,
 			badgeTone: 'error',
 		},
 		{
 			id: 'environment',
 			label: 'Environment',
-			subtitle: 'Lux, temp, humidity & presets',
+			subtitle: 'Change the virtual conditions',
 		},
 		{
 			id: 'dashboard',
 			label: 'Sensor Dashboard',
-			subtitle: 'Live charts & telemetry',
+			subtitle: engine.serialConnected ? 'Readings from your USB board' : 'Readings from virtual sensors',
 		},
 	]);
 
@@ -215,12 +214,12 @@
 	<!-- MAIN SHELL: TOP BAR + ACTIVE VIEW + FOOTER -->
 	<div class="flex min-w-0 flex-1 flex-col">
 		<header
-			class="sticky top-0 z-20 flex min-h-14 items-center border-b border-border bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/75 lg:h-14"
+			class="sticky top-0 z-20 flex min-h-14 items-center border-b border-border bg-background/95 backdrop-blur-md"
 		>
 			<div
-				class="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-5 lg:flex-nowrap"
+				class="mx-auto grid w-full max-w-[1440px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-4 py-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:px-5"
 			>
-				<!-- Left: Mobile Sidebar Toggle + Current Active Page Heading & Subtitle -->
+				<!-- Navigation toggle and page heading -->
 				<div class="flex min-w-0 items-center gap-2.5">
 					<Button
 						variant="outline"
@@ -240,96 +239,15 @@
 								<h1 class="truncate text-sm font-bold tracking-tight sm:text-base">
 									{activeNavMeta.label}
 								</h1>
-								<span class="hidden truncate text-xs text-muted-foreground md:inline">
-									{activeNavMeta.subtitle}
-								</span>
 							</div>
 						{/key}
 					</div>
 				</div>
 
-				<!-- Right: Live Telemetry Strip + Hardware Controls + Theme Toggle -->
-				<div class="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
-					<LiveTelemetryBar onNavigate={navigateTo} />
-
-					{#if !engine.usbConnected}
-						<Button
-							variant="default"
-							size="sm"
-							onclick={() => engine.powerOn()}
-							title="Plug in USB-C 5V power to turn on the Feather RP2350"
-							class="bg-amber-500 font-semibold text-zinc-950 shadow-sm shadow-amber-500/25 hover:bg-amber-400"
-						>
-							<PowerIcon class="size-3.5" />
-							<span>Power On</span>
-						</Button>
-					{:else}
-						<Button
-							variant={engine.running ? 'outline' : 'default'}
-							size="sm"
-							onclick={() => engine.toggleRunPause()}
-							title={engine.running ? 'Pause virtual RP2350' : 'Resume virtual RP2350'}
-							class="transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] {!engine.running
-								? 'bg-emerald-600 text-white shadow-sm shadow-emerald-500/25 hover:bg-emerald-700 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400'
-								: ''}"
-						>
-							<span class="relative flex size-3.5 items-center justify-center">
-								<span
-									class="absolute inset-0 flex items-center justify-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] {engine.running
-										? 'rotate-0 scale-100 opacity-100'
-										: '-rotate-90 scale-50 opacity-0'}"
-								>
-									<PauseIcon class="size-3.5" />
-								</span>
-								<span
-									class="absolute inset-0 flex items-center justify-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] {engine.running
-										? 'rotate-90 scale-50 opacity-0'
-										: 'rotate-0 scale-100 opacity-100'}"
-								>
-									<PlayIcon class="size-3.5" />
-								</span>
-							</span>
-							<span>{engine.running ? 'Pause' : 'Run'}</span>
-						</Button>
-					{/if}
-
-					<Button
-						variant="outline"
-						size="sm"
-						disabled={!engine.usbConnected}
-						onclick={() => engine.pressReset()}
-						title={engine.usbConnected
-							? 'Reset Feather RP2350'
-							: 'Plug in USB-C power before resetting'}
-					>
-						<RotateCcwIcon class="size-3.5" />
-						<span class="hidden sm:inline">Reset</span>
-					</Button>
-
-					{#if engine.serialConnected}
-						<Button
-							variant="outline"
-							size="sm"
-							onclick={() => engine.disconnectSerial()}
-							class="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
-						>
-							<span class="size-2 rounded-full bg-emerald-500"></span>
-							<span>Disconnect USB</span>
-						</Button>
-					{:else}
-						<Button
-							variant="outline"
-							size="sm"
-							onclick={() => engine.connectSerial()}
-							title="Connect a physical Adafruit Feather RP2350 over USB-C using Web Serial API"
-							class="border-sky-500/35 bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300"
-						>
-							<UsbIcon class="size-3.5" />
-							<span class="hidden md:inline">Connect USB Serial</span>
-							<span class="md:hidden">USB</span>
-						</Button>
-					{/if}
-
+				<div class="col-span-2 row-start-2 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+					<HardwareModeControls showSimulationControls={!onboarding.isActive || activePage !== 'workbench'} />
+				</div>
+				<div class="col-start-2 row-start-1 justify-self-end sm:col-start-3">
 					<ThemeToggle />
 				</div>
 			</div>
@@ -337,10 +255,25 @@
 
 		<!-- Main Content -->
 		<main class="mx-auto w-full max-w-[1440px] flex-1 px-4 py-4 sm:px-5 sm:py-5">
+			{#if engine.serialConnectionLost}
+				<div class="mb-4 flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-1.5 text-sm">
+					<p role="status">Your real board disconnected. You’re back in simulation mode.</p>
+					<Button variant="ghost" size="icon-sm" aria-label="Dismiss disconnection notice" onclick={() => (engine.serialConnectionLost = false)}>
+						<XIcon class="size-4" />
+					</Button>
+				</div>
+			{/if}
 			{#key activePage}
 				<div in:pageEnter={{ dir: tabDirection }}>
 					{#if activePage === 'workbench'}
-						<HardwareWorkbench onNavigate={navigateTo} />
+						{#if engine.serialConnected}
+							{@render simulationNotice('Virtual workbench', 'The power, reset, and cable controls work only with the virtual board. Disconnect your real board to resume the simulation.')}
+						{:else}
+							{#if !onboarding.isActive}
+								<div class="mb-3"><LiveTelemetryBar onNavigate={navigateTo} /></div>
+							{/if}
+							<HardwareWorkbench onNavigate={navigateTo} />
+						{/if}
 					{:else if activePage === 'code'}
 						<div class="flex flex-col gap-4">
 							<Card.Root class="flex min-h-[600px] flex-col gap-0 overflow-hidden py-0">
@@ -349,64 +282,66 @@
 								{/await}
 							</Card.Root>
 
-							<Card.Root size="sm">
-								<Card.Content class="flex flex-wrap items-center justify-between gap-3 py-1">
-									<div class="flex flex-wrap items-center gap-3 text-xs">
-										<div class="flex items-center gap-2">
-											<span
-												class="size-2.5 shrink-0 rounded-full"
-												style="background-color: {neoHex}; box-shadow: 0 0 8px {neoHex};"
-											></span>
-											<span class="font-medium text-muted-foreground">NeoPixel GP21:</span>
-											<span class="font-mono font-semibold text-foreground">
-												{neoHex.toUpperCase()}
-											</span>
-										</div>
-										<span class="hidden text-border sm:inline">|</span>
-										<div class="flex items-center gap-1.5 font-mono">
-											<span class="text-muted-foreground">Status:</span>
-											<span class="font-semibold capitalize text-foreground">
-												{engine.firmwareStatus}
-											</span>
-										</div>
-										{#if engine.serialLines.length > 0}
-											{@const lastLine = engine.serialLines[engine.serialLines.length - 1]}
-											<span class="hidden text-border md:inline">|</span>
-											<div class="hidden max-w-md items-center gap-1.5 truncate font-mono md:flex">
-												<span class="text-muted-foreground">Serial:</span>
-												<span class="truncate text-foreground/85">{lastLine.text}</span>
+							{#if !engine.serialConnected}
+								<Card.Root size="sm">
+									<Card.Content class="flex flex-wrap items-center justify-between gap-3 py-1">
+										<div class="flex flex-wrap items-center gap-3 text-xs">
+											<div class="flex items-center gap-2">
+												<span
+													class="size-2.5 shrink-0 rounded-full"
+													style="background-color: {neoHex}; box-shadow: 0 0 8px {neoHex};"
+												></span>
+												<span class="font-medium text-muted-foreground">NeoPixel GP21:</span>
+												<span class="font-mono font-semibold text-foreground">
+													{neoHex.toUpperCase()}
+												</span>
 											</div>
-										{/if}
-									</div>
+											<span class="hidden text-border sm:inline">|</span>
+											<div class="flex items-center gap-1.5 font-mono">
+												<span class="text-muted-foreground">Status:</span>
+												<span class="font-semibold capitalize text-foreground">
+													{engine.firmwareStatus}
+												</span>
+											</div>
+											{#if engine.serialLines.length > 0}
+												{@const lastLine = engine.serialLines[engine.serialLines.length - 1]}
+												<span class="hidden text-border md:inline">|</span>
+												<div class="hidden max-w-md items-center gap-1.5 truncate font-mono md:flex">
+													<span class="text-muted-foreground">Serial:</span>
+													<span class="truncate text-foreground/85">{lastLine.text}</span>
+												</div>
+											{/if}
+										</div>
 
-									<div class="flex flex-wrap items-center gap-1.5">
-										<Button
-											variant="outline"
-											size="xs"
-											onclick={() => navigateTo('console', 'serial')}
-										>
-											<TerminalIcon class="size-3" />
-											<span>Serial Console</span>
-										</Button>
-										<Button
-											variant="outline"
-											size="xs"
-											onclick={() => navigateTo('console', 'i2c')}
-										>
-											<CableIcon class="size-3" />
-											<span>I2C1 Bus</span>
-										</Button>
-										<Button
-											variant="outline"
-											size="xs"
-											onclick={() => selectPage('environment')}
-										>
-											<SlidersHorizontalIcon class="size-3" />
-											<span>Environment</span>
-										</Button>
-									</div>
-								</Card.Content>
-							</Card.Root>
+										<div class="flex flex-wrap items-center gap-1.5">
+											<Button
+												variant="outline"
+												size="xs"
+												onclick={() => navigateTo('console', 'serial')}
+											>
+												<TerminalIcon class="size-3" />
+												<span>Serial Console</span>
+											</Button>
+											<Button
+												variant="outline"
+												size="xs"
+												onclick={() => navigateTo('console', 'i2c')}
+											>
+												<CableIcon class="size-3" />
+												<span>I2C1 Bus</span>
+											</Button>
+											<Button
+												variant="outline"
+												size="xs"
+												onclick={() => selectPage('environment')}
+											>
+												<SlidersHorizontalIcon class="size-3" />
+												<span>Environment</span>
+											</Button>
+										</div>
+									</Card.Content>
+								</Card.Root>
+							{/if}
 						</div>
 					{:else if activePage === 'console'}
 						<Card.Root class="flex min-h-[600px] flex-col gap-0 overflow-hidden py-0">
@@ -435,25 +370,38 @@
 										>
 											<CableIcon class="size-3.5" />
 											<span>I2C1 Bus</span>
-											<Badge variant="secondary" class="h-4 px-1.5 font-mono text-[10px]">
-												{engine.i2cLog.length}
-											</Badge>
+											{#if !engine.serialConnected}
+												<Badge variant="secondary" class="h-4 px-1.5 font-mono text-[10px]">
+													{engine.i2cLog.length}
+												</Badge>
+											{/if}
 										</Tabs.Trigger>
 									</Tabs.List>
 								</div>
 
 								<Tabs.Content value="serial" class="mt-0 flex flex-1 flex-col">
-									{#await import('$lib/components/SerialConsole.svelte') then { default: SerialConsole }}
-										<SerialConsole />
-									{/await}
+									{#key engine.sourceMode}
+										{#await import('$lib/components/SerialConsole.svelte') then { default: SerialConsole }}
+											<SerialConsole />
+										{/await}
+									{/key}
 								</Tabs.Content>
 								<Tabs.Content value="i2c" class="mt-0 flex flex-1 flex-col">
-									{#await import('$lib/components/I2CBusMonitor.svelte') then { default: I2CBusMonitor }}
-										<I2CBusMonitor />
-									{/await}
+									{#if engine.serialConnected}
+										<div class="space-y-3 p-4 text-sm">
+											<p>The I2C monitor shows messages between the virtual board and its sensors. To see messages from your real board, use the Serial Console.</p>
+											<Button variant="outline" onclick={() => (activeConsoleTab = 'serial')}>Open Serial Console</Button>
+										</div>
+									{:else}
+										{#await import('$lib/components/I2CBusMonitor.svelte') then { default: I2CBusMonitor }}
+											<I2CBusMonitor />
+										{/await}
+									{/if}
 								</Tabs.Content>
 							</Tabs.Root>
 						</Card.Root>
+					{:else if activePage === 'environment' && engine.serialConnected}
+						{@render simulationNotice('Virtual environment', 'The sliders and presets change only the virtual sensors. To change a real reading, change the conditions around your physical sensors.')}
 					{:else if activePage === 'environment'}
 						<div class="flex flex-col gap-4">
 							{#await import('$lib/components/EnvironmentControls.svelte') then { default: EnvironmentControls }}
@@ -510,7 +458,7 @@
 											onclick={() => selectPage('workbench')}
 										>
 											<CpuIcon class="size-3" />
-											<span>Hardware</span>
+								<span>Virtual Workbench</span>
 										</Button>
 										<Button
 											variant="outline"
@@ -530,7 +478,9 @@
 								<SensorDashboard />
 							{/await}
 
-							<QuickEnvironmentBar idPrefix="dash" />
+							{#if !engine.serialConnected}
+								<QuickEnvironmentBar idPrefix="dash" />
+							{/if}
 						</div>
 					{/if}
 				</div>
@@ -589,8 +539,22 @@
 	</div>
 </div>
 
+{#snippet simulationNotice(title: string, description: string)}
+	<Card.Root>
+		<Card.Header>
+			<Card.Title class="text-lg">{title}</Card.Title>
+			<Card.Description>{description}</Card.Description>
+		</Card.Header>
+		<Card.Content>
+			<Button variant="outline" onclick={() => selectPage('dashboard')}>Open Sensor Dashboard</Button>
+		</Card.Content>
+	</Card.Root>
+{/snippet}
+
 <!-- Global Guided Sensor Connected Info Popup -->
-<SensorConnectedDialog />
+{#if !engine.serialConnected}
+	<SensorConnectedDialog />
+{/if}
 
 <!-- Global Hardware Documentation Pop-up Dialog (lazy-loaded on first open) -->
 {#if docsEverOpened}

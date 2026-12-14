@@ -38,7 +38,7 @@ function createFakeSerialPort(options: FakePortOptions = {}) {
 					},
 				});
 
-	const port = {
+	const port = Object.assign(new EventTarget(), {
 		readable,
 		writable,
 		async open(opts: { baudRate: number }) {
@@ -49,7 +49,7 @@ function createFakeSerialPort(options: FakePortOptions = {}) {
 			closeCalls += 1;
 			if (options.closeError) throw options.closeError;
 		},
-	};
+	});
 
 	return {
 		port,
@@ -304,6 +304,25 @@ describe('WebSerialTransport', () => {
 
 		expect(disconnectReason).toBe('Serial stream closed');
 		expect(transport.isConnected).toBe(false);
+		expect(fake.closeCalls).toBe(1);
+	});
+
+	test('handles a port disconnect event even when there is no readable stream', async () => {
+		const fake = createFakeSerialPort({ hasReadable: false });
+		installNavigatorSerial(async () => fake.port);
+		const transport = new WebSerialTransport();
+		const reasons: (string | undefined)[] = [];
+		await transport.connect({
+			onConnected: () => {},
+			onLine: () => {},
+			onDisconnected: (reason) => reasons.push(reason),
+		});
+
+		fake.port.dispatchEvent(new Event('disconnect'));
+		fake.port.dispatchEvent(new Event('disconnect'));
+		await flushMicrotasks();
+		expect(transport.isConnected).toBe(false);
+		expect(reasons).toEqual(['Device unplugged']);
 		expect(fake.closeCalls).toBe(1);
 	});
 

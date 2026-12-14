@@ -27,6 +27,7 @@
 
 	let latest = $derived(engine.latest);
 	let samples = $derived(engine.history);
+	let hasMeasurements = $derived(latest?.temp_c != null || latest?.hum_pct != null || latest?.lux != null);
 
 	let tempSeries = $derived(samples.map((s) => s.temp_c));
 	let humSeries = $derived(samples.map((s) => s.hum_pct));
@@ -109,7 +110,7 @@
 						? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
 						: 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300'}"
 				>
-					{engine.sourceMode === 'serial' ? 'Real RP2350 (USB Serial)' : 'Virtual RP2350 Stream'}
+					{engine.sourceMode === 'serial' ? 'Physical sensor readings' : 'Simulated sensor readings'}
 				</Badge>
 				<span class="font-mono text-xs text-muted-foreground">{samples.length} samples</span>
 			</div>
@@ -130,10 +131,16 @@
 				</Button>
 				<Button variant="ghost" size="xs" onclick={() => engine.clearHistory()}>
 					<RotateCcwIcon class="size-3" />
-					<span>Reset</span>
+					<span>Clear readings</span>
 				</Button>
 			</div>
 		</header>
+	{/if}
+
+	{#if engine.serialConnected && !latest}
+		<p role="status" class="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+			Waiting for readings from your board. Check that it’s running the Ziggolo firmware and that the sensors are plugged in.
+		</p>
 	{/if}
 
 	<!-- Comfort Hero Card -->
@@ -142,18 +149,20 @@
 			<div
 				class="flex size-16 shrink-0 flex-col items-center justify-center rounded-full border-[3px] bg-muted/40 shadow-md {comfortTone.ring}"
 			>
-				<span class="font-mono text-xl font-bold leading-none">{comfort.score}</span>
+				<span class="font-mono text-xl font-bold leading-none">{hasMeasurements ? comfort.score : '—'}</span>
 				<span class="font-mono text-[10px] text-muted-foreground">/100</span>
 			</div>
 
 			<div class="min-w-[170px] flex-1">
 				<div class="flex flex-wrap items-center gap-2">
 					<span class="text-sm font-semibold">Workspace Comfort Index</span>
-					<Badge variant="outline" class="font-mono text-[11px] {comfortTone.badge}">
-						{comfort.label}
-					</Badge>
+					{#if hasMeasurements}
+						<Badge variant="outline" class="font-mono text-[11px] {comfortTone.badge}">
+							{comfort.label}
+						</Badge>
+					{/if}
 				</div>
-				<p class="mt-1 text-xs text-muted-foreground">{comfort.reasons.join(' · ')}</p>
+				<p class="mt-1 text-xs text-muted-foreground">{hasMeasurements ? comfort.reasons.join(' · ') : 'Waiting for sensor data'}</p>
 			</div>
 
 			<div class="flex flex-wrap gap-2">
@@ -180,11 +189,13 @@
 						NeoPixel GP21
 					</span>
 					<span class="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-foreground">
-						<span
-							class="inline-block size-2.5 rounded-full ring-1 ring-border"
-							style:background={latest?.neopixel ?? '#10d694'}
-						></span>
-						{(latest?.neopixel ?? '#10d694').toUpperCase()}
+						{#if latest?.neopixel}
+							<span
+								class="inline-block size-2.5 rounded-full ring-1 ring-border"
+								style:background={latest.neopixel}
+							></span>
+						{/if}
+						{latest?.neopixel?.toUpperCase() ?? '—'}
 					</span>
 				</div>
 			</div>
@@ -204,7 +215,7 @@
 							variant="outline"
 							class="h-4 border-emerald-500/35 bg-emerald-500/15 px-1.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300"
 						>
-							BME280 · 0x{engine.bme280Address.toString(16).toUpperCase()}
+							BME280{#if !engine.serialConnected} · 0x{engine.bme280Address.toString(16).toUpperCase()}{/if}
 						</Badge>
 						<h3 class="text-xs font-semibold text-muted-foreground">Temperature</h3>
 					</div>
@@ -227,7 +238,7 @@
 					color="var(--telemetry-temp)"
 					unit="°C"
 					decimals={1}
-					threshold={{
+					threshold={engine.serialConnected ? undefined : {
 						value: engine.parsedConfig.tempWarnC,
 						label: `WARN ${engine.parsedConfig.tempWarnC}°C`,
 						color: '#f43f5e',
@@ -245,7 +256,7 @@
 							variant="outline"
 							class="h-4 border-emerald-500/35 bg-emerald-500/15 px-1.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300"
 						>
-							BME280 · 0x{engine.bme280Address.toString(16).toUpperCase()}
+							BME280{#if !engine.serialConnected} · 0x{engine.bme280Address.toString(16).toUpperCase()}{/if}
 						</Badge>
 						<h3 class="text-xs font-semibold text-muted-foreground">Relative Humidity</h3>
 					</div>
@@ -283,7 +294,7 @@
 							variant="outline"
 							class="h-4 border-emerald-500/35 bg-emerald-500/15 px-1.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300"
 						>
-							BME280 · 0x{engine.bme280Address.toString(16).toUpperCase()}
+							BME280{#if !engine.serialConnected} · 0x{engine.bme280Address.toString(16).toUpperCase()}{/if}
 						</Badge>
 						<h3 class="text-xs font-semibold text-muted-foreground">Barometric Pressure</h3>
 					</div>
@@ -317,7 +328,7 @@
 							variant="outline"
 							class="h-4 border-amber-500/35 bg-amber-500/15 px-1.5 font-mono text-[10px] font-bold text-amber-700 dark:text-amber-300"
 						>
-							BH1750 · 0x{engine.bh1750Address.toString(16).toUpperCase()}
+							BH1750{#if !engine.serialConnected} · 0x{engine.bh1750Address.toString(16).toUpperCase()}{/if}
 						</Badge>
 						<h3 class="text-xs font-semibold text-muted-foreground">Ambient Light</h3>
 					</div>
@@ -339,7 +350,7 @@
 					unit=" lx"
 					minBound={0}
 					decimals={0}
-					threshold={{
+					threshold={engine.serialConnected ? undefined : {
 						value: engine.parsedConfig.luxDarkThreshold,
 						label: `DARK ${engine.parsedConfig.luxDarkThreshold}lx`,
 						color: '#818cf8',

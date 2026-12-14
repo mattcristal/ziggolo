@@ -27,8 +27,8 @@
 	role="button"
 	tabindex="0"
 	aria-label={connected
-		? 'Unplug USB-C 5V power cable from Feather RP2350'
-		: 'Plug USB-C 5V power cable into Feather RP2350'}
+		? 'Unplug virtual USB-C power cable from Feather RP2350'
+		: 'Plug virtual USB-C power cable into Feather RP2350'}
 	onclick={onToggle}
 	onkeydown={(e) => activateOnKey(e, onToggle)}
 	{...hoverHandlers('usb_cable')}

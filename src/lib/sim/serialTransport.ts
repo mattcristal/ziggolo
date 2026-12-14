@@ -3,6 +3,8 @@ interface WebSerialPortLike {
   writable: WritableStream<Uint8Array> | null;
   open(options: { baudRate: number }): Promise<void>;
   close(): Promise<void>;
+  addEventListener?(type: 'disconnect', listener: EventListener): void;
+  removeEventListener?(type: 'disconnect', listener: EventListener): void;
 }
 
 interface NavigatorWithSerial {
@@ -25,9 +27,12 @@ export class WebSerialTransport {
   private textEncoder = new TextEncoder();
   private aborting = false;
   private active = false;
+  private closing: Promise<void> | null = null;
+  private onPortDisconnect: EventListener | null = null;
 
   public static isSupported(): boolean {
-    return typeof navigator !== 'undefined' && 'serial' in navigator;
+    return typeof navigator !== 'undefined' &&
+      typeof (navigator as unknown as NavigatorWithSerial).serial?.requestPort === 'function';
   }
 
   public get isConnected(): boolean {
@@ -64,6 +69,8 @@ export class WebSerialTransport {
         this.writer = port.writable.getWriter();
       }
 
+      this.onPortDisconnect = () => void this.handleConnectionLoss(callbacks, 'Device unplugged');
+      port.addEventListener?.('disconnect', this.onPortDisconnect);
       callbacks.onConnected();
 
       if (port.readable) {
@@ -100,18 +107,19 @@ export class WebSerialTransport {
         }
       }
     } catch (err: unknown) {
-      if (!this.aborting) {
-        const msg = err instanceof Error ? err.message : 'Serial connection lost';
-        await this.cleanupPort();
-        callbacks.onDisconnected(msg);
-        return;
-      }
+      const message = err instanceof Error ? err.message : 'Serial connection lost';
+      await this.handleConnectionLoss(callbacks, message);
+      return;
     }
 
-    if (!this.aborting) {
-      await this.cleanupPort();
-      callbacks.onDisconnected('Serial stream closed');
-    }
+    await this.handleConnectionLoss(callbacks, 'Serial stream closed');
+  }
+
+  private async handleConnectionLoss(callbacks: SerialTransportCallbacks, reason: string): Promise<void> {
+    if (this.aborting) return;
+    this.aborting = true;
+    await this.cleanupPort();
+    callbacks.onDisconnected(reason);
   }
 
   public async writeLine(line: string): Promise<boolean> {
@@ -129,8 +137,20 @@ export class WebSerialTransport {
     await this.cleanupPort();
   }
 
-  private async cleanupPort(): Promise<void> {
+  private cleanupPort(): Promise<void> {
+    this.closing ??= this.closePort().finally(() => {
+      this.closing = null;
+    });
+    return this.closing;
+  }
+
+  private async closePort(): Promise<void> {
     this.active = false;
+
+    if (this.onPortDisconnect) {
+      this.port?.removeEventListener?.('disconnect', this.onPortDisconnect);
+      this.onPortDisconnect = null;
+    }
 
     const reader = this.reader;
     this.reader = null;

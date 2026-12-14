@@ -340,7 +340,7 @@ pins.led.toggle(); // Toggle onboard red heartbeat LED (D7)
 			{
 				title: 'Zero-Driver Web Serial Telemetry',
 				detail:
-					'Emit newline-delimited JSON over USB-CDC and click "Connect USB Serial" in the top bar—Ziggolo parses live frames from your physical board right into the Sensor Dashboard.'
+					'Emit newline-delimited JSON over USB-CDC and open “Connect a real board” in the header. Choose your USB device to stream readings from your board to the Sensor Dashboard.'
 			},
 			{
 				title: 'HSTX (High-Speed Serial Transmit)',

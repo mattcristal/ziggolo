@@ -21,7 +21,7 @@ export const ONBOARDING_STEPS: OnboardingStepMeta[] = [
 		shortLabel: 'Turn on the board',
 		title: "Let's turn on your board",
 		instruction:
-			'Your board is a tiny computer. It needs electricity to work. Connect the USB cable and watch it come to life.',
+			'Your board is a tiny computer. It needs electricity to work. Connect the virtual USB cable and watch it come to life.',
 		technicalDetail: 'The Adafruit Feather RP2350 gets 5 V of power from the USB-C cable.',
 	},
 	{

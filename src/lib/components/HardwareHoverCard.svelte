@@ -119,11 +119,9 @@
 						? 'Unpowered — plug in USB-C cable to boot RP2350'
 						: engine.bootloaderMode
 							? 'UF2 Bootloader Active — Mounted RP2350 drive'
-							: engine.serialConnected
-								? 'Connected to real Feather RP2350 via USB Serial'
-								: engine.running
-									? `Running MicroZig firmware · ${engine.parsedConfig.pollIntervalMs} ms poll`
-									: 'CPU Halted (Paused)',
+							: engine.running
+								? `Running MicroZig firmware · ${engine.parsedConfig.pollIntervalMs} ms poll`
+								: 'CPU Halted (Paused)',
 					liveDotColor: !engine.usbConnected
 						? '#64748b'
 						: engine.bootloaderMode

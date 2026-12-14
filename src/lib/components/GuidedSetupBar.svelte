@@ -137,6 +137,9 @@
 			<p class="mt-2 text-base leading-relaxed text-muted-foreground">
 				{currentMeta.instruction}
 			</p>
+			<p class="mt-2 text-sm font-medium text-foreground">
+				No hardware needed. Let's experiment with a virtual board.
+			</p>
 		</div>
 
 		{#if onboarding.step === 'try_light'}

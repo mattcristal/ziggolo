@@ -385,10 +385,19 @@ describe('ZiggoloEngine', () => {
 
 		const serialEngine = new ZiggoloEngine();
 		serialEngine.start();
+		const virtualHistory = [...serialEngine.history];
+		const virtualLed = { ...serialEngine.neoPixel };
+		expect(virtualHistory.length).toBeGreaterThan(0);
 		await serialEngine.connectSerial();
 
 		expect(serialEngine.serialConnected).toBe(true);
 		expect(serialEngine.sourceMode).toBe('serial');
+		expect(serialEngine.history).toEqual([]);
+		expect(serialEngine.latest).toBeNull();
+		expect(serialEngine.serialLines.every((line) => line.level !== 'json')).toBe(true);
+		fake.pushLine('{"status":"ready"}');
+		await flushMicrotasks();
+		expect(serialEngine.latest).toBeNull();
 		serialEngine.env.dynamicWave = true;
 		serialEngine.beginLightExperiment();
 
@@ -416,8 +425,10 @@ describe('ZiggoloEngine', () => {
 		serialEngine.endLightExperiment();
 		expect(serialEngine.env.dynamicWave).toBe(true);
 		expect(serialEngine.latest?.led).toBe(false);
-		expect(serialEngine.redLedOn).toBe(false);
-		expect(serialEngine.neoPixel).toEqual({ r: 255, g: 68, b: 68 });
+		expect(serialEngine.latest?.neopixel).toBe('#ff4444');
+		expect(serialEngine.neoPixel).toEqual(virtualLed);
+		expect(serialEngine.history.map((sample) => sample.source)).toEqual(['serial']);
+		expect(serialEngine.exportCSV()).not.toContain(',virtual,');
 
 		// Partial sensor failure (explicit bme280_ok: false, negative lux rejected)
 		fake.pushLine(
@@ -437,7 +448,8 @@ describe('ZiggoloEngine', () => {
 		expect(serialEngine.latest?.press_hpa).toBeNull();
 		expect(serialEngine.latest?.bh1750_ok).toBe(false);
 		expect(serialEngine.latest?.lux).toBeNull();
-		expect(serialEngine.latest?.led).toBe(true); // defaults to true when omitted
+		expect(serialEngine.latest?.led).toBeNull();
+		expect(serialEngine.latest?.neopixel).toBeNull();
 
 		// Malformed JSON falls back to plain rx line
 		fake.pushLine('{broken json');
@@ -459,7 +471,75 @@ describe('ZiggoloEngine', () => {
 		expect(serialEngine.serialConnected).toBe(false);
 		expect(serialEngine.sourceMode).toBe('virtual');
 		expect(fake.closed).toBe(true);
+		expect(serialEngine.history).toEqual(virtualHistory);
+		expect(serialEngine.exportCSV()).not.toContain(',serial,');
+		expect(serialEngine.serialLines.some((line) => line.text === 'Booting MicroZig...')).toBe(false);
 
+		serialEngine.destroy();
+	});
+
+	test('requests a port only on connect, ignores duplicate attempts, and leaves cancelled or failed connections in simulation', async () => {
+		let requestCount = 0;
+		let rejectChooser: (reason: Error) => void = () => {};
+		Object.defineProperty(globalThis, 'navigator', {
+			value: { serial: { requestPort: () => {
+				requestCount += 1;
+				return new Promise((_resolve, reject) => { rejectChooser = reject; });
+			} } },
+			configurable: true,
+		});
+		const serialEngine = new ZiggoloEngine();
+		serialEngine.start();
+		const latest = serialEngine.latest;
+		expect(requestCount).toBe(0);
+
+		const cancelled = serialEngine.connectSerial();
+		expect(serialEngine.serialConnecting).toBe(true);
+		await serialEngine.connectSerial();
+		expect(requestCount).toBe(1);
+		rejectChooser(new DOMException('Chooser dismissed', 'NotFoundError'));
+		expect(await cancelled).toBe('cancelled');
+		expect(serialEngine.serialConnecting).toBe(false);
+		expect(serialEngine.serialError).toBeNull();
+
+		const failed = serialEngine.connectSerial();
+		rejectChooser(new Error('Permission denied'));
+		expect(await failed).toBe('error');
+		expect(serialEngine.serialError).toBe('Permission denied');
+		expect(serialEngine.sourceMode).toBe('virtual');
+		expect(serialEngine.latest).toEqual(latest);
+		serialEngine.destroy();
+	});
+
+	test('preserves virtual power, wiring, pause, and drafts across real board sessions', async () => {
+		Object.defineProperty(globalThis, 'navigator', {
+			value: { serial: { requestPort: async () => createFakeSerialPort().port } },
+			configurable: true,
+		});
+		const serialEngine = new ZiggoloEngine();
+		serialEngine.enterGuidedInitialState();
+		serialEngine.env.lux = 220;
+		serialEngine.code += '\n// My draft';
+		await serialEngine.connectSerial();
+		serialEngine.powerOn();
+		serialEngine.toggleCable1();
+		serialEngine.flashAndRun();
+		expect(serialEngine.serialConnected).toBe(true);
+		await serialEngine.disconnectSerial();
+		expect(serialEngine.usbConnected).toBe(false);
+		expect(serialEngine.cable1Connected).toBe(false);
+		expect(serialEngine.firmwareStatus).toBe('unpowered');
+		expect(serialEngine.latest).toBeNull();
+		expect(serialEngine.env.lux).toBe(220);
+		expect(serialEngine.code.endsWith('// My draft')).toBe(true);
+		serialEngine.powerOn();
+		serialEngine.toggleRunPause();
+		const pausedHistory = serialEngine.history.length;
+		await serialEngine.connectSerial();
+		await serialEngine.disconnectSerial();
+		jest.advanceTimersByTime(1600);
+		expect(serialEngine.firmwareStatus).toBe('paused');
+		expect(serialEngine.history).toHaveLength(pausedHistory);
 		serialEngine.destroy();
 	});
 
@@ -499,6 +579,7 @@ describe('ZiggoloEngine', () => {
 
 		expect(serialEngine.serialConnected).toBe(false);
 		expect(serialEngine.sourceMode).toBe('virtual');
+		expect(serialEngine.serialConnectionLost).toBe(true);
 		expect(serialEngine.serialLines.some((l) => l.text.includes('Switched back to Virtual'))).toBe(
 			true
 		);
@@ -508,40 +589,31 @@ describe('ZiggoloEngine', () => {
 		serialEngine.destroy();
 	});
 
-	test('does not start polling prematurely when flashAndRun is called during active serial session', async () => {
+	test('resumes a pending virtual flash only after the real board disconnects', async () => {
 		const fake = createFakeSerialPort();
 		Object.defineProperty(globalThis, 'navigator', {
 			value: { serial: { requestPort: async () => fake.port } },
 			configurable: true,
-			writable: true,
 		});
 
 		const serialEngine = new ZiggoloEngine();
 		serialEngine.start();
-		await serialEngine.connectSerial();
-		const historyCountAtFlash = serialEngine.history.length;
-
-		// Use 200ms poll interval (< 260ms flash duration) so a leaked loop would fire mid-flash
-		serialEngine.code = FIRMWARE_EXAMPLES[0].code.replace(
-			'POLL_INTERVAL_MS: u32 = 800',
-			'POLL_INTERVAL_MS: u32 = 200'
-		);
+		const simulatedSamples = serialEngine.history.length;
 		serialEngine.flashAndRun();
-		expect(serialEngine.firmwareStatus).toBe('flashing');
+		expect(await serialEngine.connectSerial()).toBe('connected');
 
-		// Let async disconnectSerial() finish while still inside the 260ms flash window
-		await flushMicrotasks(25);
+		jest.advanceTimersByTime(800);
 		expect(serialEngine.firmwareStatus).toBe('flashing');
+		expect(serialEngine.history).toHaveLength(0);
 
-		// Advancing 220ms (past 200ms poll interval, still < 260ms flash time) must NOT emit virtual ticks
-		jest.advanceTimersByTime(220);
+		await serialEngine.disconnectSerial();
+		jest.advanceTimersByTime(259);
 		expect(serialEngine.firmwareStatus).toBe('flashing');
-		expect(serialEngine.history.length).toBe(historyCountAtFlash);
+		expect(serialEngine.history).toHaveLength(simulatedSamples);
 
-		// Once 260ms elapses, board boots and produces a new sample
-		jest.advanceTimersByTime(40);
+		jest.advanceTimersByTime(1);
 		expect(serialEngine.firmwareStatus).toBe('running');
-		expect(serialEngine.history.length).toBe(historyCountAtFlash + 1);
+		expect(serialEngine.history).toHaveLength(simulatedSamples + 1);
 		serialEngine.destroy();
 	});
 
@@ -555,14 +627,15 @@ describe('ZiggoloEngine', () => {
 
 		const serialEngine = new ZiggoloEngine();
 		serialEngine.start();
+		const virtualHistory = [...serialEngine.history];
 		await serialEngine.connectSerial();
-		const historyAtDestroy = serialEngine.history.length;
 
 		serialEngine.destroy();
 		await flushMicrotasks(25);
 
 		jest.advanceTimersByTime(4000);
-		expect(serialEngine.history.length).toBe(historyAtDestroy);
+		expect(serialEngine.history).toEqual(virtualHistory);
+		expect(fake.closed).toBe(true);
 	});
 
 	test('supports guided unpowered initial state, USB-C power toggling, and powerAndConnectAll()', () => {

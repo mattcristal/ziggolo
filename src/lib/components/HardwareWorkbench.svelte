@@ -123,9 +123,9 @@
 			class="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/35 px-4 py-2.5"
 		>
 			<div class="flex flex-wrap items-center gap-2">
-				<Card.Title class="text-sm font-semibold">Hardware workbench</Card.Title>
+				<Card.Title class="text-sm font-semibold">Virtual hardware</Card.Title>
 				<span class="hidden text-xs text-muted-foreground sm:inline">
-					Select a cable to connect it, or select a part to learn about it.
+					Try the virtual cables and controls, or select a part to learn about it.
 				</span>
 			</div>
 
@@ -197,7 +197,7 @@
 					? 'hotspots-visible'
 					: ''}"
 				role="img"
-				aria-label="Hardware workbench with a USB power cable, a board, a light sensor and a weather sensor"
+				aria-label="Virtual workbench with a USB power cable, a board, a light sensor and a weather sensor"
 			>
 			<defs>
 				<pattern id="bench-grid" width="24" height="24" patternUnits="userSpaceOnUse">
@@ -511,9 +511,7 @@
 							? 'UF2 BOOTLOADER'
 							: !engine.running
 								? 'PAUSED'
-								: engine.sourceMode === 'serial'
-									? 'USB SERIAL LIVE'
-									: `POLL ${engine.parsedConfig.pollIntervalMs} ms`}
+								: `POLL ${engine.parsedConfig.pollIntervalMs} ms`}
 				</text>
 			</g>
 
@@ -566,7 +564,7 @@
 					: 'border-amber-500/45 bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 dark:text-amber-300'}"
 			>
 				<PlugIcon class="size-3" />
-				<span>Board power · {engine.usbConnected ? 'On' : 'Off'}</span>
+				<span>Virtual board power · {engine.usbConnected ? 'On' : 'Off'}</span>
 			</Button>
 
 			<Button

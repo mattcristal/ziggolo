@@ -54,7 +54,7 @@
 	});
 
 	function missingReadingMessage(): string {
-		if (engine.sourceMode === 'serial') return 'Disconnect USB Serial to use the simulated board.';
+		if (engine.sourceMode === 'serial') return 'Disconnect your real board to use the virtual board.';
 		if (!engine.usbConnected) return 'Turn on the board to take a reading.';
 		if (!engine.cable1Connected) return 'Reconnect the light sensor cable to take a reading.';
 		if (engine.firmwareStatus === 'bootloader') return 'Select Run to start the program.';

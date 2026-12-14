@@ -40,8 +40,8 @@ export interface TelemetrySample {
   hum_pct: number | null;
   press_hpa: number | null;
   lux: number | null;
-  led: boolean;
-  neopixel: string;
+  led: boolean | null;
+  neopixel: string | null;
   source: 'virtual' | 'serial';
   bh1750_ok: boolean;
   bme280_ok: boolean;

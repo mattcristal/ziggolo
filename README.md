@@ -80,7 +80,7 @@ zig fetch --save=microzig https://github.com/ZigEmbeddedGroup/microzig/releases/
 
 1. Hold **BOOTSEL**, tap **RESET**, and release **BOOTSEL** to mount the RP2350 USB drive.
 2. Copy `firmware/zig-out/firmware/ziggolo.uf2` onto the drive.
-3. Open Ziggolo in a Web Serial browser (Chrome, Edge, or Brave) and click **Connect USB Serial**.
+3. Open Ziggolo in a Web Serial browser (Chrome, Edge, or Brave) and click **Connect a real board**. In the dialog, click **Choose a USB device** and select your board.
 
 Example telemetry frame emitted per poll cycle (disconnected sensors report `null` and recover automatically when replugged):
 

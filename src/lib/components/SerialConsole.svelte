@@ -246,11 +246,13 @@
 					<span>What is the Serial Console?</span>
 					<span class="inline-flex items-center gap-1 font-normal text-muted-foreground">
 						<UsbIcon class="size-3 text-sky-600 dark:text-sky-400" />
-						Live USB-C text chat between the RP2350 and your computer.
+						{engine.serialConnected
+							? 'Read messages sent by your real board over USB.'
+							: 'Read messages sent by the virtual board in your browser.'}
 					</span>
 				</div>
 				<div class="text-[11px] text-muted-foreground">
-					Filter by message type or send a command directly to your virtual (or USB-connected) board below.
+					Filter by message type or send a command to the board below.
 				</div>
 			</div>
 		</div>
@@ -281,7 +283,7 @@
 								: 'bg-amber-500'}"
 					></span>
 					<span class="font-semibold text-foreground dark:text-zinc-200">
-						{engine.sourceMode === 'serial' ? 'USB-CDC Hardware' : 'Virtual USB-CDC'}
+						{engine.sourceMode === 'serial' ? 'Real board over USB' : 'Virtual board'}
 					</span>
 					<span class="text-muted-foreground/50">·</span>
 					<span class="text-muted-foreground">115200 baud</span>
