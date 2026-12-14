@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HowItWorks from '$lib/components/HowItWorks.svelte';
 	import type { Component } from 'svelte';
 	import { Dialog } from 'bits-ui';
 	import { docsDialog } from '$lib/stores/docsDialog.svelte';
@@ -56,6 +57,7 @@
 			onCloseAutoFocus={(event) => {
 				const target = docsDialog.returnFocus;
 				docsDialog.returnFocus = null;
+				docsDialog.engine = undefined;
 				if (target?.isConnected) {
 					event.preventDefault();
 					target.focus();
@@ -204,8 +206,9 @@
 
 			<!-- Footer -->
 			<div class="flex items-center justify-between border-t border-border bg-muted/30 px-5 py-2.5">
-				<span class="text-[11px] text-muted-foreground">
-					Tip: Click any chip or port in My Board to open its reference.
+				<HowItWorks engine={docsDialog.engine} topic={docsDialog.activeTopic === 'bme280' ? 'weather' : docsDialog.activeTopic === 'i2c' ? 'bus' : 'light'} />
+				<span class="hidden text-[11px] text-muted-foreground sm:inline">
+					Select any chip or port in My Board to open its reference.
 				</span>
 				<Button variant="outline" size="sm" onclick={() => docsDialog.close()}>
 					Close

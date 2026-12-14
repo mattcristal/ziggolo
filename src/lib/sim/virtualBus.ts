@@ -26,7 +26,21 @@ export interface SampledEnvironment {
 
 export type NewI2CTransaction = Omit<I2CTransaction, 'id' | 'bus'>;
 
+export type LedDecision =
+	| { rule: 'scan'; count: number }
+	| { rule: 'comfort'; score: number; label: string }
+	| { rule: 'missing' | 'heat' | 'dark' | 'default' };
+
+export interface CycleRecording {
+	config: ParsedFirmwareConfig;
+	wiring: BusWiringState;
+	lightOnly: boolean;
+	result: VirtualCycleResult;
+}
+
 export interface VirtualCycleResult {
+	sampled: SampledEnvironment;
+	decision: LedDecision;
 	transactions: NewI2CTransaction[];
 	pulseTarget: 'none' | 'bh1750' | 'bme280' | 'scan';
 	lastI2CError: string | null;
@@ -244,6 +258,8 @@ export class VirtualI2CBoard {
 
 			return {
 				transactions,
+				sampled,
+				decision: { rule: 'scan', count: found.length },
 				pulseTarget: 'scan',
 				lastI2CError,
 				redLedOn: true,
@@ -309,19 +325,25 @@ export class VirtualI2CBoard {
 		}
 
 		let neoPixel: RgbColor;
+		let decision: LedDecision;
 		if (!lightBytes && !bmeBytes) {
+			decision = { rule: 'missing' };
 			neoPixel = { r: 244, g: 63, b: 94 };
 		} else if (mode === 'comfort') {
 			const comfort = computeWorkspaceComfort(bme?.tempC ?? null, bme?.humPct ?? null, lux);
+			decision = { rule: 'comfort', score: comfort.score, label: comfort.label };
 			neoPixel = comfort.rgb;
 			if (comfort.score < 60) {
 				redLedOn = true;
 			}
 		} else if (!lightOnly && bme && bme.tempC >= config.tempWarnC) {
+			decision = { rule: 'heat' };
 			neoPixel = { r: 255, g: 68, b: 68 };
 		} else if (lux !== null && lux < config.luxDarkThreshold) {
+			decision = { rule: 'dark' };
 			neoPixel = { r: 108, g: 99, b: 255 };
 		} else {
+			decision = { rule: 'default' };
 			neoPixel = { r: 16, g: 214, b: 148 };
 		}
 
@@ -379,6 +401,8 @@ export class VirtualI2CBoard {
 		}
 
 		return {
+			sampled,
+			decision,
 			transactions,
 			pulseTarget,
 			lastI2CError,

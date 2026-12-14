@@ -93,7 +93,7 @@
 
 	function openDoc(topic: HardwareDocTopicId) {
 		wb.clearHover();
-		docsDialog.open(topic);
+		docsDialog.open(topic, 'overview', null, engine);
 	}
 
 	$effect(() => {

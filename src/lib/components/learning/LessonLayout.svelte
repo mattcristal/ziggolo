@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HowItWorks from '$lib/components/HowItWorks.svelte';
 	import GlossaryText from '$lib/components/GlossaryText.svelte';
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { ZiggoloEngine } from '$lib/sim/engine.svelte';
@@ -44,6 +45,9 @@
 		</li>
 	{/each}
 </ol>
+<div class="mb-4">
+	<HowItWorks topic={lesson.id === 'weather' ? 'weather' : ['bus', 'repair'].includes(lesson.id) ? 'bus' : 'light'} />
+</div>
 <details class="mb-5 text-sm">
 	<summary class="w-fit cursor-pointer font-medium">Review activities</summary>
 	<ol class="mt-3 space-y-3">

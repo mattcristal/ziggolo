@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HowItWorks from '$lib/components/HowItWorks.svelte';
 	import GlossaryText from '$lib/components/GlossaryText.svelte';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { rgbToHex } from '$lib/sim/metrics';
@@ -59,6 +60,7 @@
 				}} /></p>
 			</div>
 			{#if !engine.serialConnected}
+				<HowItWorks />
 				<label class="flex items-center gap-2 text-sm text-muted-foreground">Learning tips
 					<select class="rounded-md border bg-background px-2 py-1.5 text-foreground" bind:value={level}>
 						<option value="all">All</option>

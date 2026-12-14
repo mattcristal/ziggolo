@@ -3,7 +3,7 @@ import { hexToRgb } from './metrics';
 import { FIRMWARE_EXAMPLES, OFFICE_LUX } from './presets';
 import { executeVirtualCommand } from './serialCommands';
 import { WebSerialTransport } from './serialTransport';
-import { VirtualI2CBoard, type BusWiringState } from './virtualBus';
+import { VirtualI2CBoard, type CycleRecording, type BusWiringState } from './virtualBus';
 import type {
 	EnvironmentPreset,
 	EnvironmentState,
@@ -100,6 +100,18 @@ export class ZiggoloEngine {
 
 	// Pure headless virtual I2C board (BH1750 + BME280 + bus protocol)
 	private board = new VirtualI2CBoard();
+	private recording = $state.raw<CycleRecording | null>(null);
+
+	public get latestCycle(): CycleRecording | null {
+		const cycle = this.recording;
+		if (!cycle || this.serialConnected || this.firmwareStatus !== 'running') return null;
+		// A cable or jumper can change between polls. Wait for the next matching cycle.
+		const wiring = this.wiring;
+		for (const key of Object.keys(wiring) as (keyof BusWiringState)[]) {
+			if (wiring[key] !== cycle.wiring[key]) return null;
+		}
+		return cycle;
+	}
 
 	private bootTimeMs = Date.now();
 	private tickTimer: ReturnType<typeof setInterval> | null = null;
@@ -640,6 +652,8 @@ export class ZiggoloEngine {
 			currentRedLedOn: this.redLedOn,
 			lightOnly,
 		});
+
+		this.recording = { config: { ...config }, wiring: this.wiring, lightOnly, result };
 
 		if (result.transactions.length > 0) {
 			const stamped: I2CTransaction[] = result.transactions.map((tx) => ({

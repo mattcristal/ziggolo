@@ -108,7 +108,7 @@
 	function openFullDocs() {
 		const target = sensor;
 		dismiss();
-		docsDialog.open(target, 'overview', document.getElementById('guided-setup-title'));
+		docsDialog.open(target, 'overview', document.getElementById('guided-setup-title'), engine);
 	}
 </script>
 
