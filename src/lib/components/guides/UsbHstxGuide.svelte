@@ -124,7 +124,7 @@
 				Your board prints tidy <strong class="font-semibold text-foreground">JSON lines</strong>
 				(<code class="font-mono text-foreground">{`{"temp_c":23.4,"lux":640}`}</code>) at
 				<code class="font-mono">115200</code> baud over USB. Click <strong class="font-semibold text-foreground">Connect a real board</strong>
-				in the header, then choose your USB device to see live readings in the Sensor Dashboard.
+				in the header, then choose your USB device to see live readings in the Sensor Readings.
 			</p>
 		</div>
 

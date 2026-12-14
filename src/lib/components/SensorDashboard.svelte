@@ -366,7 +366,7 @@
 		>
 			<SparklesIcon class="size-4 text-amber-600 dark:text-amber-400" />
 			<Alert.Title class="text-xs font-semibold">Hackathon Dashboard Starter Hook</Alert.Title>
-			<Alert.Description class="text-xs leading-relaxed text-amber-900/90 dark:text-amber-200/90">
+			<Alert.Description class="text-xs leading-relaxed wrap-anywhere text-amber-900/90 dark:text-amber-200/90">
 				Edit
 				<code class="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px]">
 					src/lib/components/SensorDashboard.svelte

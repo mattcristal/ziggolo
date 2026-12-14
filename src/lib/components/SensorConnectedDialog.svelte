@@ -89,7 +89,7 @@
 	});
 
 	function dismiss() {
-		onboarding.dismissPopup();
+		onboarding.activePopup = null;
 	}
 
 	function focusSetupHeading(event: Event) {

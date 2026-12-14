@@ -205,7 +205,7 @@
 			<!-- Footer -->
 			<div class="flex items-center justify-between border-t border-border bg-muted/30 px-5 py-2.5">
 				<span class="text-[11px] text-muted-foreground">
-					Tip: Click any chip or port on the Virtual Hardware Bench to inspect its docs.
+					Tip: Click any chip or port in My Board to open its reference.
 				</span>
 				<Button variant="outline" size="sm" onclick={() => docsDialog.close()}>
 					Close

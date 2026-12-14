@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { engine } from '$lib/sim/engine.svelte';
 	import { rgbToHex } from '$lib/sim/metrics';
-	import { onboarding } from '$lib/stores/onboarding.svelte';
-	import type { PageTab } from './SidebarNav.svelte';
+	import type { PageTab } from '$lib/stores/navigation';
 	import AlertTriangleIcon from '@lucide/svelte/icons/triangle-alert';
 	import HardDriveUploadIcon from '@lucide/svelte/icons/hard-drive-upload';
 	import PowerIcon from '@lucide/svelte/icons/power';
@@ -23,7 +22,7 @@
 		<button
 			type="button"
 			onclick={() => onNavigate('workbench')}
-			title="Board is powered off — plug in USB-C on the Hardware Bench"
+			title="Board is powered off — plug in USB-C on the My Board"
 			class="inline-flex h-8 items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 font-mono text-[11px] font-semibold text-amber-800 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
 		>
 			<PowerIcon class="size-3.5" />
@@ -33,13 +32,13 @@
 		<button
 			type="button"
 			onclick={() => onNavigate('workbench')}
-			title="RP2350 is in UF2 Bootloader mode — click to open Hardware Bench"
+			title="RP2350 is in UF2 Bootloader mode — click to open My Board"
 			class="inline-flex h-8 items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-2.5 font-mono text-[11px] font-semibold text-sky-700 transition-colors hover:bg-sky-500/20 dark:text-sky-300"
 		>
 			<HardDriveUploadIcon class="size-3.5" />
 			<span>UF2 Bootloader</span>
 		</button>
-	{:else if engine.lastI2CError && !onboarding.suppressAssemblyFaults}
+	{:else if engine.lastI2CError}
 		<button
 			type="button"
 			onclick={() => onNavigate('console', 'i2c')}
@@ -54,7 +53,7 @@
 	<button
 		type="button"
 		onclick={() => onNavigate('dashboard')}
-		title="Live RP2350 LED & sensor telemetry — click to open Sensor Dashboard"
+		title="Live RP2350 LED & sensor telemetry — click to open Sensor Readings"
 		class="hidden h-8 items-center gap-2.5 rounded-full border border-border/80 bg-muted/40 px-3 font-mono text-[11px] transition-colors hover:border-border hover:bg-muted/75 xl:inline-flex"
 	>
 		<!-- NeoPixel + LED D7 indicators -->

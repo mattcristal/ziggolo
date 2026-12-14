@@ -19,8 +19,6 @@
 	import { rgbToHex } from '$lib/sim/metrics';
 	import { onboarding } from '$lib/stores/onboarding.svelte';
 
-	let { onAdvance, onSkip }: { onAdvance: () => void; onSkip: () => void } = $props();
-
 	const presetIcons = { dark: MoonIcon, office: LampDeskIcon, sun: SunIcon };
 	const ledLabels: Record<string, string> = {
 		'#000000': 'Off',
@@ -44,7 +42,7 @@
 		engine.beginLightExperiment();
 		return () => {
 			engine.endLightExperiment();
-			onboarding.resetLightExperiment();
+			onboarding.pauseLightExperiment();
 		};
 	});
 
@@ -186,7 +184,7 @@
 				Well done! You discovered how a sensor can control a light automatically.
 			</p>
 		{:else if !canCross}
-			<p class="text-muted-foreground">This sensor can’t cross the limit of {formatLux(threshold)}. Change the limit in MicroZig Code or skip this experiment.</p>
+			<p class="text-muted-foreground">This sensor can’t cross the limit of {formatLux(threshold)}. Change the limit in the Code Editor or skip this experiment.</p>
 		{:else if reading}
 			<p class="text-muted-foreground">
 				{below
@@ -196,17 +194,4 @@
 		{/if}
 	</div>
 
-	<div class="flex flex-wrap items-center gap-2">
-		<Button
-			class="min-h-11 bg-amber-500 px-4 font-semibold text-zinc-950 hover:bg-amber-400 motion-reduce:transform-none motion-reduce:transition-none"
-			disabled={!onboarding.lightTested}
-			onclick={onAdvance}
-		>
-			Continue
-			<ArrowRightIcon aria-hidden="true" />
-		</Button>
-		<Button variant="ghost" class="min-h-11 text-muted-foreground motion-reduce:transform-none motion-reduce:transition-none" onclick={onSkip}>
-			Skip experiment
-		</Button>
-	</div>
 </div>

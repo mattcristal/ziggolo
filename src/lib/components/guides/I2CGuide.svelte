@@ -217,7 +217,7 @@
 		<ZapIcon class="size-4 shrink-0 text-sky-600 dark:text-sky-400" />
 		<span class="font-semibold text-foreground">Try it right here:</span>
 		<span class="text-muted-foreground">
-			Unplug Cable #1 or #2 on the Hardware bench, then watch live <strong class="text-foreground">ACK / NACK</strong> frames in <strong class="text-foreground">Monitoring</strong>!
+			Unplug Cable #1 or #2 on My Board, then watch live <strong class="text-foreground">ACK / NACK</strong> frames in <strong class="text-foreground">Messages</strong>!
 		</span>
 	</div>
 </div>

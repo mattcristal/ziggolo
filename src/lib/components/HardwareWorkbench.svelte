@@ -4,11 +4,10 @@
 	import { docsDialog } from '$lib/stores/docsDialog.svelte';
 	import { onboarding } from '$lib/stores/onboarding.svelte';
 	import type { HardwareDocTopicId } from '$lib/data/hardwareDocs';
-	import type { PageTab } from './SidebarNav.svelte';
+	import type { OnboardingStepId } from '$lib/data/onboardingSteps';
 	import HardwareHoverCard, {
 		type WorkbenchHoverId,
 	} from '$lib/components/HardwareHoverCard.svelte';
-	import GuidedSetupBar from '$lib/components/GuidedSetupBar.svelte';
 	import FeatherRP2350Svg from './workbench/FeatherRP2350Svg.svelte';
 	import BH1750Svg from './workbench/BH1750Svg.svelte';
 	import BME280Svg from './workbench/BME280Svg.svelte';
@@ -23,15 +22,15 @@
 	import ZapIcon from '@lucide/svelte/icons/zap';
 	import CableIcon from '@lucide/svelte/icons/cable';
 	import PlugIcon from '@lucide/svelte/icons/plug';
-	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 
 	interface Props {
-		onNavigate?: (page: PageTab, consoleTab?: 'serial' | 'i2c') => void;
+		variant?: 'playground' | 'learn' | 'preview';
+		guidedStep?: OnboardingStepId;
 	}
 
-	let { onNavigate }: Props = $props();
+	let { variant = 'playground', guidedStep }: Props = $props();
 
 	const wb = new WorkbenchController(engine);
 
@@ -113,12 +112,8 @@
 	});
 </script>
 
-<div class="flex flex-col gap-4">
-	{#if onboarding.isActive}
-		<GuidedSetupBar {onNavigate} />
-	{/if}
-
-	<Card.Root class="gap-0 overflow-hidden py-0">
+<Card.Root class="gap-0 overflow-hidden py-0 {variant === 'playground' ? '' : 'bg-transparent ring-0'}">
+	{#if variant === 'playground'}
 		<Card.Header
 			class="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/35 px-4 py-2.5"
 		>
@@ -130,18 +125,6 @@
 			</div>
 
 			<div class="flex items-center gap-1.5">
-				{#if !onboarding.isActive}
-					<Button
-						variant="outline"
-						size="xs"
-						onclick={() => onboarding.restart(engine)}
-						title="Turn off the board and start setup again"
-					>
-						<RotateCcwIcon class="size-3" />
-						<span>Restart setup</span>
-					</Button>
-				{/if}
-
 				<Button
 					variant={showHotspots ? 'secondary' : 'outline'}
 					size="xs"
@@ -156,7 +139,9 @@
 				</Button>
 			</div>
 		</Card.Header>
+	{/if}
 
+	{#if variant === 'playground'}
 		{#if engine.bootloaderMode}
 			<div class="border-b border-border px-4 py-2.5">
 				<Alert.Root
@@ -180,7 +165,7 @@
 					</Button>
 				</Alert.Root>
 			</div>
-		{:else if engine.lastI2CError && !onboarding.suppressAssemblyFaults}
+		{:else if engine.lastI2CError}
 			<div class="border-b border-border px-4 py-2.5">
 				<Alert.Root variant="destructive" class="py-2">
 					<AlertTriangleIcon class="size-4" />
@@ -189,14 +174,15 @@
 				</Alert.Root>
 			</div>
 		{/if}
+	{/if}
 
-		<Card.Content class="p-3">
+		<Card.Content class={variant === 'playground' ? 'p-3' : 'p-0'}>
 			<svg
-				viewBox="-92 0 972 330"
-				class="bench-svg block h-auto w-full select-none rounded-lg border border-border/60 {showHotspots
+				viewBox={variant === 'preview' ? '-92 40 972 220' : variant === 'learn' ? '-92 0 972 265' : '-92 0 972 330'}
+				class="bench-svg {variant === 'preview' ? 'bench-preview' : ''} block h-auto w-full select-none {variant === 'playground' ? 'rounded-lg border border-border/60' : 'rounded-xl'} {showHotspots
 					? 'hotspots-visible'
 					: ''}"
-				role="img"
+				role={variant === 'preview' ? 'img' : 'group'}
 				aria-label="Virtual workbench with a USB power cable, a board, a light sensor and a weather sensor"
 			>
 			<defs>
@@ -250,7 +236,7 @@
 			<text x="688" y="46" class="bench-label">BME280</text>
 
 			<!-- Pause / Unpowered veil -->
-			{#if wb.pausedDimOpacity > 0.005 && !engine.bootloaderMode && engine.usbConnected}
+			{#if variant === 'playground' && wb.pausedDimOpacity > 0.005 && !engine.bootloaderMode && engine.usbConnected}
 				<rect
 					x="-92"
 					y="0"
@@ -264,7 +250,7 @@
 			{/if}
 
 			<!-- Spring-animated PAUSED status pill badge -->
-			{#if wb.pausedBadgeVal > 0.02}
+			{#if variant === 'playground' && wb.pausedBadgeVal > 0.02}
 				<g
 					transform="translate(804, 24) scale({(0.84 + wb.pausedBadgeVal * 0.16).toFixed(3)})"
 					opacity={Math.min(1, wb.pausedBadgeVal).toFixed(2)}
@@ -303,7 +289,7 @@
 				connected={engine.usbConnected}
 				geom={wb.usbGeom}
 				burst={wb.usbBurst}
-				highlighted={onboarding.isActive && onboarding.step === 'power_usb'}
+				highlighted={guidedStep === 'power_usb'}
 				onToggle={() => engine.toggleUsbPower()}
 				{hoverHandlers}
 			/>
@@ -373,9 +359,9 @@
 			<BME280Svg {tempHue} {openDoc} {hoverHandlers} />
 
 			<!-- Guided Walkthrough Spotlight Callouts -->
-			{#if onboarding.isActive}
+			{#if guidedStep}
 				<g class="pointer-events-none">
-					{#if onboarding.step === 'power_usb' && !engine.usbConnected}
+					{#if guidedStep === 'power_usb' && !engine.usbConnected}
 						<rect
 							x="-84"
 							y="112"
@@ -387,7 +373,7 @@
 						<text x="-28" y="102" text-anchor="middle" class="hotspot-tag doc">
 							USB CABLE
 						</text>
-					{:else if onboarding.step === 'connect_bh1750' && !engine.cable1Connected}
+					{:else if guidedStep === 'connect_bh1750' && !engine.cable1Connected}
 						<rect
 							x="368"
 							y="104"
@@ -399,7 +385,7 @@
 						<text x="419" y="95" text-anchor="middle" class="hotspot-tag action">
 							LIGHT SENSOR CABLE
 						</text>
-					{:else if onboarding.step === 'try_light'}
+					{:else if guidedStep === 'try_light'}
 						<rect
 							x="104"
 							y="108"
@@ -422,7 +408,7 @@
 						<text x="538" y="88" text-anchor="middle" class="hotspot-tag doc">
 							LIGHT SENSOR
 						</text>
-					{:else if onboarding.step === 'connect_bme280' && !engine.cable2Connected}
+					{:else if guidedStep === 'connect_bme280' && !engine.cable2Connected}
 						<rect
 							x="608"
 							y="104"
@@ -473,6 +459,7 @@
 			{/if}
 
 			<!-- Bottom Status Legend Strip inside Canvas -->
+			{#if variant === 'playground'}
 			<g transform="translate(-66, 282)">
 				<rect
 					x="0"
@@ -515,6 +502,7 @@
 				</text>
 			</g>
 
+			{/if}
 			<!-- Energetic I2C wake-up packet pulse traveling down connected bus when Resuming -->
 			{#if wb.runBurst?.running && engine.bh1750Powered}
 				{#key wb.runBurst.key}
@@ -544,6 +532,7 @@
 	</Card.Content>
 
 	<!-- Accessible & Touch-Friendly Bench Quick Controls -->
+	{#if variant === 'playground'}
 	<div
 		class="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/25 px-3.5 py-2.5"
 	>
@@ -636,12 +625,19 @@
 			{/if}
 		</Button>
 	</div>
+	{/if}
 </Card.Root>
-</div>
 
-<HardwareHoverCard activeId={wb.hoveredId} anchorRect={wb.hoverAnchor} />
+{#if variant !== 'preview'}
+	<HardwareHoverCard activeId={wb.hoveredId} anchorRect={wb.hoverAnchor} />
+{/if}
 
 <style>
+	.bench-preview .bench-label,
+	.bench-preview :global(.cable-sub) {
+		display: none;
+	}
+
 	.bench-svg .bench-heading {
 		fill: var(--bench-label);
 		font-size: 15px;

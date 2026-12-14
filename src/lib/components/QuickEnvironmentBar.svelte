@@ -10,9 +10,10 @@
 
 	interface Props {
 		idPrefix?: string;
+		guided?: boolean;
 	}
 
-	let { idPrefix = 'quick' }: Props = $props();
+	let { idPrefix = 'quick', guided = false }: Props = $props();
 
 	function isPresetActive(preset: (typeof ENVIRONMENT_PRESETS)[number]): boolean {
 		return (
@@ -27,7 +28,8 @@
 <Card.Root size="sm">
 	<Card.Content class="flex flex-wrap items-center justify-between gap-3 py-1">
 		<div class="flex flex-wrap items-center gap-3">
-			<span class="text-xs font-semibold text-foreground">Quick Environment</span>
+			<span class="text-xs font-semibold text-foreground">{guided ? 'Try an environment' : 'Quick Environment'}</span>
+			{#if !guided}
 			<div
 				class="flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors {engine.env
 					.dynamicWave
@@ -53,10 +55,11 @@
 					Live Wave
 				</Label>
 			</div>
+			{/if}
 		</div>
 
 		<div class="flex flex-wrap gap-1.5">
-			{#each ENVIRONMENT_PRESETS as preset (preset.id)}
+			{#each ENVIRONMENT_PRESETS.slice(0, guided ? 2 : undefined) as preset (preset.id)}
 				{@const visual = PRESET_VISUALS[preset.id]}
 				{@const PresetIcon = visual?.icon ?? GaugeIcon}
 				{@const active = isPresetActive(preset)}
@@ -65,7 +68,7 @@
 					aria-pressed={active}
 					title={preset.description}
 					onclick={() => engine.applyPreset(preset)}
-					class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all {active
+					class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all {guided ? 'min-h-11' : ''} {active
 						? 'border-amber-500/55 bg-amber-500/12 text-foreground shadow-2xs ring-1 ring-amber-500/25'
 						: 'border-border bg-card text-muted-foreground hover:border-amber-500/40 hover:bg-muted/60 hover:text-foreground'}"
 				>

@@ -201,7 +201,7 @@ const lux: f32 = @as(f32, @floatFromInt(raw)) / 1.2;`,
 		wiringNotes: [
 			'Connected at the end of Cable #2 (BH1750 → BME280). Unplugging Cable #2 disconnects only the BME280 while BH1750 stays online.',
 			'SDO LOW = I2C address 0x76 (default); SDO HIGH = I2C address 0x77.',
-			'Switch to the "Raw Register Inspector" example in MicroZig Code to watch live 0xD0 and 0xF7..0xFE hex frames in the I2C1 Bus monitor.'
+			'Switch to the "Raw Register Inspector" example in Code Editor to watch live 0xD0 and 0xF7..0xFE hex frames in the I2C1 Bus monitor.'
 		],
 		codeTitle: 'Verify BME280 Chip ID & Burst Read (MicroZig)',
 		codeSnippet: `// MicroZig (firmware/src/bme280.zig)
@@ -262,7 +262,7 @@ try i2c1.write_then_read_blocking(addr, &.{0xF7}, &raw, null);`,
 		wiringNotes: [
 			'Click Cable #1 on the Virtual Bench to cut power and data to BOTH sensors and observe NACKs in the I2C1 Bus monitor.',
 			'Click Cable #2 to drop only the BME280 while BH1750 continues streaming lux.',
-			'Select "I2C Bus Scanner" in the MicroZig Code tab to probe addresses 0x08..0x77 live.'
+			'Select "I2C Bus Scanner" in the Code Editor tab to probe addresses 0x08..0x77 live.'
 		],
 		codeTitle: 'Standard I2C Transaction Anatomy',
 		codeSnippet: `[START] -> [7-bit Addr + R/W] -> [ACK] -> [Register / Data Byte(s)] -> [ACK] -> [STOP]
@@ -270,7 +270,7 @@ try i2c1.write_then_read_blocking(addr, &.{0xF7}, &raw, null);`,
 Example (BME280 Burst Read):
 W 0x76 [0xF7] -> ACK
 R 0x76 [8 bytes: P_MSB P_LSB P_XLSB T_MSB T_LSB T_XLSB H_MSB H_LSB] -> ACK`,
-		tip: 'Open the "I2C1 Bus" tab in Monitoring to inspect live hex transactions!'
+		tip: 'Open the "I2C1 Bus" tab in Messages to inspect live hex transactions!'
 	},
 	{
 		id: 'gpio',
@@ -307,7 +307,7 @@ R 0x76 [8 bytes: P_MSB P_LSB P_XLSB T_MSB T_LSB T_XLSB H_MSB H_LSB] -> ACK`,
 		],
 		wiringTitle: 'Tips for Workshop Projects',
 		wiringNotes: [
-			'Adjust TEMP_WARN_C or LUX_DARK_THRESHOLD in the MicroZig Code editor and click Flash & Run to see the NeoPixel color shift immediately.',
+			'Adjust TEMP_WARN_C or LUX_DARK_THRESHOLD in the Code Editor editor and click Flash & Run to see the NeoPixel color shift immediately.',
 			'On real hardware, keep NeoPixel brightness around 15–30% so it doesn’t blind your teammates!'
 		],
 		codeTitle: 'Drive GPIO 7 & NeoPixel GP21 (MicroZig)',
@@ -340,7 +340,7 @@ pins.led.toggle(); // Toggle onboard red heartbeat LED (D7)
 			{
 				title: 'Zero-Driver Web Serial Telemetry',
 				detail:
-					'Emit newline-delimited JSON over USB-CDC and open “Connect a real board” in the header. Choose your USB device to stream readings from your board to the Sensor Dashboard.'
+					'Emit newline-delimited JSON over USB-CDC and open “Connect a real board” in the header. Choose your USB device to stream readings from your board to the Sensor Readings.'
 			},
 			{
 				title: 'HSTX (High-Speed Serial Transmit)',

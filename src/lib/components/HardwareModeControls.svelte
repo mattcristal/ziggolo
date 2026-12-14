@@ -13,11 +13,16 @@
 	import UsbIcon from '@lucide/svelte/icons/usb';
 	import XIcon from '@lucide/svelte/icons/x';
 
-	let { showSimulationControls }: { showSimulationControls: boolean } = $props();
+	let { showSimulationControls, onConnected }: {
+		showSimulationControls: boolean;
+		onConnected: () => void;
+	} = $props();
 
 	let dialogOpen = $state(false);
 	let chooserCancelled = $state(false);
-	let hardwareButton = $state<HTMLButtonElement | null>(null);
+	let modeButton = $state<HTMLButtonElement | null>(null);
+	let popoverOpen = $state(false);
+	let returnFocus: HTMLElement | null = null;
 	let dialogHeading = $state<HTMLElement | null>(null);
 
 	function setDialogOpen(open: boolean) {
@@ -31,7 +36,7 @@
 		if (engine.serialConnected) {
 			await engine.disconnectSerial();
 		} else {
-			setDialogOpen(true);
+			openConnection();
 		}
 	}
 
@@ -39,14 +44,30 @@
 		if (!engine.serialSupported || engine.serialConnecting) return;
 		chooserCancelled = false;
 		const result = await engine.connectSerial();
-		if (result === 'connected') dialogOpen = false;
+		if (result === 'connected') {
+			dialogOpen = false;
+			onConnected();
+		}
 		if (result === 'cancelled') chooserCancelled = true;
+	}
+
+	export function openConnection(trigger?: HTMLElement) {
+		popoverOpen = false;
+		returnFocus = trigger ?? modeButton;
+		setDialogOpen(true);
+	}
+
+	export function closeConnection() {
+		popoverOpen = false;
+		setDialogOpen(false);
 	}
 </script>
 
 <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-	<Popover.Root>
+	<Popover.Root bind:open={popoverOpen}>
 		<Popover.Trigger
+			bind:ref={modeButton}
+			aria-label={engine.serialConnected ? 'Connection mode: Real hardware connected' : 'Connection mode: Simulation mode'}
 			class={buttonVariants({ variant: 'ghost', size: 'sm', class: engine.serialConnected
 				? 'gap-1.5 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
 				: 'gap-1.5 bg-muted text-foreground' })}
@@ -56,8 +77,8 @@
 			{:else}
 				<CpuIcon class="size-3.5" />
 			{/if}
-			<span aria-live="polite">{engine.serialConnected ? 'Real hardware connected' : 'Simulation mode'}</span>
-			<InfoIcon class="size-3.5 opacity-65" aria-hidden="true" />
+			<span aria-live="polite">{engine.serialConnected ? 'Real board' : 'Simulation'}</span>
+			<InfoIcon class="hidden size-3.5 opacity-65 sm:block" aria-hidden="true" />
 		</Popover.Trigger>
 		<Popover.Portal>
 			<Popover.Content
@@ -66,13 +87,19 @@
 				class="z-40 w-80 max-w-[calc(100vw-1.5rem)] space-y-3 rounded-xl border border-border bg-popover p-4 text-sm text-popover-foreground shadow-lg"
 			>
 				{#if engine.serialConnected}
-					<p>You’re receiving data from your USB board. Open the Sensor Dashboard to see its readings or Monitoring to see its messages.</p>
+					<p>You’re receiving data from your USB board. Open Sensor Readings for measurements or Messages for the serial console.</p>
 					<p class="text-muted-foreground">The virtual board is paused while you’re connected. Disconnect to pick up where you left off.</p>
 				{:else}
 					<p>You're using a virtual board and sensors. Everything runs in your browser. No physical hardware is required.</p>
-					{#if showSimulationControls}
-						<p class="text-xs text-muted-foreground">These controls affect only the virtual board.</p>
-						<div class="flex flex-wrap gap-2">
+				{/if}
+				<Button variant="outline" class="min-h-10" aria-haspopup={engine.serialConnected ? undefined : 'dialog'} disabled={engine.serialDisconnecting} onclick={handleHardwareAction}>
+					<UsbIcon aria-hidden="true" />
+					{engine.serialDisconnecting ? 'Disconnecting…' : engine.serialConnected ? 'Disconnect real board' : 'Connect a real board'}
+				</Button>
+				{#if showSimulationControls && !engine.serialConnected}
+					<details class="border-t border-border pt-3">
+						<summary class="w-fit cursor-pointer rounded-sm font-medium hover:text-foreground">Simulation controls</summary>
+						<div class="mt-3 flex flex-wrap gap-2">
 							{#if engine.usbConnected}
 								<Button variant="outline" size="sm" onclick={() => engine.toggleRunPause()}>
 									{#if engine.running}<PauseIcon />{:else}<PlayIcon />{/if}
@@ -86,25 +113,17 @@
 									<PowerIcon /> Power on virtual board
 								</Button>
 							{/if}
+							{#if !engine.usbConnected || !engine.cable1Connected || !engine.cable2Connected}
+								<Button variant="outline" size="sm" onclick={() => engine.powerAndConnectAll()}>
+									<UsbIcon /> Power and connect all
+								</Button>
+							{/if}
 						</div>
-					{/if}
+					</details>
 				{/if}
 			</Popover.Content>
 		</Popover.Portal>
 	</Popover.Root>
-
-	<Button
-		bind:ref={hardwareButton}
-		variant="ghost"
-		size="sm"
-		class="px-2 text-muted-foreground hover:text-foreground"
-		aria-haspopup={engine.serialConnected ? undefined : 'dialog'}
-		aria-expanded={engine.serialConnected ? undefined : dialogOpen}
-		aria-disabled={engine.serialDisconnecting || undefined}
-		onclick={handleHardwareAction}
-	>
-		{engine.serialDisconnecting ? 'Disconnecting…' : engine.serialConnected ? 'Disconnect' : 'Connect a real board'}
-	</Button>
 </div>
 
 <Dialog.Root bind:open={() => dialogOpen, setDialogOpen}>
@@ -118,7 +137,10 @@
 			}}
 			onCloseAutoFocus={(event) => {
 				event.preventDefault();
-				void tick().then(() => hardwareButton?.focus({ preventScroll: true }));
+				const trigger = returnFocus;
+				void tick().then(() => {
+					if (trigger?.isConnected && !engine.serialConnected) trigger.focus({ preventScroll: true });
+				});
 			}}
 		>
 			<div class="p-5 sm:p-6">
@@ -131,7 +153,7 @@
 							Connect a real board
 						</Dialog.Title>
 						<Dialog.Description class="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-							Connect a board you own to see readings from its sensors in the Sensor Dashboard. Your virtual setup will be ready when you disconnect.
+							Connect a board you own to see readings from its sensors in Sensor Readings. Your virtual setup will be ready when you disconnect.
 						</Dialog.Description>
 					</div>
 					<Dialog.Close
