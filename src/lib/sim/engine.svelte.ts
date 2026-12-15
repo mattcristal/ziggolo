@@ -114,6 +114,7 @@ export class ZiggoloEngine {
 	}
 
 	private bootTimeMs = Date.now();
+	private learningActive = false;
 	private tickTimer: ReturnType<typeof setInterval> | null = null;
 	private flashTimer: ReturnType<typeof setTimeout> | null = null;
 	private scanLedTimer: ReturnType<typeof setTimeout> | null = null;
@@ -597,9 +598,17 @@ export class ZiggoloEngine {
 		this.startLoop();
 	}
 
+	// Lessons run their own isolated board. Keep the Playground state and any USB session intact.
+	public setLearningActive(active: boolean): void {
+		if (this.learningActive === active) return;
+		this.learningActive = active;
+		if (active) this.stopLoop();
+		else if (this.booted && this.firmwareStatus === 'running') this.startLoop();
+	}
+
 	private startLoop(): void {
 		this.stopLoop();
-		if (this.sourceMode !== 'virtual' || !this.running) return;
+		if (this.learningActive || this.sourceMode !== 'virtual' || !this.running) return;
 		this.tickTimer = setInterval(() => {
 			this.runVirtualCycle();
 		}, this.parsedConfig.pollIntervalMs);
@@ -690,6 +699,9 @@ export class ZiggoloEngine {
 
 		if (result.sample) {
 			this.pushTelemetry(result.sample);
+		} else {
+			// Scans report addresses only. Keep earlier samples in the chart history.
+			this.virtualReadings.latest = null;
 		}
 
 		for (const evt of result.serialEvents) {
@@ -786,7 +798,7 @@ export class ZiggoloEngine {
 						? parsed.temp_c
 						: null;
 				const rawHum =
-					typeof parsed.hum_pct === 'number' && Number.isFinite(parsed.hum_pct)
+					typeof parsed.hum_pct === 'number' && Number.isFinite(parsed.hum_pct) && parsed.hum_pct >= 0 && parsed.hum_pct <= 100
 						? parsed.hum_pct
 						: null;
 				const rawPress =
@@ -797,7 +809,8 @@ export class ZiggoloEngine {
 						: null;
 
 				const bhOk = typeof parsed.bh1750_ok === 'boolean' ? parsed.bh1750_ok : rawLux !== null;
-				const bmeOk = typeof parsed.bme280_ok === 'boolean' ? parsed.bme280_ok : rawTemp !== null;
+				const bmeOk = typeof parsed.bme280_ok === 'boolean' ? parsed.bme280_ok
+					: rawTemp !== null || rawHum !== null || rawPress !== null;
 
 				const neoHex = typeof parsed.neopixel === 'string' && hexToRgb(parsed.neopixel)
 					? parsed.neopixel

@@ -224,6 +224,17 @@ describe('VirtualI2CBoard', () => {
 		expect(dark.neoPixel).toEqual({ r: 108, g: 99, b: 255 });
 	});
 
+	it('withholds the comfort score when a sensor is missing', () => {
+		const result = new VirtualI2CBoard().runCycle({
+			config: { ...defaultConfig, mode: 'comfort' },
+			wiring: { ...defaultWiring, cable2Connected: false },
+			env: defaultEnv, uptimeMs: 500, nowMs: 500, currentRedLedOn: false,
+		});
+		expect(result.decision.rule).toBe('missing');
+		expect(JSON.parse(result.serialEvents[0].text).comfort).toBeNull();
+		expect(result.sample?.lux).not.toBeNull();
+	});
+
 	it('computes comfort score, forces red LED on alert (<60), and emits comfort JSON in comfort mode', () => {
 		const board = new VirtualI2CBoard();
 		const comfy = board.runCycle({

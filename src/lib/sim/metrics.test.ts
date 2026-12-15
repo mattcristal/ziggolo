@@ -36,7 +36,7 @@ describe('metrics', () => {
 		const optimal = computeWorkspaceComfort(22.5, 48, 500);
 		expect(optimal.score).toBe(100);
 		expect(optimal.label).toBe('Optimal');
-		expect(optimal.reasons).toEqual(['Optimal hackathon conditions']);
+		expect(optimal.reasons).toEqual(['Readings are within the suggested ranges']);
 
 		// Exact comfort boundaries incur zero penalties
 		const boundary = computeWorkspaceComfort(19, 35, 120);
@@ -68,10 +68,9 @@ describe('metrics', () => {
 		expect(extreme.score).toBeGreaterThanOrEqual(0);
 		expect(extreme.score).toBeLessThanOrEqual(100);
 
-		// Null inputs skip missing sensors gracefully
-		const allNull = computeWorkspaceComfort(null, null, null);
-		expect(allNull.score).toBe(100);
-		expect(allNull.label).toBe('Optimal');
+		expect(computeWorkspaceComfort(null, null, null)).toBeNull();
+		expect(computeWorkspaceComfort(22, 50, null)).toBeNull();
+		expect(computeWorkspaceComfort(null, null, 640)).toBeNull();
 	});
 
 	test('classifies all light and pressure ranges including exact boundaries', () => {

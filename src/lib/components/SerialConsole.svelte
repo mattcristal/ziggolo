@@ -7,8 +7,7 @@
 	import SendHorizontalIcon from '@lucide/svelte/icons/send-horizontal';
 	import TerminalIcon from '@lucide/svelte/icons/terminal';
 	import UsbIcon from '@lucide/svelte/icons/usb';
-	import CopyIcon from '@lucide/svelte/icons/copy';
-	import CheckIcon from '@lucide/svelte/icons/check';
+	import CopyButton from './CopyButton.svelte';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import HelpCircleIcon from '@lucide/svelte/icons/circle-help';
 
@@ -27,7 +26,6 @@
 	let cmdInput = $state('');
 	let autoScroll = $state(true);
 	let activeFilter = $state<LogFilter>('all');
-	let copied = $state(false);
 	let showGuide = $state(false);
 	let cmdHistory = $state<string[]>([]);
 	let historyIdx = $state(-1);
@@ -93,18 +91,6 @@
 				historyIdx = -1;
 				cmdInput = '';
 			}
-		}
-	}
-
-	async function copyLogs() {
-		const text = filteredLines.map((l) => `${l.timestamp}  ${l.text}`).join('\n');
-		if (!text) return;
-		try {
-			await navigator.clipboard.writeText(text);
-			copied = true;
-			setTimeout(() => (copied = false), 1500);
-		} catch {
-			// ignore
 		}
 	}
 
@@ -290,7 +276,7 @@
 				</div>
 			</div>
 
-			<div class="flex items-center gap-2.5">
+			<div class="flex flex-wrap items-center gap-2.5">
 				<div class="flex items-center gap-1.5">
 					<Switch id="serial-autoscroll" size="sm" bind:checked={autoScroll} />
 					<Label for="serial-autoscroll" class="cursor-pointer text-[11px] text-muted-foreground">
@@ -298,21 +284,7 @@
 					</Label>
 				</div>
 
-				<Button
-					variant="ghost"
-					size="xs"
-					onclick={copyLogs}
-					disabled={filteredLines.length === 0}
-					class="h-6 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground"
-				>
-					{#if copied}
-						<CheckIcon class="size-3 text-emerald-600 dark:text-emerald-400" />
-						<span class="text-emerald-700 dark:text-emerald-300">Copied</span>
-					{:else}
-						<CopyIcon class="size-3" />
-						<span>Copy</span>
-					{/if}
-				</Button>
+				<CopyButton label="Copy" disabled={!filteredLines.length} text={() => filteredLines.map(line => line.timestamp + '  ' + line.text).join('\n')} />
 
 				<Button
 					variant="ghost"
@@ -408,7 +380,7 @@
 
 		<!-- Integrated Terminal Command Prompt -->
 		<form
-			class="flex items-center gap-2 border-t border-border bg-muted/45 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/95"
+			class="flex flex-wrap items-center gap-2 border-t border-border bg-muted/45 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/95"
 			onsubmit={handleCommand}
 		>
 			<span
@@ -425,7 +397,7 @@
 				onkeydown={handleKeyDown}
 				placeholder='Type a command ("help", "status", "scan", "preset storm") · ↑↓ history'
 				aria-label="RP2350 serial console command"
-				class="h-8 min-w-0 flex-1 bg-transparent font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
+				class="h-8 min-w-0 flex-1 @max-[19rem]/app:basis-full bg-transparent font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
 			/>
 
 			<Button

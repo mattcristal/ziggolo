@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { overview } from '$lib/learning/progress';
+	import { loadProgress } from '$lib/learning/storage';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import CircuitBoardIcon from '@lucide/svelte/icons/circuit-board';
 	import UsbIcon from '@lucide/svelte/icons/usb';
@@ -9,19 +11,21 @@
 		onConnect: (trigger: HTMLElement) => void;
 		playgroundHref: string;
 	} = $props();
+
+	const { returning, next } = overview(loadProgress());
 </script>
 
 <section class="mx-auto grid min-h-[min(745px,calc(100svh-8rem))] w-full max-w-[1360px] items-center gap-10 px-5 pt-9 pb-12 sm:px-8 sm:pt-14 lg:grid-cols-[minmax(0,0.87fr)_minmax(0,1.13fr)] lg:gap-10 lg:px-10 lg:py-18 xl:gap-16" aria-labelledby="welcome-title">
 	<div>
-		<h1 id="welcome-title" data-view-heading tabindex="-1" class="max-w-[16ch] text-[clamp(2.6rem,4.75vw,4.35rem)] text-balance leading-[1.01] font-bold tracking-[-0.065em] outline-none">
+		<h1 id="welcome-title" data-view-heading tabindex="-1" class="max-w-[16ch] text-[clamp(2rem,10vw,2.6rem)] sm:text-[clamp(2.6rem,4.75vw,4.35rem)] text-balance leading-[1.01] font-bold tracking-[-0.065em] outline-none">
 			Learn electronics by <span class="text-amber-700 dark:text-amber-400">experimenting.</span>
 		</h1>
 		<p class="mt-5 max-w-[44ch] text-base leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg">
-			Connect virtual sensors, change the environment and discover how code controls hardware. No previous experience or physical hardware needed.
+			Power a virtual board, measure light and temperature, then change the code that controls a light. No equipment or coding experience needed.
 		</p>
 		<div class="mt-7 flex flex-wrap items-center gap-2.5 sm:mt-9">
-			<Button href="#learn" class="ziggolo-primary min-h-11 gap-2 px-4 sm:min-h-12">
-				Start your first lesson <ArrowRightIcon aria-hidden="true" />
+			<Button href={next ? '#learn/' + next.id : '#learn'} class="ziggolo-primary min-h-11 gap-2 px-4 sm:min-h-12">
+				{!next ? 'Review your progress' : returning ? 'Continue learning' : 'Start your first lesson'} <ArrowRightIcon aria-hidden="true" />
 			</Button>
 			<Button href={playgroundHref} variant="outline" class="min-h-11 px-4 sm:min-h-12">
 				Explore the playground

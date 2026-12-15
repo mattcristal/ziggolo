@@ -93,7 +93,11 @@ export function explain(cycle: CycleRecording, topic: Topic, originalLux = cycle
 		const limit = config.luxDarkThreshold;
 		switch (decision.rule) {
 			case 'missing':
-				add('processor', 'Neither sensor answered', 'The program chooses its error color because it received no measurements.');
+				if (config.mode === 'comfort') {
+					add('processor', 'Missing readings', 'The comfort score needs light, temperature and humidity. The board shows pink until both sensors reply.');
+				} else {
+					add('processor', 'Neither sensor answered', 'The program chooses its error color because it received no measurements.');
+				}
 				break;
 			case 'comfort':
 				const inputs = [

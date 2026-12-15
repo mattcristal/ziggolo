@@ -65,11 +65,11 @@
 {#key session.index}
 <section class="space-y-5 p-4 text-sm leading-relaxed sm:p-6">
 	<header>
-		<div class="mb-2 flex items-center gap-3 text-xs font-semibold text-orange-800 dark:text-orange-300">
+		<div class="mb-2 flex flex-wrap items-center gap-3 text-xs font-semibold text-orange-800 dark:text-orange-300">
 			Challenge {session.index + 1} of {challenges.length}
-			<div class="flex gap-1" aria-hidden="true">
+			<div class="flex w-34 max-w-full gap-1" aria-hidden="true">
 				{#each challenges as _, i}
-					<span class="h-1 w-6 rounded-full {i <= session.index ? 'bg-orange-500' : 'bg-muted'}"></span>
+					<span class="h-1 flex-1 rounded-full {i <= session.index ? 'bg-orange-500' : 'bg-muted'}"></span>
 				{/each}
 			</div>
 		</div>

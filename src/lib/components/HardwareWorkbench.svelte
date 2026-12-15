@@ -6,9 +6,7 @@
 	import { onboarding } from '$lib/stores/onboarding.svelte';
 	import type { HardwareDocTopicId } from '$lib/data/hardwareDocs';
 	import type { OnboardingStepId } from '$lib/data/onboardingSteps';
-	import HardwareHoverCard, {
-		type WorkbenchHoverId,
-	} from '$lib/components/HardwareHoverCard.svelte';
+	import type { WorkbenchHoverId } from '$lib/components/HardwareHoverCard.svelte';
 	import FeatherRP2350Svg from './workbench/FeatherRP2350Svg.svelte';
 	import BH1750Svg from './workbench/BH1750Svg.svelte';
 	import BME280Svg from './workbench/BME280Svg.svelte';
@@ -549,7 +547,7 @@
 				size="xs"
 				onclick={() => engine.toggleUsbPower()}
 				aria-pressed={engine.usbConnected}
-				class="font-mono text-[11px] {engine.usbConnected
+				class="h-auto min-h-9 max-w-full py-1 font-mono text-xs whitespace-normal {engine.usbConnected
 					? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300'
 					: 'border-amber-500/45 bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 dark:text-amber-300'}"
 			>
@@ -562,7 +560,7 @@
 				size="xs"
 				onclick={() => engine.toggleCable1()}
 				aria-pressed={engine.cable1Connected}
-				class="font-mono text-[11px] {engine.cable1Connected
+				class="h-auto min-h-9 max-w-full py-1 font-mono text-xs whitespace-normal {engine.cable1Connected
 					? 'border-sky-500/35 bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300'
 					: 'border-rose-500/40 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 dark:text-rose-300'}"
 			>
@@ -575,7 +573,7 @@
 				size="xs"
 				onclick={() => engine.toggleCable2()}
 				aria-pressed={engine.cable2Connected}
-				class="font-mono text-[11px] {engine.cable2Connected
+				class="h-auto min-h-9 max-w-full py-1 font-mono text-xs whitespace-normal {engine.cable2Connected
 					? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300'
 					: 'border-rose-500/40 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 dark:text-rose-300'}"
 			>
@@ -587,7 +585,7 @@
 				variant="outline"
 				size="xs"
 				onclick={() => engine.toggleBH1750Address()}
-				class="font-mono text-[11px] {bhMismatch
+				class="min-h-9 font-mono text-xs {bhMismatch
 					? 'border-amber-500/50 bg-amber-500/15 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300'
 					: ''}"
 			>
@@ -599,7 +597,7 @@
 				variant="outline"
 				size="xs"
 				onclick={() => engine.toggleBME280Address()}
-				class="font-mono text-[11px] {bmeMismatch
+				class="min-h-9 font-mono text-xs {bmeMismatch
 					? 'border-amber-500/50 bg-amber-500/15 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300'
 					: ''}"
 			>
@@ -613,7 +611,7 @@
 			size="xs"
 			disabled={!engine.usbConnected}
 			onclick={() => (engine.bootloaderMode ? engine.flashAndRun() : engine.enterBootloader())}
-			class="font-mono text-[11px] {engine.bootloaderMode
+			class="h-auto min-h-9 max-w-full py-1 font-mono text-xs whitespace-normal {engine.bootloaderMode
 				? 'border-amber-500/45 bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 dark:text-amber-300'
 				: 'border-sky-500/35 bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300'}"
 		>
@@ -630,7 +628,11 @@
 </Card.Root>
 
 {#if variant !== 'preview'}
-	<HardwareHoverCard activeId={wb.hoveredId} anchorRect={wb.hoverAnchor} />
+	{#await import('./HardwareHoverCard.svelte') then { default: HardwareHoverCard }}
+		<HardwareHoverCard activeId={wb.hoveredId} anchorRect={wb.hoverAnchor} />
+	{:catch}
+		<p role="status">Hardware previews could not load. Open Reference for part details.</p>
+	{/await}
 {/if}
 
 <style>

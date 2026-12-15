@@ -14,8 +14,7 @@
 		type="button"
 		class="cursor-help rounded-xs text-inherit underline decoration-dotted decoration-1 underline-offset-4 hover:decoration-amber-500 focus-visible:outline-2 focus-visible:outline-ring"
 		aria-describedby="{uid}-hint"
-	>{label ?? entry.name}</Popover.Trigger><span hidden id="{uid}-hint">Show definition</span>
-	<Popover.Portal>
+	>{label ?? entry.name}</Popover.Trigger><span hidden id="{uid}-hint">Show definition</span><Popover.Portal>
 		<Popover.Content
 			aria-labelledby="{uid}-title"
 			aria-describedby="{uid}-meaning {uid}-example"

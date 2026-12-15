@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { ModeWatcher } from 'mode-watcher';
 	import ZapIcon from '@lucide/svelte/icons/zap';
 	import XIcon from '@lucide/svelte/icons/x';
+	import { coding } from '$lib/learning/coding.svelte';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { docsDialog } from '$lib/stores/docsDialog.svelte';
 	import { onboarding } from '$lib/stores/onboarding.svelte';
@@ -33,6 +34,12 @@
 		if (docsDialog.isOpen) docsEverOpened = true;
 	});
 
+	$effect(() => {
+		const guided = route?.view === 'learn' ||
+			(route?.view === 'playground' && route.page === 'code' && coding.mode === 'guided');
+		untrack(() => engine.setLearningActive(guided));
+	});
+
 	function getStorage(): Storage | undefined {
 		try {
 			return window.localStorage;
@@ -53,7 +60,7 @@
 		if (previous && routeHash(previous) === routeHash(next)) return;
 
 		if (next.view === 'playground') playground = next;
-		if (next.view !== 'learn') onboarding.activePopup = null;
+		onboarding.activePopup = null;
 		docsDialog.close();
 		hardwareControls?.closeConnection();
 		route = next;
@@ -89,13 +96,13 @@
 
 <ModeWatcher />
 
-<div class="flex min-h-screen flex-col bg-background text-foreground">
+<div class="@container/app flex min-h-screen flex-col bg-background text-foreground">
 	<a href="#main-content" class="sr-only z-50 rounded-lg bg-background px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2" onclick={(event) => {
 		event.preventDefault();
 		main.focus();
 	}}>Skip to content</a>
-	<header class="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-md">
-		<div class="mx-auto grid w-full max-w-[1480px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 pt-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-5 sm:px-6 sm:py-2">
+	<header class="@max-[19rem]/app:static sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-md">
+		<div class="mx-auto grid w-full @max-[19rem]/app:flex @max-[19rem]/app:flex-wrap max-w-[1480px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 pt-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-5 sm:px-6 sm:py-2">
 			<a href="#welcome" aria-label="Ziggolo welcome" class="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg text-base font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-ring sm:text-lg">
 				<span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-zinc-950">
 					<ZapIcon class="size-4 fill-current" aria-hidden="true" />
@@ -103,7 +110,7 @@
 				Ziggolo
 			</a>
 
-			<nav aria-label="Main navigation" class="col-span-2 row-start-2 flex items-center gap-1 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:gap-2">
+			<nav aria-label="Main navigation" class="col-span-2 row-start-2 flex flex-wrap items-center gap-1 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:gap-2">
 				{#each [
 					{ label: 'Learn', view: 'learn', href: '#learn' },
 					{ label: 'Playground', view: 'playground', href: routeHash(playground) },

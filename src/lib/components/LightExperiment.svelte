@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
-	import CheckIcon from '@lucide/svelte/icons/check';
 	import LampDeskIcon from '@lucide/svelte/icons/lamp-desk';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
@@ -30,7 +29,7 @@
 		'#6c63ff': 'Purple',
 		'#10d694': 'Green',
 		'#ff4444': 'Red',
-		'#f43f5e': 'Red',
+		'#f43f5e': 'Pink',
 		'#f7a41d': 'Amber',
 		'#008cff': 'Blue',
 	};
@@ -185,12 +184,7 @@
 	</div>
 
 	<div class="text-sm">
-		{#if onboarding.lightTested}
-			<p class="flex items-start gap-2 font-semibold text-emerald-800 dark:text-emerald-300">
-				<CheckIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-				Well done! You discovered how a sensor can control a light automatically.
-			</p>
-		{:else if !canCross}
+		{#if !canCross}
 			<p class="text-muted-foreground">This sensor can’t cross the limit of {formatLux(threshold)}. Change the limit in the Code Editor or skip this experiment.</p>
 		{/if}
 	</div>

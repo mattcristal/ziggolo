@@ -1,4 +1,4 @@
-import { parseFirmwareSource } from '../sim/firmwareParser';
+import { inspectFirmware } from '../sim/firmwareParser';
 import { journey, projects, discoveries } from './journey';
 import { roomLimits, warningLimits } from './activities';
 import { lessons } from './lessons';
@@ -29,8 +29,8 @@ export interface Progress {
 
 function valid(c: Checkpoint, lesson: Lesson, index: number) {
 	if (typeof c.code !== 'string' || !c.code.length || c.code.length > 100000) return false;
-	const config = parseFirmwareSource(c.code);
-	if (config.mode !== 'dashboard' || config.bh1750Addr !== 0x23 || config.bme280Addr !== 0x76) return false;
+	const { config } = inspectFirmware(c.code);
+	if (!config || config.mode !== 'dashboard' || config.bh1750Addr !== 0x23 || config.bme280Addr !== 0x76) return false;
 	if (lesson.project) {
 		if (!c.light || (lesson.id !== 'night-light' && !c.weather)) return false;
 		if (lesson.id === 'temperature-warning' ? !warningLimits.includes(config.tempWarnC)

@@ -10,8 +10,7 @@
 	import { highlightZig } from '$lib/utils/zigHighlight';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Badge } from '$lib/components/ui/badge/index.js';
-	import CopyIcon from '@lucide/svelte/icons/copy';
-	import CheckIcon from '@lucide/svelte/icons/check';
+	import CopyButton from './CopyButton.svelte';
 	import ZapIcon from '@lucide/svelte/icons/zap';
 	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import CodeIcon from '@lucide/svelte/icons/code-xml';
@@ -21,7 +20,6 @@
 	import UsbIcon from '@lucide/svelte/icons/usb';
 
 	let issue = $derived(inspectFirmware(engine.code).error);
-	let copied = $state(false);
 	let showGuide = $state(false);
 	let textareaEl = $state<HTMLTextAreaElement | null>(null);
 	let highlightEl = $state<HTMLPreElement | null>(null);
@@ -126,7 +124,10 @@
 		}
 	}
 
+	let leaveEditor = false;
 	function handleKeyDown(e: KeyboardEvent) {
+		if (leaveEditor && e.key === 'Tab') return;
+		leaveEditor = e.key === 'Escape';
 		if ((e.metaKey || e.ctrlKey) && (e.key === 'Enter' || e.key.toLowerCase() === 's')) {
 			e.preventDefault();
 			engine.flashAndRun();
@@ -150,16 +151,6 @@
 	function revertEdits() {
 		engine.code = engine.flashedCode;
 	}
-
-	async function copyCode() {
-		try {
-			await navigator.clipboard.writeText(engine.code);
-			copied = true;
-			setTimeout(() => (copied = false), 1500);
-		} catch {
-			// ignore
-		}
-	}
 </script>
 
 {#if !guided}
@@ -181,7 +172,7 @@
 		<div class="flex flex-wrap items-center gap-3 border-b p-3">
 			<Button variant="outline" onclick={() => focusConstant('LUX_DARK_THRESHOLD')}>Select threshold value</Button>
 			<Button variant="ghost" onclick={() => engine.code = FIRMWARE_EXAMPLES[0].code}>Restore example</Button>
-			<p class="text-sm text-muted-foreground"><GlossaryTerm term="flashing" label="Flash & Run" /> applies the <GlossaryTerm term="constant" label="constants" /> to the simulated board.</p>
+			<p class="text-sm text-muted-foreground"><GlossaryTerm term="flashing" label="Flash & Run" /> applies the supported <GlossaryTerm term="constant" label="constants" /> to this virtual board. Keep the rest of the example unchanged.</p>
 		</div>
 	{:else}
 	<!-- Context Explainer Banner -->
@@ -197,17 +188,17 @@
 				</span>
 				<div class="min-w-0 space-y-0.5">
 					<div class="flex flex-wrap items-center gap-2 text-xs">
-						<span class="font-bold text-foreground">RP2350 MicroZig Firmware Presets</span>
+						<span class="font-bold text-foreground">MicroZig examples</span>
 						<Badge variant="outline" class="h-4 px-1.5 font-mono text-[10px]">
-							Simulated Runtime
+							Simulation
 						</Badge>
 					</div>
 					<p class="text-[11.5px] leading-relaxed text-muted-foreground">
-						4 ready-to-run <GlossaryTerm term="zig" /> firmware examples for the Feather RP2350 + BH1750 + BME280 kit. The
-						browser does not compile arbitrary Zig—clicking
+						Choose a <GlossaryTerm term="zig" /> example and edit its named settings.
+						The browser simulates four examples without compiling your code.
 						<strong class="font-semibold text-foreground">Flash &amp; Run</strong>
 						applies supported <GlossaryTerm term="constant" label="constants" /> to the virtual board only.
-						The comfort score uses fixed rules. Physical flashing requires a separate build.
+						The comfort example uses fixed scoring rules. Loading code onto a real board requires a separate build.
 					</p>
 				</div>
 			</div>
@@ -341,15 +332,7 @@
 					<span>Revert</span>
 				</Button>
 			{/if}
-			<Button variant="outline" size="sm" onclick={copyCode}>
-				{#if copied}
-					<CheckIcon class="size-3.5 text-emerald-600 dark:text-emerald-400" />
-					<span>Copied</span>
-				{:else}
-					<CopyIcon class="size-3.5" />
-					<span>Copy Zig</span>
-				{/if}
-			</Button>
+			<CopyButton label="Copy Zig" size="sm" text={() => engine.code} />
 			<Button
 				size="sm"
 				disabled={engine.serialConnected || !!issue}
@@ -398,16 +381,20 @@
 				bind:this={textareaEl}
 				onscroll={syncScroll}
 				onkeydown={handleKeyDown}
+				onblur={() => leaveEditor = false}
+				aria-describedby="editor-keys"
 				class="relative z-10 h-full min-h-[430px] w-full resize-none border-0 bg-transparent p-4 font-mono text-[13px] leading-[1.65] text-transparent caret-amber-600 outline-none selection:bg-amber-500/25 focus-visible:ring-0 dark:caret-amber-400"
 				spellcheck="false"
 				autocomplete="off"
 				autocapitalize="off"
 				bind:value={engine.code}
-				aria-label="MicroZig Zig firmware source code"
+				aria-label="MicroZig source code"
 				style="tab-size: 4; white-space: pre;"
 			></textarea>
 		</div>
 	</div>
+
+	<p id="editor-keys" class="border-t px-4 py-2 text-xs text-muted-foreground">Tab indents code. Press Escape, then Tab to leave the editor.</p>
 
 	<!-- Interactive Live Constants Footer (click any pill to locate & edit in code) -->
 	<footer

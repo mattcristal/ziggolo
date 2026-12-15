@@ -1,3 +1,4 @@
+import { OFFICE_LUX } from '../sim/presets';
 import { lessons } from './lessons';
 import type { Lesson, Step } from './types';
 
@@ -16,12 +17,12 @@ export const projects: Lesson[] = [
 		steps: [
 			test('Connect the light sensor and choose the brightness below which the lamp should turn on.', 'lamp', 'lamp',
 				'A larger limit turns the lamp on earlier as daylight fades. The limit is called a threshold.'),
-			test('Make the hallway brighter than the starting office light of 640 lux. Check for green.', 'lamp', 'daylight',
+			test(`Make the hallway brighter than the starting office light of ${OFFICE_LUX} lux. Check for green.`, 'lamp', 'daylight',
 				'Move brightness to the right. Green means the sensor sees enough daylight.'),
 			test('Simulate night. Find the point where the LED turns purple.', 'lamp', 'dark',
 				'Lower brightness past the limit you chose. Compare the measured lux with that limit.'),
 		],
-		summary: 'You built an automatic night light! The sensor measured brightness. Below your limit the program chose purple. In bright light it switched back to green.',
+		summary: 'You built an automatic night light! The sensor measured brightness. The program chose green in bright light and switched to purple below your limit.',
 	},
 	{
 		id: 'temperature-warning', title: 'Temperature warning system', minutes: 5, setup, prerequisites: [],
@@ -33,7 +34,7 @@ export const projects: Lesson[] = [
 				'Connect the light sensor first. A lower limit gives the gardener an earlier warning.'),
 			test('Cool the greenhouse to 18–21 °C. Check that the warning stays off and the LED is green.', 'thermometer', 'normal',
 				'Move the temperature slider left. Watch the measured temperature settle.'),
-			test('Warm the air until the warning appears. Compare the red LED with your limit.', 'thermometer', 'hot',
+			test('Warm the air until the warning appears. Check the temperature when the colored LED turns red.', 'thermometer', 'hot',
 				'Increase the temperature until the measured value reaches or passes the warning limit.'),
 		],
 		summary: 'Your heat warning works! The LED stayed green in cool air and turned red when the measured temperature reached your warning limit.',
@@ -44,7 +45,7 @@ export const projects: Lesson[] = [
 		objectives: ['Combine two measurements', 'Check which warning wins', 'Read the charts'],
 		project: { components, extension: 'Cool the dark room again. Predict the next color, then test it in the Playground.' },
 		steps: [
-			test('Connect both sensors. Choose a dashboard program for early or late dusk and verify green in daylight.', 'room', 'configure',
+			test('Connect both sensors. Choose the light level that counts as dusk. Check that the LED is green in daylight.', 'room', 'configure',
 				'Both programs warn at 28 °C. A higher light limit detects dusk sooner.'),
 			test('Keep the room cool and simulate dusk. Find the purple signal.', 'room', 'night',
 				'Move brightness below the light limit while keeping the air below 28 °C.'),

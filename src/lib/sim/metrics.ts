@@ -1,6 +1,5 @@
 /**
  * Derived meteorological & ergonomic metrics from BME280 + BH1750 sensor readings.
- * Designed for hackathon participants to inspect, tweak, and extend!
  */
 
 export function computeDewPointC(tempC: number, humPct: number): number {
@@ -40,48 +39,45 @@ export interface ComfortReport {
   reasons: string[];
 }
 
+export function computeWorkspaceComfort(tempC: number, humPct: number, lux: number): ComfortReport;
+export function computeWorkspaceComfort(tempC: number | null, humPct: number | null, lux: number | null): ComfortReport | null;
 export function computeWorkspaceComfort(
   tempC: number | null,
   humPct: number | null,
   lux: number | null
-): ComfortReport {
+): ComfortReport | null {
+  if (tempC === null || humPct === null || lux === null) return null;
   let score = 100;
   const reasons: string[] = [];
 
-  if (tempC !== null) {
-    if (tempC < 19) {
-      const pen = Math.min(35, (19 - tempC) * 4.5);
-      score -= pen;
-      reasons.push(`Chilly (${tempC.toFixed(1)}°C)`);
-    } else if (tempC > 25) {
-      const pen = Math.min(40, (tempC - 25) * 5.0);
-      score -= pen;
-      reasons.push(`Warm (${tempC.toFixed(1)}°C)`);
-    }
+  if (tempC < 19) {
+    const pen = Math.min(35, (19 - tempC) * 4.5);
+    score -= pen;
+    reasons.push(`Chilly (${tempC.toFixed(1)}°C)`);
+  } else if (tempC > 25) {
+    const pen = Math.min(40, (tempC - 25) * 5.0);
+    score -= pen;
+    reasons.push(`Warm (${tempC.toFixed(1)}°C)`);
   }
 
-  if (humPct !== null) {
-    if (humPct < 35) {
-      score -= Math.min(25, (35 - humPct) * 0.9);
-      reasons.push(`Dry air (${humPct.toFixed(0)}%)`);
-    } else if (humPct > 65) {
-      score -= Math.min(30, (humPct - 65) * 1.1);
-      reasons.push(`Humid (${humPct.toFixed(0)}%)`);
-    }
+  if (humPct < 35) {
+    score -= Math.min(25, (35 - humPct) * 0.9);
+    reasons.push(`Dry air (${humPct.toFixed(0)}%)`);
+  } else if (humPct > 65) {
+    score -= Math.min(30, (humPct - 65) * 1.1);
+    reasons.push(`Humid (${humPct.toFixed(0)}%)`);
   }
 
-  if (lux !== null) {
-    if (lux < 120) {
-      score -= Math.min(22, ((120 - lux) / 120) * 22);
-      reasons.push(`Low desk light (${Math.round(lux)} lx)`);
-    } else if (lux > 5000) {
-      score -= Math.min(20, ((lux - 5000) / 15000) * 20);
-      reasons.push(`High glare (${Math.round(lux)} lx)`);
-    }
+  if (lux < 120) {
+    score -= Math.min(22, ((120 - lux) / 120) * 22);
+    reasons.push(`Low desk light (${Math.round(lux)} lx)`);
+  } else if (lux > 5000) {
+    score -= Math.min(20, ((lux - 5000) / 15000) * 20);
+    reasons.push(`High glare (${Math.round(lux)} lx)`);
   }
 
   score = Math.max(0, Math.min(100, Math.round(score)));
-  if (reasons.length === 0) reasons.push('Optimal hackathon conditions');
+  if (reasons.length === 0) reasons.push('Readings are within the suggested ranges');
 
   if (score >= 80) {
     return {

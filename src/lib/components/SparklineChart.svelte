@@ -31,6 +31,7 @@
 
 	let containerWidth = $state(320);
 	let hoverIdx = $state<number | null>(null);
+	let keyboardIndex = $state<number | null>(null);
 	let width = $derived(Math.max(120, Math.round(containerWidth)));
 	const padX = 6;
 	const padY = 8;
@@ -106,6 +107,7 @@
 	});
 
 	let hoveredPoint = $derived.by<Point | null>(() => {
+		if (keyboardIndex !== null) return allPoints[Math.min(keyboardIndex, allPoints.length - 1)] ?? null;
 		if (hoverIdx === null) return null;
 		return allPoints.find((p) => p.idx === hoverIdx) ?? null;
 	});
@@ -141,7 +143,7 @@
 	);
 
 	let lastPoint = $derived.by<Point | null>(() => {
-		if (segments.length === 0) return null;
+		if (segments.length === 0 || values.at(-1) == null) return null;
 		const lastSeg = segments[segments.length - 1];
 		return lastSeg[lastSeg.length - 1] ?? null;
 	});
@@ -173,16 +175,27 @@
 	const gradId = `spark-grad-${uid}`;
 </script>
 
-<div class="w-full text-muted-foreground" bind:clientWidth={containerWidth}>
+<div class="w-full rounded-md text-muted-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-foreground" bind:clientWidth={containerWidth}>
+	{#if allPoints.length > 1}
+		<input
+			type="range" class="sr-only" min="0" max={allPoints.length - 1}
+			value={keyboardIndex ?? allPoints.length - 1}
+			aria-label="Explore readings in {unit.trim()} with the arrow keys"
+			aria-valuetext={hoveredPoint ? hoveredPoint.v.toFixed(decimals) + unit + ' ' + (hoveredTimeLabel ?? '') : undefined}
+			onfocus={() => keyboardIndex = allPoints.length - 1}
+			oninput={event => keyboardIndex = event.currentTarget.valueAsNumber}
+			onblur={() => keyboardIndex = null}
+		/>
+	{/if}
 	<svg
 		viewBox={`0 0 ${width} ${height}`}
 		style:height="{height}px"
-		class="block w-full cursor-crosshair touch-none"
+		class="block w-full cursor-crosshair touch-pan-y"
 		preserveAspectRatio="xMidYMid meet"
 		onpointermove={handlePointerMove}
 		onpointerleave={handlePointerLeave}
 		role="img"
-		aria-label="Live sensor sparkline chart"
+		aria-label={valid.length ? `History in ${unit.trim()}, ${valid.length} readings, minimum ${stats.min.toFixed(decimals)}, maximum ${stats.max.toFixed(decimals)}` : 'Waiting for readings in ' + unit.trim()}
 	>
 		<defs>
 			<linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
@@ -237,7 +250,7 @@
 				text-anchor="end"
 				fill={threshold.color}
 				font-family="var(--font-mono)"
-				font-size="8.5"
+				font-size="10"
 				font-weight="700"
 				opacity="0.88"
 			>
@@ -298,7 +311,7 @@
 			<span>min {stats.min.toFixed(decimals)}{unit}</span>
 			<span>max {stats.max.toFixed(decimals)}{unit}</span>
 		{:else}
-			<span>Waiting for samples...</span>
+			<span>Waiting for readings…</span>
 		{/if}
 	</div>
 </div>

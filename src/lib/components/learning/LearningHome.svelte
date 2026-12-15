@@ -63,7 +63,7 @@
 							{#if state === 'Completed'}<Check class="size-4" />{:else}{i+1}{/if}
 						</span>
 						<span class="grow font-medium">{lesson.title}</span>
-						<span class="shrink-0 text-xs text-muted-foreground">{state}</span>
+						<span class="text-xs text-muted-foreground sm:shrink-0">{state}</span>
 					</a>
 				</li>
 			{/each}

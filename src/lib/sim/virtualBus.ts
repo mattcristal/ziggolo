@@ -326,11 +326,11 @@ export class VirtualI2CBoard {
 
 		let neoPixel: RgbColor;
 		let decision: LedDecision;
-		if (!lightBytes && !bmeBytes) {
+		const comfort = mode === 'comfort' ? computeWorkspaceComfort(bme?.tempC ?? null, bme?.humPct ?? null, lux) : null;
+		if ((!lightBytes && !bmeBytes) || (mode === 'comfort' && !comfort)) {
 			decision = { rule: 'missing' };
 			neoPixel = { r: 244, g: 63, b: 94 };
-		} else if (mode === 'comfort') {
-			const comfort = computeWorkspaceComfort(bme?.tempC ?? null, bme?.humPct ?? null, lux);
+		} else if (comfort) {
 			decision = { rule: 'comfort', score: comfort.score, label: comfort.label };
 			neoPixel = comfort.rgb;
 			if (comfort.score < 60) {
@@ -368,7 +368,6 @@ export class VirtualI2CBoard {
 				text: `BME280[0x${config.bme280Addr.toString(16)}] ID=${chipIdHex} RAW=[${formatHexBytes(bmeBytes ?? [])}] | BH1750[0x${config.bh1750Addr.toString(16)}] RAW=[${formatHexBytes(lightBytes ?? [])}] -> ${lux ?? 'ERR'} lx`,
 			});
 		} else if (mode === 'comfort') {
-			const comfort = computeWorkspaceComfort(sample.temp_c, sample.hum_pct, sample.lux);
 			serialEvents.push({
 				level: 'json',
 				text: JSON.stringify({
@@ -377,8 +376,8 @@ export class VirtualI2CBoard {
 					hum_pct: sample.hum_pct,
 					press_hpa: sample.press_hpa,
 					lux: sample.lux,
-					comfort: comfort.score,
-					status: comfort.label,
+					comfort: comfort?.score ?? null,
+					status: comfort?.label ?? 'Missing readings',
 					neopixel: neoHex,
 				}),
 			});

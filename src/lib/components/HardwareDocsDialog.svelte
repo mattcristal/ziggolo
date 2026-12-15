@@ -15,8 +15,7 @@
 	import LayersIcon from '@lucide/svelte/icons/layers';
 	import CodeIcon from '@lucide/svelte/icons/code-xml';
 	import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
-	import CopyIcon from '@lucide/svelte/icons/copy';
-	import CheckIcon from '@lucide/svelte/icons/check';
+	import CopyButton from './CopyButton.svelte';
 
 	const GUIDE_LOADERS: Record<HardwareDocTopicId, () => Promise<{ default: Component }>> = {
 		rp2350: () => import('$lib/components/guides/RP2350Guide.svelte'),
@@ -27,25 +26,9 @@
 		usb_hstx: () => import('$lib/components/guides/UsbHstxGuide.svelte')
 	};
 
-	let copiedCode = $state(false);
 	let doc = $derived(HARDWARE_DOC_MAP[docsDialog.activeTopic]);
 	let DocIcon = $derived(HARDWARE_TOPIC_ICONS[docsDialog.activeTopic].icon);
 	let guidePromise = $derived(GUIDE_LOADERS[docsDialog.activeTopic]());
-
-	$effect(() => {
-		const _topic = docsDialog.activeTopic;
-		copiedCode = false;
-	});
-
-	async function copyCode() {
-		try {
-			await navigator.clipboard.writeText(doc.codeSnippet);
-			copiedCode = true;
-			setTimeout(() => (copiedCode = false), 1500);
-		} catch {
-			// ignore
-		}
-	}
 </script>
 
 <Dialog.Root bind:open={docsDialog.isOpen}>
@@ -176,15 +159,7 @@
 						<div class="flex flex-col gap-2">
 							<div class="flex items-center justify-between gap-2">
 								<h4 class="text-xs font-semibold text-foreground">{doc.codeTitle}</h4>
-								<Button variant="outline" size="xs" onclick={copyCode}>
-									{#if copiedCode}
-										<CheckIcon class="size-3 text-emerald-600 dark:text-emerald-400" />
-										<span>Copied</span>
-									{:else}
-										<CopyIcon class="size-3" />
-										<span>Copy snippet</span>
-									{/if}
-								</Button>
+								{#key doc}<CopyButton label="Copy snippet" text={() => doc.codeSnippet} />{/key}
 							</div>
 							<pre
 								class="overflow-x-auto rounded-lg border border-border bg-muted/45 p-3 font-mono text-[11px] leading-relaxed text-foreground dark:bg-zinc-950/90"

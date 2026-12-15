@@ -14,8 +14,7 @@
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
-	import CopyIcon from '@lucide/svelte/icons/copy';
-	import CheckIcon from '@lucide/svelte/icons/check';
+	import CopyButton from './CopyButton.svelte';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import SparklesIcon from '@lucide/svelte/icons/sparkles';
@@ -25,11 +24,11 @@
 	}
 
 	let { compact = false }: Props = $props();
-	let copiedJson = $state(false);
 
-	let latest = $derived(engine.latest);
+	let live = $derived(engine.serialConnected || engine.firmwareStatus === 'running');
+	let scanning = $derived(!engine.serialConnected && engine.parsedConfig.mode === 'scan');
+	let latest = $derived(engine.serialConnected || engine.latestCycle ? engine.latest : null);
 	let samples = $derived(engine.history);
-	let hasMeasurements = $derived(latest?.temp_c != null || latest?.hum_pct != null || latest?.lux != null);
 
 	let tempSeries = $derived(samples.map((s) => s.temp_c));
 	let humSeries = $derived(samples.map((s) => s.hum_pct));
@@ -62,7 +61,7 @@
 	);
 
 	let comfortTone = $derived(
-		comfort.score >= 80
+		!comfort ? { ring: 'border-border', badge: '' } : comfort.score >= 80
 			? {
 					ring: 'border-emerald-500 shadow-emerald-500/20',
 					badge: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
@@ -88,17 +87,6 @@
 		a.click();
 		URL.revokeObjectURL(url);
 	}
-
-	async function copyLatestJson() {
-		if (!latest) return;
-		try {
-			await navigator.clipboard.writeText(JSON.stringify(latest, null, 2));
-			copiedJson = true;
-			setTimeout(() => (copiedJson = false), 1500);
-		} catch {
-			// ignore
-		}
-	}
 </script>
 
 <div class="flex flex-col gap-3.5 {compact ? 'p-3.5' : ''}">
@@ -118,15 +106,7 @@
 			</div>
 
 			<div class="flex flex-wrap items-center gap-1.5">
-				<Button variant="outline" size="xs" onclick={copyLatestJson} disabled={!latest}>
-					{#if copiedJson}
-						<CheckIcon class="size-3 text-emerald-600 dark:text-emerald-400" />
-						<span>Copied JSON</span>
-					{:else}
-						<CopyIcon class="size-3" />
-						<span>Copy JSON</span>
-					{/if}
-				</Button>
+				<CopyButton label="Copy JSON" disabled={!latest} text={() => JSON.stringify(latest, null, 2)} />
 				<Button variant="outline" size="xs" onclick={downloadCsv} disabled={samples.length === 0}>
 					<DownloadIcon class="size-3" />
 					<span>Export CSV</span>
@@ -139,7 +119,11 @@
 		</header>
 	{/if}
 
-	{#if engine.serialConnected && !latest}
+	{#if !live}
+		<p role="status" class="rounded-lg bg-muted p-3 text-sm">Showing past samples. {engine.usbConnected ? 'Run the program' : 'Turn on the virtual board'} to get new readings.</p>
+	{:else if scanning}
+		<p role="status" class="rounded-lg bg-muted p-3 text-sm">The scanner finds sensor addresses. Choose Sensor Telemetry in the <a class="underline" href="#code">Code Editor</a> to measure the room.</p>
+	{:else if engine.serialConnected && !latest}
 		<p role="status" class="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
 			Waiting for readings from your board. Check that it’s running the Ziggolo firmware and that the sensors are plugged in.
 		</p>
@@ -151,20 +135,20 @@
 			<div
 				class="flex size-16 shrink-0 flex-col items-center justify-center rounded-full border-[3px] bg-muted/40 shadow-md {comfortTone.ring}"
 			>
-				<span class="font-mono text-xl font-bold leading-none">{hasMeasurements ? comfort.score : '—'}</span>
+				<span class="font-mono text-xl font-bold leading-none">{comfort?.score ?? '—'}</span>
 				<span class="font-mono text-[10px] text-muted-foreground">/100</span>
 			</div>
 
 			<div class="min-w-[170px] flex-1">
 				<div class="flex flex-wrap items-center gap-2">
-					<span class="text-sm font-semibold">Workspace Comfort Index</span>
-					{#if hasMeasurements}
+					<span class="text-sm font-semibold">Estimated workspace comfort</span>
+					{#if comfort}
 						<Badge variant="outline" class="font-mono text-[11px] {comfortTone.badge}">
 							{comfort.label}
 						</Badge>
 					{/if}
 				</div>
-				<p class="mt-1 text-xs text-muted-foreground">{hasMeasurements ? comfort.reasons.join(' · ') : 'Waiting for sensor data'}</p>
+				<p class="mt-1 text-xs text-muted-foreground">{comfort ? comfort.reasons.join(' · ') : 'Needs temperature, humidity and light readings.'}</p>
 			</div>
 
 			<div class="flex flex-wrap gap-2">
@@ -240,7 +224,7 @@
 					color="var(--telemetry-temp)"
 					unit="°C"
 					decimals={1}
-					threshold={engine.serialConnected ? undefined : {
+					threshold={engine.serialConnected || scanning || engine.parsedConfig.mode === 'comfort' ? undefined : {
 						value: engine.parsedConfig.tempWarnC,
 						label: `WARN ${engine.parsedConfig.tempWarnC}°C`,
 						color: '#f43f5e',
@@ -260,7 +244,7 @@
 						>
 							BME280{#if !engine.serialConnected} · 0x{engine.bme280Address.toString(16).toUpperCase()}{/if}
 						</Badge>
-						<h3 class="text-xs font-semibold text-muted-foreground"><GlossaryTerm term="humidity" label="Relative Humidity" /></h3>
+						<h3 class="text-xs font-semibold text-muted-foreground"><GlossaryTerm term="humidity" label="Relative humidity" /></h3>
 					</div>
 					<span
 						class="mt-1 size-2 rounded-full {latest?.bme280_ok
@@ -298,7 +282,7 @@
 						>
 							BME280{#if !engine.serialConnected} · 0x{engine.bme280Address.toString(16).toUpperCase()}{/if}
 						</Badge>
-						<h3 class="text-xs font-semibold text-muted-foreground"><GlossaryTerm term="pressure" label="Barometric Pressure" /></h3>
+						<h3 class="text-xs font-semibold text-muted-foreground"><GlossaryTerm term="pressure" label="Air pressure" /></h3>
 					</div>
 					<span class="font-mono text-[11px] text-muted-foreground">
 						{latest?.press_hpa != null ? classifyPressure(latest.press_hpa) : 'Offline'}
@@ -332,7 +316,7 @@
 						>
 							BH1750{#if !engine.serialConnected} · 0x{engine.bh1750Address.toString(16).toUpperCase()}{/if}
 						</Badge>
-						<h3 class="text-xs font-semibold text-muted-foreground"><GlossaryTerm term="lux" label="Ambient Light" /></h3>
+						<h3 class="text-xs font-semibold text-muted-foreground"><GlossaryTerm term="lux" label="Light" /></h3>
 					</div>
 					<span class="font-mono text-[11px] font-medium text-muted-foreground">
 						{lightInfo.label}
@@ -352,7 +336,7 @@
 					unit=" lx"
 					minBound={0}
 					decimals={0}
-					threshold={engine.serialConnected ? undefined : {
+					threshold={engine.serialConnected || scanning || engine.parsedConfig.mode === 'comfort' ? undefined : {
 						value: engine.parsedConfig.luxDarkThreshold,
 						label: `DARK ${engine.parsedConfig.luxDarkThreshold}lx`,
 						color: '#818cf8',
@@ -363,25 +347,28 @@
 	</div>
 
 	{#if !compact}
-		<Alert.Root
-			class="border-amber-500/35 bg-amber-500/10 text-amber-950 dark:text-amber-200"
-		>
-			<SparklesIcon class="size-4 text-amber-600 dark:text-amber-400" />
-			<Alert.Title class="text-xs font-semibold">Hackathon Dashboard Starter Hook</Alert.Title>
-			<Alert.Description class="text-xs leading-relaxed wrap-anywhere text-amber-900/90 dark:text-amber-200/90">
-				Edit
-				<code class="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px]">
-					src/lib/components/SensorDashboard.svelte
-				</code>
-				to build your own charts, alerts, or 3D visualizations! Live telemetry is also broadcast via
-				<code class="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px]">
-					new BroadcastChannel('ziggolo-telemetry')
-				</code>
-				and exposed at
-				<code class="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px]">
-					window.__ziggolo.getLatest()
-				</code>.
-			</Alert.Description>
-		</Alert.Root>
+		<details>
+			<summary class="cursor-pointer py-2 text-sm font-medium">Developer tools for live readings</summary>
+			<Alert.Root
+				class="border-amber-500/35 bg-amber-500/10 text-amber-950 dark:text-amber-200"
+			>
+				<SparklesIcon class="size-4 text-amber-600 dark:text-amber-400" />
+				<Alert.Title class="text-xs font-semibold">Explore the data</Alert.Title>
+				<Alert.Description class="text-xs leading-relaxed wrap-anywhere text-amber-900/90 dark:text-amber-200/90">
+					Edit
+					<code class="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px]">
+						src/lib/components/SensorDashboard.svelte
+					</code>
+					to build your own charts, alerts, or 3D visualizations! Live telemetry is also broadcast via
+					<code class="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px]">
+						new BroadcastChannel('ziggolo-telemetry')
+					</code>
+					and exposed at
+					<code class="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px]">
+						window.__ziggolo.getLatest()
+					</code>.
+				</Alert.Description>
+			</Alert.Root>
+		</details>
 	{/if}
 </div>

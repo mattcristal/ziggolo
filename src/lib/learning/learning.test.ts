@@ -67,6 +67,17 @@ async function perform(e: ZiggoloEngine, goal: Goal) {
 	e.sampleEnvironment();
 }
 
+test('rejects unsupported checkpoint code without resetting other lessons', () => {
+	const saved = restore(null, 1);
+	saved.entries.light = { index: 2, circuit: {
+		power: true, light: false, weather: false, lux: 640, tempC: 22, humPct: 45, pressHpa: 1010,
+		code: 'unsupported code',
+	} };
+	const recovered = restore(JSON.stringify(saved));
+	expect(recovered.entries.light).toBeUndefined();
+	expect(recovered.entries.board.index).toBe(lessons[0].steps.length);
+});
+
 test('invalid records are ignored and original onboarding can resume', () => {
 	for (const raw of ['{', 'null', '{"version":2}', '{"version":1,"entries":{"board":{"index":-1},"light":{"index":3,"circuit":{}}}}']) {
 		expect(restore(raw)).toEqual(restore());

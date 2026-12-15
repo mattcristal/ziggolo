@@ -42,10 +42,10 @@
 
 	/* Ziggolo Hardware & Telemetry Semantic Tokens */
 	--zig-amber: #d97706;
-	--telemetry-temp: #e11d48;
-	--telemetry-hum: #0284c7;
+	--telemetry-temp: #be123c;
+	--telemetry-hum: #0369a1;
 	--telemetry-press: #9333ea;
-	--telemetry-lux: #ca8a04;
+	--telemetry-lux: #946200;
 	--bench-mat: #f1f5f9;
 	--bench-grid: rgba(15, 23, 42, 0.07);
 	--bench-label: #475569;
@@ -153,6 +153,12 @@
 	}
 	html {
 		@apply font-sans;
+		scroll-padding-top: 7rem;
+		scrollbar-gutter: stable;
+	}
+	:where(button, a, input, select, textarea, summary, [tabindex="0"]):focus-visible {
+		outline: 2px solid var(--foreground);
+		outline-offset: 3px;
 	}
 }
 
@@ -182,4 +188,36 @@
 
 .ziggolo-primary:hover {
 	background-color: #fbbf24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+/* Allow controls to reflow when enlarged text leaves very little space. */
+@container app (width < 19rem) {
+	main {
+		overflow-wrap: anywhere;
+	}
+	main > section, main > div {
+		padding-inline: 12px;
+	}
+	main :is([data-slot="button"], [role="tab"], [data-slot="badge"]) {
+		max-width: 100%;
+		height: auto;
+		white-space: normal;
+		padding-block: 0.25rem;
+	}
+	main :is(select, li, label) {
+		max-width: 100%;
+	}
+	main [role="tablist"] {
+		flex-wrap: wrap;
+		height: auto;
+	}
 }

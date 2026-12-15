@@ -6,7 +6,9 @@
 	import { rgbToHex } from '$lib/sim/metrics';
 	import type { ConsoleTab, PageTab, PlaygroundRoute } from '$lib/stores/navigation';
 	import SidebarNav, { playgroundItems } from './SidebarNav.svelte';
-	import ContextFeedback from './learning/ContextFeedback.svelte';
+	import FeedbackCard from './learning/FeedbackCard.svelte';
+	import { FeedbackTracker } from '$lib/learning/feedback';
+	import type { Feedback } from '$lib/learning/feedbackText';
 	import HardwareWorkbench from './HardwareWorkbench.svelte';
 	import LiveTelemetryBar from './LiveTelemetryBar.svelte';
 	import QuickEnvironmentBar from './QuickEnvironmentBar.svelte';
@@ -38,14 +40,21 @@
 		return 'all';
 	}
 	let level = $state(preference());
+	// Keep connection history while switching between tools.
+	const tracker = new FeedbackTracker();
+	let message = $state.raw<Feedback | null>(null);
+	$effect(() => {
+		const next = tracker.update(engine);
+		if (next !== undefined) message = next;
+	});
 	$effect(() => {
 		try { localStorage.setItem(key, level); } catch { /* Memory only. */ }
 	});
 </script>
 
 {#snippet feedback()}
-	{#if !engine.serialConnected && level !== 'off'}
-		<ContextFeedback {level} />
+	{#if !engine.serialConnected && (level === 'all' || (level === 'problems' && (message?.kind === 'problem' || message?.kind === 'warning')))}
+		<FeedbackCard {message} />
 	{/if}
 {/snippet}
 
@@ -61,9 +70,9 @@
 				}} /></p>
 			</div>
 			{#if !engine.serialConnected}
-				<HowItWorks />
-				<label class="flex items-center gap-2 text-sm text-muted-foreground">Learning tips
-					<select class="rounded-md border bg-background px-2 py-1.5 text-foreground" bind:value={level}>
+				<HowItWorks engine={activePage === 'code' && coding.mode === 'guided' ? coding.board : engine} />
+				<label class="flex max-w-full flex-wrap items-center gap-2 text-sm text-muted-foreground">Learning tips
+					<select class="max-w-full rounded-md border bg-background px-2 py-1.5 text-foreground" bind:value={level}>
 						<option value="all">All</option>
 						<option value="problems">Warnings &amp; problems</option>
 						<option value="off">Off</option>
@@ -87,8 +96,12 @@
 				{#if coding.mode === 'full'}{@render feedback()}{/if}
 				<div class="flex flex-col gap-4">
 					<Card.Root class="flex min-h-[600px] flex-col gap-0 overflow-hidden py-0">
-						{#await import('$lib/components/MicroZigEditor.svelte') then { default: MicroZigEditor }}
+						{#await import('$lib/components/MicroZigEditor.svelte')}
+							<p role="status" class="p-4">Loading the editor…</p>
+						{:then { default: MicroZigEditor }}
 							<MicroZigEditor />
+						{:catch}
+							<p role="alert" class="p-4">The editor could not load. Check your connection and reload the page.</p>
 						{/await}
 					</Card.Root>
 
@@ -285,8 +298,12 @@
 				</div>
 			{:else}
 				<div class="flex flex-col gap-4">
-					{#await import('$lib/components/SensorDashboard.svelte') then { default: SensorDashboard }}
+					{#await import('$lib/components/SensorDashboard.svelte')}
+						<p role="status">Loading sensor readings…</p>
+					{:then { default: SensorDashboard }}
 						<SensorDashboard />
+					{:catch}
+						<p role="alert">Sensor Readings could not load. Check your connection and reload the page.</p>
 					{/await}
 
 					{#if !engine.serialConnected}

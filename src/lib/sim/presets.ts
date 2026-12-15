@@ -7,7 +7,7 @@ export const ENVIRONMENT_PRESETS: EnvironmentPreset[] = [
     id: 'sunny-desk',
     label: 'Sunny Desk',
     icon: '☀️',
-    description: 'Bright hackathon table near a window',
+    description: 'A well-lit desk near a window',
     tempC: 23.4,
     humPct: 46.0,
     pressHpa: 1015.2,
@@ -27,7 +27,7 @@ export const ENVIRONMENT_PRESETS: EnvironmentPreset[] = [
     id: 'coffee-steam',
     label: 'Espresso Steam',
     icon: '☕',
-    description: 'Warm & humid breath/steam near BME280',
+    description: 'Warm, humid air near a cup of coffee',
     tempC: 32.5,
     humPct: 84.0,
     pressHpa: 1013.0,
@@ -37,7 +37,7 @@ export const ENVIRONMENT_PRESETS: EnvironmentPreset[] = [
     id: 'storm-front',
     label: 'Storm Front',
     icon: '⛈️',
-    description: 'Low barometric pressure & overcast sky',
+    description: 'Low air pressure and cloudy skies',
     tempC: 16.2,
     humPct: 89.0,
     pressHpa: 986.4,
@@ -57,7 +57,7 @@ export const ENVIRONMENT_PRESETS: EnvironmentPreset[] = [
     id: 'direct-sun',
     label: 'Direct Sun',
     icon: '🔆',
-    description: 'High-lux direct beam on BH1750 photodiode',
+    description: 'Bright sunlight hits the light sensor',
     tempC: 34.1,
     humPct: 28.0,
     pressHpa: 1018.0,
@@ -70,7 +70,7 @@ export const FIRMWARE_EXAMPLES: FirmwareExample[] = [
     id: 'sensor_dashboard',
     name: 'Sensor Telemetry (JSON)',
     filename: 'firmware/src/main.zig',
-    description: 'Reads BH1750 (0x23) & BME280 (0x76) over STEMMA QT I2C1, maps NeoPixel status, streams NDJSON over USB-CDC.',
+    description: 'Reads both sensors, sets the LED color and sends each reading to the Serial Console.',
     mode: 'dashboard',
     code: `// MicroZig RP2350 — Adafruit Feather RP2350 + BH1750 + BME280
 // Matches firmware/src/main.zig (uses bh1750.zig & bme280.zig drivers)
@@ -144,7 +144,7 @@ pub fn main() !void {
     id: 'i2c_bus_scan',
     name: 'I2C Bus Scanner',
     filename: 'src/i2c_scan.zig',
-    description: 'Scans STEMMA QT I2C1 bus (0x08..0x77) to detect connected sensors. Try unplugging a STEMMA QT cable!',
+    description: 'Checks which sensor addresses reply. Unplug a cable and compare the list in Messages.',
     mode: 'scan',
     code: `// MicroZig RP2350 — STEMMA QT I2C1 Bus Scanner (GP2=SDA, GP3=SCL)
 const std = @import("std");
@@ -203,7 +203,7 @@ pub fn main() !void {
     id: 'comfort_beacon',
     name: 'Smart Comfort Beacon',
     filename: 'src/comfort_beacon.zig',
-    description: 'Computes ergonomic room score from Temperature, Humidity & Lux, driving RGB NeoPixel alerts.',
+    description: 'Estimates comfort from temperature, humidity and light. The score determines the LED color.',
     mode: 'comfort',
     code: `// MicroZig RP2350 — Ergonomic Workspace Comfort Beacon
 const std = @import("std");
@@ -259,7 +259,7 @@ pub fn main() !void {
     id: 'raw_register_dump',
     name: 'Raw Register Inspector',
     filename: 'src/register_dump.zig',
-    description: 'Reads BME280 Chip ID (0xD0 -> 0x60), raw 8-byte ADC burst (0xF7..0xFE), and BH1750 16-bit raw counts.',
+    description: 'Shows the bytes each sensor sends before the board converts them into measurements.',
     mode: 'raw',
     code: `// MicroZig RP2350 — Low-Level I2C Register & Silicon Inspector
 const std = @import("std");

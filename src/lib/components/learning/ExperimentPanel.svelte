@@ -87,7 +87,7 @@
 		{#if !e.running || !s}
 			{e.firmwareStatus === 'flashing' ? 'Starting program…' : 'Waiting for the board'}
 		{:else}
-			<span class="flex items-center gap-2"><span class="size-3 rounded-full" style:background={s.neopixel}></span>LED · {colors[s.neopixel ?? ''] ?? s.neopixel}</span>
+			<span class="flex items-center gap-2"><span class="size-3 rounded-full" style:background={s.neopixel}></span>Color LED · {colors[s.neopixel ?? ''] ?? s.neopixel}</span>
 			{#if panel === 'board'}
 				<span>Red LED · {e.redLedOn ? 'On' : 'Off'}</span>
 			{:else}

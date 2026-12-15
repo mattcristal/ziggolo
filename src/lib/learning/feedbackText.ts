@@ -63,9 +63,9 @@ export function program(c: ParsedFirmwareConfig) {
 export function achieved(goal: Goal, c: ParsedFirmwareConfig) {
 	const results: Record<Goal, string> = {
 		power: running.text,
-		lamp: program(c).text,
+		lamp: `The lamp stays green in daylight. Below ${c.luxDarkThreshold} lux it turns purple.`,
 		daylight: lightRule(c.luxDarkThreshold, false).text,
-		warning: program(c).text,
+		warning: `The LED is green now. At ${c.tempWarnC} °C or warmer it turns red.`,
 		normal: `The reading is below ${c.tempWarnC} °C, so the warning stays off.`,
 		hot: heatRule(c.tempWarnC).text,
 		inspect: heatRule(c.tempWarnC).text,

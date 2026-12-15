@@ -116,6 +116,23 @@ describe('ZiggoloEngine', () => {
 		}
 	});
 
+	test('learning suspends only background polling and respects a manual pause', () => {
+		eng.start();
+		eng.setLearningActive(true);
+		eng.start();
+		jest.advanceTimersByTime(2400);
+		expect(eng.history).toHaveLength(1);
+		eng.setLearningActive(false);
+		eng.setLearningActive(false);
+		jest.advanceTimersByTime(1600);
+		expect(eng.history).toHaveLength(3);
+		eng.toggleRunPause();
+		eng.setLearningActive(true);
+		eng.setLearningActive(false);
+		jest.advanceTimersByTime(1600);
+		expect(eng.history).toHaveLength(3);
+	});
+
 	test('boots virtual board on start(), polls on interval, and broadcasts telemetry', () => {
 		eng.start();
 
@@ -288,6 +305,7 @@ describe('ZiggoloEngine', () => {
 		expect(eng.activeExampleId).toBe('i2c_bus_scan');
 		jest.advanceTimersByTime(260);
 		expect(eng.parsedConfig.mode).toBe('scan');
+		expect(eng.latest).toBeNull();
 		expect(eng.redLedOn).toBe(true);
 
 		jest.advanceTimersByTime(180);
@@ -429,6 +447,16 @@ describe('ZiggoloEngine', () => {
 		expect(serialEngine.neoPixel).toEqual(virtualLed);
 		expect(serialEngine.history.map((sample) => sample.source)).toEqual(['serial']);
 		expect(serialEngine.exportCSV()).not.toContain(',virtual,');
+
+		fake.pushLine(JSON.stringify({ hum_pct: 55, press_hpa: 1012.3 }));
+		await flushMicrotasks();
+		expect(serialEngine.latest?.hum_pct).toBe(55);
+		expect(serialEngine.latest?.press_hpa).toBe(1012.3);
+		expect(serialEngine.latest?.temp_c).toBeNull();
+		fake.pushLine(JSON.stringify({ hum_pct: 120 }));
+		await flushMicrotasks();
+		expect(serialEngine.latest?.hum_pct).toBeNull();
+		expect(serialEngine.latest?.bme280_ok).toBeFalse();
 
 		// Partial sensor failure (explicit bme280_ok: false, negative lux rejected)
 		fake.pushLine(
@@ -752,6 +780,7 @@ describe('ZiggoloEngine', () => {
 		expect(eng.parsedConfig.mode).toBe('scan');
 		expect(eng.hasUnflashedChanges).toBe(true);
 		eng.endLightExperiment();
+		expect(eng.latest).toBeNull();
 		expect(eng.serialLines.at(-1)?.text).toContain('[I2C1 Scan');
 		expect(eng.hasUnflashedChanges).toBe(true);
 	});
