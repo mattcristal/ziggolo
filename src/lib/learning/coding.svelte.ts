@@ -98,6 +98,29 @@ export class CodingSession {
 		this.board.env.noiseEnabled = false;
 	}
 
+	restoreEditor() {
+		try {
+			const saved = JSON.parse(localStorage.getItem('ziggolo:guided-editor:v1') ?? 'null');
+			if (!saved) return;
+			if (saved.mode === 'full') this.mode = 'full';
+			if (Number.isInteger(saved.index) && challenges[saved.index]) this.index = saved.index;
+			for (const [i, draft] of this.drafts.entries()) {
+				for (const field of challenges[i].fields) {
+					const value = saved.drafts?.[i]?.values?.[field];
+					if (typeof value === 'string') draft.values[field] = value;
+				}
+			}
+		} catch { /* Start with fresh challenges. */ }
+	}
+
+	saveEditor() {
+		try {
+			localStorage.setItem('ziggolo:guided-editor:v1', JSON.stringify({
+				mode: this.mode, index: this.index, drafts: this.drafts.map(({ values }) => ({ values }))
+			}));
+		} catch { /* The practice board still works in memory. */ }
+	}
+
 	get challenge() { return challenges[this.index]; }
 	get draft() { return this.drafts[this.index]; }
 	get example() { return FIRMWARE_EXAMPLES[this.index === 3 ? 1 : 0]; }
@@ -169,8 +192,7 @@ export class CodingSession {
 		this.board.applyPreset(rooms[this.room].preset);
 		this.board.powerAndConnectAll();
 		this.board.clearHistory();
-		this.board.code = this.source;
-		this.board.pressReset();
+		this.board.loadLesson(this.source);
 	}
 	testRoom(index: number) {
 		this.room = index;
@@ -195,3 +217,12 @@ export class CodingSession {
 }
 
 export const coding = new CodingSession();
+coding.restoreEditor();
+
+export const experiments = [
+	'Try 640 next. Does the LED turn purple when the reading exactly matches the limit?',
+	'Try doubling the delay. Compare the times of the next two readings.',
+	'Try setting the warning to exactly 32.5 °C. Does the warning still appear?',
+	'Try a longer wait between scans. Does it change which sensors respond?',
+	'Try a different pair of limits that works in all three rooms.'
+];

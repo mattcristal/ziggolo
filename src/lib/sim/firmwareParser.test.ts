@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { parseFirmwareSource } from './firmwareParser';
+import { inspectFirmware, parseFirmwareSource } from './firmwareParser';
 import { FIRMWARE_EXAMPLES } from './presets';
 import type { FirmwareMode } from './types';
 
@@ -80,5 +80,46 @@ describe('parseFirmwareSource', () => {
 		expect(parseFirmwareSource('pub fn main() void {}', 'comfort').mode).toBe('comfort');
 		expect(parseFirmwareSource('pub fn main() void {}', 'raw').mode).toBe('raw');
 		expect(parseFirmwareSource('pub fn main() void {}').mode).toBe('dashboard');
+	});
+});
+
+describe('editor diagnostics', () => {
+	const original = FIRMWARE_EXAMPLES[0].code;
+	test('declarations have exact source ranges even with indentation and misleading comments', () => {
+		const source = '// TEMP_WARN_C = 42;\n' + original.replace('pub const TEMP_WARN_C', '    pub const TEMP_WARN_C');
+		const checked = inspectFirmware(source);
+		expect(checked.error).toBeUndefined();
+		expect(checked.settings).toHaveLength(5);
+		for (const { from, to, raw, name, line } of checked.settings) {
+			expect(source.slice(from, to)).toBe(raw);
+			expect(source.split('\n')[line - 1]).toContain('pub const ' + name);
+		}
+		expect(checked.config?.tempWarnC).toBe(28);
+	});
+
+	test('repairs invalid values, missing semicolons and instructions without discarding other edits', () => {
+		const program = original.replace('28.0;', '32.5;');
+		for (const [before, after] of [
+			['800;', '50;'], ['800;', ';'], ['80.0;', '700'], ['>= TEMP', '> TEMP'],
+			['pub const POLL_INTERVAL_MS: u32 = 800;', ''], ['while (true)', 'oops();\n    while (true)']
+		]) {
+			const source = program.replace(before, after);
+			const issue = inspectFirmware(source).error!;
+			expect(issue.line).toBe(source.slice(0, issue.from).split('\n').length);
+			expect(issue.fix).toBeDefined();
+			const repaired = source.slice(0, issue.from) + issue.fix + source.slice(issue.to);
+			expect(inspectFirmware(repaired).config?.tempWarnC).toBe(32.5);
+		}
+	});
+
+	test('repairs use the selected template and respect fixed comfort rules', () => {
+		for (const example of FIRMWARE_EXAMPLES) {
+			const source = example.code.replace('pub fn main()', 'pub fn renamed()');
+			const issue = inspectFirmware(source, example.id).error!;
+			expect(issue.action).toBe('Restore line');
+			expect(source.slice(0, issue.from) + issue.fix + source.slice(issue.to)).toBe(example.code);
+		}
+		const error = inspectFirmware(FIRMWARE_EXAMPLES[2].code.replace('26.5;', '29;')).error!;
+		expect(error.fix).toBe('26.5');
 	});
 });

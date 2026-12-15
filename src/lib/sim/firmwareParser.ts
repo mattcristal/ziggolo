@@ -1,5 +1,5 @@
 import { FIRMWARE_EXAMPLES } from './presets';
-import type { FirmwareMode, ParsedFirmwareConfig } from './types';
+import type { FirmwareExample, FirmwareMode, ParsedFirmwareConfig } from './types';
 
 function parseFiniteFloat(raw: string | undefined, fallback: number, min: number, max: number): number {
   if (!raw) return fallback;
@@ -65,7 +65,7 @@ export function parseFirmwareSource(
 }
 
 
-const limits = {
+export const limits = {
   POLL_INTERVAL_MS: [200, 5000],
   LUX_DARK_THRESHOLD: [0, 65535],
   TEMP_WARN_C: [-40, 85],
@@ -74,54 +74,129 @@ const limits = {
 } as const;
 export type SymbolName = keyof typeof limits;
 
+const suggestedValues: Record<SymbolName, string> = {
+  BH1750_ADDR: '0x23', BME280_ADDR: '0x76', POLL_INTERVAL_MS: '400', TEMP_WARN_C: '30', LUX_DARK_THRESHOLD: '700',
+};
+
 export function valueError(name: SymbolName, raw: string) {
   const [min, max] = limits[name];
   const address = name.endsWith('_ADDR');
   raw = raw.trim();
   const pattern = address ? /^0x[\da-f]+$/i : name === 'POLL_INTERVAL_MS' ? /^\d+$/ : /^-?\d+(?:\.\d+)?$/;
   if (!pattern.test(raw) || Number(raw) < min || Number(raw) > max) {
-    const message = address ? 'Use a sensor address from 0x08 to 0x77. Try 0x23 for light or 0x76 for weather.'
-      : name === 'POLL_INTERVAL_MS' ? 'Enter a whole number from 200 to 5000. Try 400.'
-      : `This value needs to be a number from ${min} to ${max}. Try ${name === 'TEMP_WARN_C' ? 30 : 700}.`;
-    return { message, detail: `${name} = ${raw || '(empty)'} • expected ${address ? 'hexadecimal u7' : name === 'POLL_INTERVAL_MS' ? 'u32' : 'f32'} in [${min}, ${max}]` };
+    const fix = suggestedValues[name];
+    const message = address ? `Use a sensor address from 0x08 to 0x77. Try ${fix}.`
+      : name === 'POLL_INTERVAL_MS' ? `Enter a whole number from 200 to 5000 milliseconds. Try ${fix} for 2.5 checks per second.`
+      : `This value needs to be a number from ${min} to ${max}. Try ${fix}.`;
+    return { message, fix, detail: `${name} = ${raw || '(empty)'} • expected ${address ? 'hexadecimal u7' : name === 'POLL_INTERVAL_MS' ? 'u32' : 'f32'} in [${min}, ${max}]` };
   }
 }
 
-// Compare against the actual sketches. Ignore line comments and indentation,
-// preserving strings, operators, and statement boundaries.
-function sketch(source: string) {
-  const values = new Map<SymbolName, string>();
-  const body = source.replace(/"(?:\\.|[^"\\\n])*"|\/\/[^\n]*/g, match => match.startsWith('//') ? '' : match)
-    .split('\n').map(line => line.trim()).filter(Boolean).join('\n')
-    .replace(/^pub const (\w+): (u7|u32|f32)\s*=\s*([^;\n]*);/gm,
-      (line, key: SymbolName, type, raw) => {
-        if (!Object.hasOwn(limits, key)) return line;
-        values.set(key, raw.trim());
-        return `pub const ${key}: ${type} = ?;`;
-      });
-  return { body, values };
+export interface SourceRange {
+  from: number;
+  to: number;
+  line: number;
 }
+
+export interface Setting extends SourceRange {
+  name: SymbolName;
+  raw: string;
+}
+
+export interface FirmwareIssue extends SourceRange {
+  message: string;
+  detail: string;
+  fix?: string;
+  action?: string;
+}
+
+export function fixedSetting(mode: FirmwareMode, name: SymbolName) {
+  return mode === 'comfort' && (name === 'TEMP_WARN_C' || name === 'LUX_DARK_THRESHOLD');
+}
+
+// Preserve source offsets for navigation, lint marks and edits. Skip comments,
+// but keep // inside strings and keep every instruction in the comparison.
+function sketch(source: string) {
+  const values = new Map<SymbolName, Setting>();
+  const lines: (SourceRange & { text: string; signature: string })[] = [];
+  let offset = 0;
+  for (const [index, original] of source.split('\n').entries()) {
+    const start = offset;
+    offset += original.length + 1;
+    const text = original.replace(/"(?:\\.|[^"\\])*"|\/\/.*/g, part => part.startsWith('//') ? '' : part).trim();
+    if (!text) continue;
+    const from = start + original.indexOf(text);
+    const line = index + 1;
+    const signature = text.replace(/^(pub const (\w+): (u7|u32|f32)\s*=\s*)([^;]*);/,
+      (match, prefix, name: SymbolName, type, value: string) => {
+        if (!Object.hasOwn(limits, name)) return match;
+        const raw = value.trim();
+        const pos = from + prefix.length;
+        values.set(name, { name, raw, line, from: pos, to: pos + raw.length });
+        return `pub const ${name}: ${type} = ?;`;
+      });
+    lines.push({ from, to: from + text.length, line, text, signature });
+  }
+  return { body: lines.map(l => l.signature).join('\n'), values, lines };
+}
+
 const templates = FIRMWARE_EXAMPLES.map(example => ({ example, ...sketch(example.code) }));
 
-export function inspectFirmware(source: string) {
-  const { body, values } = sketch(source);
+function mismatch(source: string, lines: ReturnType<typeof sketch>['lines'], template: typeof templates[number]): FirmwareIssue {
+  const expected = template.lines;
+  let i = 0;
+  while (lines[i] && lines[i].signature === expected[i]?.signature) i++;
+  const actual = lines[i];
+  const wanted = expected[i];
+  const end = { line: source.split('\n').length, from: source.length, to: source.length };
+  if (actual && wanted && (actual.text + ';' === wanted.text ||
+    (wanted.signature.endsWith(' = ?;') && actual.text.startsWith(wanted.text.split('=')[0]) && !actual.text.includes(';')))) {
+    return { line: actual.line, from: actual.to, to: actual.to, fix: ';', action: 'Add semicolon',
+      message: 'Add a semicolon at the end of this instruction.', detail: wanted.text };
+  }
+  if (wanted && (!actual || actual.signature === expected[i + 1]?.signature)) {
+    const at = actual ?? end;
+    return { line: at.line, from: at.from, to: at.from, action: 'Insert line',
+      fix: actual ? wanted.text + '\n' : '\n' + wanted.text,
+      message: 'This example needs a missing instruction. Insert it here.', detail: wanted.text };
+  }
+  const extra = !wanted || lines[i + 1]?.signature === wanted.signature;
+  return { ...(actual ?? end), message: 'This instruction is outside the simulated example. You can change the highlighted values or build custom Zig separately.',
+    detail: extra ? 'Extra instruction in ' + template.example.filename : wanted.text,
+    fix: extra ? '' : wanted.text, action: extra ? 'Remove instruction' : 'Restore line' };
+}
+
+type Inspection = { settings: Setting[] } & (
+  | { config: ParsedFirmwareConfig; example: FirmwareExample; error?: never }
+  | { config?: never; example?: never; error: FirmwareIssue }
+);
+
+export function inspectFirmware(source: string, preferredId?: string): Inspection {
+  const { body, values, lines } = sketch(source);
   const template = templates.find(item => item.body === body);
-  if (!template) return { error: {
-    message: 'The simulator understands the four examples and their named settings. Keep the example instructions intact and change only the values. Check for missing semicolons.',
-    detail: 'Unsupported sketch or declaration. Source differs from all supported MicroZig templates.'
-  }};
-  for (const [name, raw] of values) {
+  const settings = Array.from(values.values());
+  if (!template) {
+    const preferred = templates.find(item => item.example.id === preferredId) ?? templates[0];
+    return { settings, error: mismatch(source, lines, preferred) };
+  }
+  for (const setting of settings) {
+    const { name, raw } = setting;
     const error = valueError(name, raw);
-    if (error) return { error };
-    if (template.example.mode === 'comfort' && (name === 'TEMP_WARN_C' || name === 'LUX_DARK_THRESHOLD')
-      && Number(raw) !== Number(template.values.get(name))) {
-      return { error: { message: 'The comfort score uses fixed rules. Choose Sensor Telemetry to change the warning limits.',
-        detail: `${name} is ignored by computeWorkspaceComfort.` } };
+    if (error) return { settings, error: { ...setting, ...error, action: 'Use ' + error.fix } };
+    const original = template.values.get(name)!.raw;
+    if (fixedSetting(template.example.mode, name) && Number(raw) !== Number(original)) {
+      return { settings, error: { ...setting, message: 'The comfort score uses fixed rules. Choose Sensor Telemetry to change the warning limits.',
+        detail: `${name} is ignored by computeWorkspaceComfort.`, fix: original, action: 'Restore value' } };
     }
   }
-  // Parse only verified declarations. Comments must never select a mode or supply a value.
-  const declarations = Array.from(values, ([name, raw]) => `const ${name} = ${raw.replace(/^0X/, '0x')};`).join('\n');
-  const config = parseFirmwareSource(declarations, template.example.mode);
-  config.mode = template.example.mode;
-  return { config, example: template.example };
+  const read = (key: SymbolName, fallback: number) => Number(values.get(key)?.raw ?? fallback);
+  const config: ParsedFirmwareConfig = {
+    mode: template.example.mode,
+    pollIntervalMs: read('POLL_INTERVAL_MS', 800),
+    tempWarnC: read('TEMP_WARN_C', 28),
+    luxDarkThreshold: read('LUX_DARK_THRESHOLD', 80),
+    bh1750Addr: read('BH1750_ADDR', 0x23),
+    bme280Addr: read('BME280_ADDR', 0x76),
+  };
+  return { config, settings, example: template.example };
 }

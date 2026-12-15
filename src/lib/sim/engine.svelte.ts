@@ -1,3 +1,4 @@
+import { EditorDrafts, editorStorage } from '../stores/editorDrafts.svelte';
 import { inspectFirmware, parseFirmwareSource } from './firmwareParser';
 import { hexToRgb } from './metrics';
 import { FIRMWARE_EXAMPLES, OFFICE_LUX } from './presets';
@@ -82,7 +83,9 @@ export class ZiggoloEngine {
 
 	// MicroZig Firmware editor state
 	public activeExampleId = $state(FIRMWARE_EXAMPLES[0].id);
-	public code = $state(FIRMWARE_EXAMPLES[0].code);
+	public readonly drafts: EditorDrafts;
+	public get code() { return this.drafts.code; }
+	public set code(value: string) { this.drafts.code = value; }
 	public flashedCode = $state(FIRMWARE_EXAMPLES[0].code);
 	public parsedConfig = $state<ParsedFirmwareConfig>({
 		mode: 'dashboard',
@@ -149,6 +152,7 @@ export class ZiggoloEngine {
 	}
 
 	constructor(private readonly isolated = false) {
+		this.drafts = new EditorDrafts(isolated ? undefined : editorStorage());
 		if (!isolated) this.registerWindowApi();
 	}
 
@@ -361,9 +365,8 @@ export class ZiggoloEngine {
 		if (this.serialConnected) return;
 		const ex = FIRMWARE_EXAMPLES.find((e) => e.id === id);
 		if (!ex) return;
-		this.activeExampleId = ex.id;
-		this.code = ex.code;
-		this.flashAndRun();
+		// Console commands can start an example without touching any working file.
+		this.flashSource(ex.code);
 	}
 
 	public applyPreset(preset: EnvironmentPreset): void {
@@ -511,7 +514,11 @@ export class ZiggoloEngine {
 	}
 
 	public flashAndRun(): void {
-		if (this.serialConnected || !this.applySketch(this.code)) return;
+		this.flashSource(this.code);
+	}
+
+	private flashSource(source: string): void {
+		if (this.serialConnected || !this.applySketch(source)) return;
 		this.stopLoop();
 		this.clearPendingTimers();
 		if (!this.usbConnected) {
@@ -532,7 +539,7 @@ export class ZiggoloEngine {
 	private scheduleFlash(): void {
 		this.flashTimer = setTimeout(() => {
 			this.flashTimer = null;
-			this.bootVirtualBoard(this.flashedCode);
+			this.bootVirtualBoard();
 		}, 260);
 	}
 
@@ -579,8 +586,14 @@ export class ZiggoloEngine {
 		});
 	}
 
-	private bootVirtualBoard(source = this.code): void {
-		if (!this.applySketch(source)) this.appendSerial('warn', 'Restarting the last supported program.');
+	// Practice boards load a verified lesson immediately, without a flash animation.
+	public loadLesson(source: string): void {
+		if (!this.isolated || this.serialConnected || !this.applySketch(source)) return;
+		this.code = source;
+		if (this.usbConnected) this.pressReset();
+	}
+
+	private bootVirtualBoard(): void {
 		this.stopLoop();
 		this.clearPendingTimers();
 		this.bootTimeMs = Date.now();

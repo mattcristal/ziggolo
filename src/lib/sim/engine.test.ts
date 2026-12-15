@@ -282,6 +282,39 @@ describe('ZiggoloEngine', () => {
 		expect(eng.bootselPressed).toBe(true);
 	});
 
+	test('reset and power cycles always restart flashed firmware, including during a pending flash', () => {
+		const original = eng.code;
+		eng.code = original.replace('80.0;', '700;');
+		eng.start();
+		expect(eng.parsedConfig.luxDarkThreshold).toBe(80);
+		eng.flashAndRun();
+		eng.code = original.replace('80.0;', '900;');
+		eng.pressReset();
+		jest.advanceTimersByTime(300);
+		expect(eng.latestCycle?.config.luxDarkThreshold).toBe(700);
+		eng.powerOff();
+		eng.powerOn();
+		expect(eng.parsedConfig.luxDarkThreshold).toBe(700);
+		expect(eng.draftConfig.luxDarkThreshold).toBe(900);
+		expect(eng.hasUnflashedChanges).toBe(true);
+	});
+
+	test('scan never replaces or runs unflashed edits in either example', async () => {
+		eng.start();
+		eng.code += '\n// unpublished';
+		const desktop = eng.code;
+		eng.drafts.open('i2c_bus_scan');
+		eng.code = 'unfinished scanner';
+		await eng.runConsoleCommand('scan');
+		jest.advanceTimersByTime(260);
+		expect(eng.parsedConfig.mode).toBe('scan');
+		expect(eng.code).toBe('unfinished scanner');
+		eng.drafts.open('sensor_dashboard');
+		await eng.runConsoleCommand('scan');
+		expect(eng.code).toBe(desktop);
+		expect(eng.hasUnflashedChanges).toBe(true);
+	});
+
 	test('tracks unflashed edits, switches firmware examples, and flashes after 260ms', () => {
 		eng.start();
 		expect(eng.hasUnflashedChanges).toBe(false);
@@ -752,8 +785,10 @@ describe('ZiggoloEngine', () => {
 	test('uses the flashed light threshold and isolates the lesson from temperature and scan modes', () => {
 		eng.env.tempC = 40;
 		eng.env.lux = 500;
-		eng.code = eng.code.replace('LUX_DARK_THRESHOLD: f32 = 80.0', 'LUX_DARK_THRESHOLD: f32 = 500.0');
 		eng.start();
+		eng.code = eng.code.replace('LUX_DARK_THRESHOLD: f32 = 80.0', 'LUX_DARK_THRESHOLD: f32 = 500.0');
+		eng.flashAndRun();
+		jest.advanceTimersByTime(260);
 		expect(eng.latest?.neopixel).toBe('#ff4444');
 
 		eng.beginLightExperiment();

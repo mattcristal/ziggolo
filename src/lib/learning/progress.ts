@@ -85,7 +85,7 @@ export function prepare(e: ZiggoloEngine, lesson: Lesson, entry?: Entry) {
 	e.cable1Connected = setup.light;
 	e.cable2Connected = setup.weather;
 	if (c) {
-		e.code = c.code;
+		e.loadLesson(c.code);
 		Object.assign(e.env, { lux: c.lux, humPct: c.humPct, pressHpa: c.pressHpa });
 	}
 	if (setup.power) e.powerOn();

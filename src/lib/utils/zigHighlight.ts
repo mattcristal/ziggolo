@@ -58,8 +58,19 @@ function escapeHtml(text: string): string {
 		.replace(/>/g, '&gt;');
 }
 
-const TOKEN_RE =
+export const TOKEN_RE =
 	/(\/\/[^\n]*|"(?:\\.|[^"\\])*"|@[A-Za-z_][A-Za-z0-9_]*|\b0x[0-9A-Fa-f_]+\b|\b\d[\d_]*(?:\.[\d_]+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
+
+export function zigToken(token: string) {
+	if (token.startsWith('//')) return 'comment';
+	if (token.startsWith('"')) return 'string';
+	if (token.startsWith('@')) return 'builtin';
+	if (/^(0x|\d)/.test(token)) return 'number';
+	if (ZIG_KEYWORDS.has(token)) return 'keyword';
+	if (ZIG_TYPES.has(token)) return 'type';
+	if (/^[A-Z][A-Z0-9_]{2,}$/.test(token)) return 'const';
+	return null;
+}
 
 export function highlightZig(source: string): string {
 	let out = '';
@@ -74,23 +85,8 @@ export function highlightZig(source: string): string {
 		}
 
 		const escaped = escapeHtml(token);
-		if (token.startsWith('//')) {
-			out += `<span class="zig-comment">${escaped}</span>`;
-		} else if (token.startsWith('"')) {
-			out += `<span class="zig-string">${escaped}</span>`;
-		} else if (token.startsWith('@')) {
-			out += `<span class="zig-builtin">${escaped}</span>`;
-		} else if (/^(0x|\d)/.test(token)) {
-			out += `<span class="zig-number">${escaped}</span>`;
-		} else if (ZIG_KEYWORDS.has(token)) {
-			out += `<span class="zig-keyword">${escaped}</span>`;
-		} else if (ZIG_TYPES.has(token)) {
-			out += `<span class="zig-type">${escaped}</span>`;
-		} else if (/^[A-Z][A-Z0-9_]{2,}$/.test(token)) {
-			out += `<span class="zig-const">${escaped}</span>`;
-		} else {
-			out += escaped;
-		}
+		const kind = zigToken(token);
+		out += kind ? `<span class="zig-${kind}">${escaped}</span>` : escaped;
 
 		lastIdx = idx + token.length;
 	}

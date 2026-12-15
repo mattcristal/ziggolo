@@ -6,13 +6,15 @@
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import { Button } from '../ui/button';
-	import Feather from '../workbench/FeatherRP2350Svg.svelte';
-	import { coding as session, addresses, challenges, explanations, rooms } from '$lib/learning/coding.svelte';
-	import { provideEngine } from '$lib/sim/context';
+	import BoardGraphic from '../editor/BoardGraphic.svelte';
+	import { highlightZig } from '$lib/utils/zigHighlight';
+	import { coding as session, addresses, challenges, explanations, experiments, rooms } from '$lib/learning/coding.svelte';
+	import { provideEngine, useEngine } from '$lib/sim/context';
 	import { rgbToHex } from '$lib/sim/metrics';
 
 	import { loadProgress, saveProgress } from '$lib/learning/storage';
 
+	const playground = useEngine();
 	const board = session.board;
 	let checking = $state(false);
 	$effect(() => {
@@ -29,6 +31,15 @@
 		board.start();
 		return () => board.destroy();
 	});
+	async function transfer() {
+		const files = playground.drafts;
+		if (files.hasCopy && !confirm('Replace your previous guided copy? Your other editor files will stay unchanged.')) return;
+		files.copyChallenge(session.source);
+		session.mode = 'full';
+		await tick();
+		document.querySelector<HTMLElement>('[data-view-heading]')?.focus();
+		window.scrollTo(0, 0);
+	}
 	let heading = $state<HTMLHeadingElement>();
 	let hint = $state(false);
 	let resultPanel = $state<HTMLDivElement>();
@@ -111,7 +122,12 @@
 			{/each}
 			<details>
 				<summary>View complete program</summary>
-				<textarea aria-label="Complete example" readonly class="mt-2 h-72 w-full overflow-auto rounded-lg bg-muted p-3 font-mono text-xs whitespace-pre" value={session.source}></textarea>
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard scrolling for the read-only program) -->
+				<pre tabindex="0" aria-label="Complete example" class="program mt-2 h-72 overflow-auto rounded-lg bg-[#101a30] p-3 font-mono text-xs text-slate-100">{@html highlightZig(session.source)}</pre>
+				<p class="mt-2">The highlighted names stand for settings. Run the program to see how they affect the board.</p>
+				{#each session.lines as line}
+					<p class="mt-1"><code>{line.field}</code> · {explanations[line.field]}</p>
+				{/each}
 			</details>
 			<fieldset>
 				<legend class="mb-2 font-semibold">{task.question}</legend>
@@ -138,45 +154,7 @@
 				<span class="flex items-center gap-2"><span class="size-3 rounded-full" style:background={color}></span>
 					{cycle ? rule === 'scan' ? 'Scanner' : rule === 'heat' ? 'Red' : rule === 'dark' ? 'Purple' : 'Green' : 'Last program'}</span>
 			</div>
-			<div inert class="preview mx-auto max-w-72">
-				<svg viewBox="14 38 372 224" aria-hidden="true">
-					<defs>
-				<filter id="glow-neo" x="-80%" y="-80%" width="260%" height="260%">
-					<feGaussianBlur stdDeviation="7" result="blur" />
-					<feMerge>
-						<feMergeNode in="blur" />
-						<feMergeNode in="SourceGraphic" />
-					</feMerge>
-				</filter>
-				<filter id="glow-red" x="-80%" y="-80%" width="260%" height="260%">
-					<feGaussianBlur stdDeviation="4.5" result="blur" />
-					<feMerge>
-						<feMergeNode in="blur" />
-						<feMergeNode in="SourceGraphic" />
-					</feMerge>
-				</filter>
-				<linearGradient id="pcb-dark" x1="0%" y1="0%" x2="100%" y2="100%">
-					<stop offset="0%" stop-color="#191e2b" />
-					<stop offset="100%" stop-color="#0f131c" />
-				</linearGradient>
-				<linearGradient id="metal-can" x1="0%" y1="0%" x2="100%" y2="100%">
-					<stop offset="0%" stop-color="#e2e8f0" />
-					<stop offset="50%" stop-color="#94a3b8" />
-					<stop offset="100%" stop-color="#cbd5e1" />
-				</linearGradient>
-					</defs>
-					<Feather neoHex={color} bootselDepth={0} resetDepth={0} bootselRipple={null}
-						resetBurst={null} runBurst={null} openDoc={() => {}} hoverHandlers={() => ({})} />
-					{#if cycle && runId}
-						{#key runId}
-							<g fill="none" stroke="#fbbf24" stroke-width="4" class="run-trace">
-								<rect x="162" y="102" width="84" height="84" rx="8" />
-								{#if sample}<circle cx="122" cy="126" r="20" />{/if}
-							</g>
-						{/key}
-					{/if}
-				</svg>
-			</div>
+			<div class="mx-auto max-w-72"><BoardGraphic {color} runId={cycle ? runId : 0} led={!!sample} /></div>
 			{#if !cycle}
 				<p class="text-muted-foreground">Choose a prediction and run the program to see what happens. It’s fine to guess.</p>
 			{:else}
@@ -228,6 +206,7 @@
 						<p class="font-semibold">All five challenges complete. You used two limits to give one light three different meanings.</p>
 					{:else if session.passed}
 						<p class="font-semibold">Challenge complete</p>
+						<p>{experiments[session.index]}</p>
 					{:else if session.index === 4}
 						<p>{session.tested.length} of 3 rooms passed. {session.tested.length === 3 ? 'Remember to change both limits.' : 'Test each room or adjust the limits and run again.'}</p>
 					{:else if session.index === 0 || session.index === 2 || (session.index === 1 && cycle.config.pollIntervalMs === 800)}
@@ -240,7 +219,7 @@
 					<Button variant="ghost" onclick={() => move(session.index - 1)}>Previous</Button>
 				{/if}
 				{#if session.finished}
-					<Button onclick={() => session.mode = 'full'}>Open full editor</Button>
+					<Button onclick={transfer}>Continue in full editor</Button>
 				{:else}
 					<Button class="ml-auto" disabled={!session.passed}
 						onclick={() => session.index === challenges.length - 1 ? session.finished = true : move(session.index + 1)}>
@@ -255,18 +234,12 @@
 {/key}
 
 <style>
-	.run-trace { opacity: 0; }
+	.program :global(.zig-const) { color: #fed7aa; background: #f59e0b26; }
+	.program :global(.zig-number) { color: #ffa8b7; }
+	.program :global(.zig-comment) { color: #acbbcd; }
 	@media (prefers-reduced-motion: no-preference) {
-		.run-trace { opacity: 1; }
-		.run-trace > * { animation: trace var(--motion-confirm) 140ms both; }
-		.run-trace circle { animation-delay: 400ms; }
 		.result { animation: reveal var(--motion-ui) 320ms backwards; }
 	}
-	@keyframes trace { 0%, 100% { opacity: 0; } 35% { opacity: 1; } }
 	@keyframes reveal { from { opacity: .35; } }
-
 	summary { cursor: pointer; font-weight: 500; }
-	.preview :global(text) { fill: #cbd5e1; font: 8px var(--font-mono); }
-	.preview :global(.chip-title) { fill: white; font-size: 11px; font-weight: bold; }
-	.preview :global(.pin-hit) { fill: transparent; }
 </style>

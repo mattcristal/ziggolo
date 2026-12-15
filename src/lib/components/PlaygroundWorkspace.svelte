@@ -20,7 +20,6 @@
 	import ActivityIcon from '@lucide/svelte/icons/activity';
 	import TerminalIcon from '@lucide/svelte/icons/terminal';
 	import CableIcon from '@lucide/svelte/icons/cable';
-	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 
 	let { route, navigateTo }: {
 		route: PlaygroundRoute;
@@ -28,6 +27,8 @@
 	} = $props();
 
 	let activePage = $derived(route.page);
+	let showCodeHelp = $state(false);
+	let compact = $derived(activePage === 'code' && coding.mode === 'full' && !showCodeHelp);
 	let activeConsoleTab = $derived(route.consoleTab ?? 'serial');
 	let activeNavMeta = $derived(playgroundItems[activePage]);
 	let neoHex = $derived(rgbToHex(engine.neoPixel.r, engine.neoPixel.g, engine.neoPixel.b));
@@ -64,20 +65,26 @@
 		<div class="mb-4 flex flex-wrap items-end justify-between gap-2">
 			<div>
 				<h1 data-view-heading tabindex="-1" class="text-2xl font-bold tracking-tight outline-none sm:text-3xl">{activeNavMeta.label}</h1>
-				<p class="mt-1 text-sm text-muted-foreground"><GlossaryText text={activeNavMeta.subtitle} terms={{
+				<p class="mt-1 text-sm text-muted-foreground {compact ? 'max-sm:hidden' : ''}"><GlossaryText text={activeNavMeta.subtitle} terms={{
 					microzig: 'MicroZig', firmware: 'firmware', serial: 'serial', i2c: 'I2C',
 					data: 'sensor data', board: 'board'
 				}} /></p>
 			</div>
+			{#if activePage === 'code' && coding.mode === 'full'}
+				<Button class="sm:hidden" size="sm" variant="outline" aria-expanded={showCodeHelp}
+					onclick={() => showCodeHelp = !showCodeHelp}>{showCodeHelp ? 'Hide tips' : 'Help & tips'}</Button>
+			{/if}
 			{#if !engine.serialConnected}
-				<HowItWorks engine={activePage === 'code' && coding.mode === 'guided' ? coding.board : engine} />
-				<label class="flex max-w-full flex-wrap items-center gap-2 text-sm text-muted-foreground">Learning tips
-					<select class="max-w-full rounded-md border bg-background px-2 py-1.5 text-foreground" bind:value={level}>
-						<option value="all">All</option>
-						<option value="problems">Warnings &amp; problems</option>
-						<option value="off">Off</option>
-					</select>
-				</label>
+				<div class={compact ? 'contents max-sm:hidden' : 'contents'}>
+					<HowItWorks engine={activePage === 'code' && coding.mode === 'guided' ? coding.board : engine} />
+					<label class="flex max-w-full flex-wrap items-center gap-2 text-sm text-muted-foreground">Learning tips
+						<select class="max-w-full rounded-md border bg-background px-2 py-1.5 text-foreground" bind:value={level}>
+							<option value="all">All</option>
+							<option value="problems">Warnings &amp; problems</option>
+							<option value="off">Off</option>
+						</select>
+					</label>
+				</div>
 			{/if}
 			{#if activePage === 'workbench' && !engine.serialConnected}
 				<LiveTelemetryBar onNavigate={navigateTo} />
@@ -93,9 +100,8 @@
 					{@render feedback()}
 				{/if}
 			{:else if activePage === 'code'}
-				{#if coding.mode === 'full'}{@render feedback()}{/if}
 				<div class="flex flex-col gap-4">
-					<Card.Root class="flex min-h-[600px] flex-col gap-0 overflow-hidden py-0">
+					<Card.Root class="flex min-w-0 flex-col gap-0 overflow-hidden py-0">
 						{#await import('$lib/components/MicroZigEditor.svelte')}
 							<p role="status" class="p-4">Loading the editor…</p>
 						{:then { default: MicroZigEditor }}
@@ -105,66 +111,7 @@
 						{/await}
 					</Card.Root>
 
-					{#if coding.mode === 'full' && !engine.serialConnected}
-						<Card.Root size="sm">
-							<Card.Content class="flex flex-wrap items-center justify-between gap-3 py-1">
-								<div class="flex flex-wrap items-center gap-3 text-xs">
-									<div class="flex items-center gap-2">
-										<span
-											class="size-2.5 shrink-0 rounded-full"
-											style="background-color: {neoHex}; box-shadow: 0 0 8px {neoHex};"
-										></span>
-										<span class="font-medium text-muted-foreground">NeoPixel GP21:</span>
-										<span class="font-mono font-semibold text-foreground">
-											{neoHex.toUpperCase()}
-										</span>
-									</div>
-									<span class="hidden text-border sm:inline">|</span>
-									<div class="flex items-center gap-1.5 font-mono">
-										<span class="text-muted-foreground">Status:</span>
-										<span class="font-semibold capitalize text-foreground">
-											{engine.firmwareStatus}
-										</span>
-									</div>
-									{#if engine.serialLines.length > 0}
-										{@const lastLine = engine.serialLines[engine.serialLines.length - 1]}
-										<span class="hidden text-border md:inline">|</span>
-										<div class="hidden max-w-md items-center gap-1.5 truncate font-mono md:flex">
-											<span class="text-muted-foreground">Serial:</span>
-											<span class="truncate text-foreground/85">{lastLine.text}</span>
-										</div>
-									{/if}
-								</div>
-
-								<div class="flex flex-wrap items-center gap-1.5">
-									<Button
-										variant="outline"
-										size="xs"
-										onclick={() => navigateTo('console', 'serial')}
-									>
-										<TerminalIcon class="size-3" />
-										<span>Serial Console</span>
-									</Button>
-									<Button
-										variant="outline"
-										size="xs"
-										onclick={() => navigateTo('console', 'i2c')}
-									>
-										<CableIcon class="size-3" />
-										<span>I2C1 Bus</span>
-									</Button>
-									<Button
-										variant="outline"
-										size="xs"
-										onclick={() => navigateTo('environment')}
-									>
-										<SlidersHorizontalIcon class="size-3" />
-										<span>Environment</span>
-									</Button>
-								</div>
-							</Card.Content>
-						</Card.Root>
-					{/if}
+					{#if coding.mode === 'full'}{@render feedback()}{/if}
 				</div>
 			{:else if activePage === 'console'}
 				{@render feedback()}

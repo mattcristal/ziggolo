@@ -33,8 +33,7 @@ test('power and pause feedback follows the running state', () => {
 });
 
 test('waits for measurements, then explains the direction and configured LED decision', () => {
-	e.code = programWithLimit(250);
-	e.pressReset();
+	e.loadLesson(programWithLimit(250));
 	expect(observe()?.text).toContain('250 lux');
 	e.env.lux = 400;
 	expect(observe()).toBeUndefined();
@@ -105,8 +104,7 @@ test('first reply is a discovery and missing sensors cannot explain changes', ()
 
 test('comfort and scanner programs never inherit dashboard explanations', () => {
 	for (const mode of ['comfort','scan']) {
-		e.code = FIRMWARE_EXAMPLES.find(p => p.mode === mode)!.code;
-		e.pressReset();
+		e.loadLesson(FIRMWARE_EXAMPLES.find(p => p.mode === mode)!.code);
 		expect(observe()?.title).toBe(mode === 'scan' ? 'Looking for sensors' : 'Comfort program running');
 		e.env.lux = mode === 'comfort' ? 5 : 600;
 		const message = measure();

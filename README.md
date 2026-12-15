@@ -24,6 +24,16 @@ Simulate a daisy-chained STEMMA QT sensor rig directly in the browser, inspect l
 - **Environment simulator** — Adjust temperature, humidity, pressure, and lux manually or pick from six presets, with optional sensor noise and periodic wave modulation.
 - **Sensor dashboard** — Built with Svelte 5 runes in [`src/lib/components/SensorDashboard.svelte`](./src/lib/components/SensorDashboard.svelte), providing live sparklines, dew point, barometric altitude, comfort scoring, CSV/JSON export, and `BroadcastChannel('ziggolo-telemetry')` updates for external tabs.
 
+## Try the code editor
+
+Open **Playground → Code Editor**. Guided coding uses a separate practice board. After the fifth challenge, **Continue in full editor** copies your program into a separate file. The editor asks before replacing an older guided copy.
+
+In **Full editor**, choose Sensor Telemetry. Set the darkness limit to 700 lux with the slider or edit the highlighted number in the code. Select **Flash & Run**. With the office lighting near 640 lux and the temperature below the warning limit, the LED turns purple. The board panel shows the reading and the rule that determined the color.
+
+- Each example has its own local draft. Opening another file leaves the virtual board running its current program. Reset restarts the last flashed program. The console command `scan` runs the built-in scanner and preserves your edits.
+- Use Ctrl or Cmd with Enter or S to run, and Ctrl or Cmd with F to find and replace. Tab indents, Shift+Tab unindents, and Escape then Tab moves focus out of the editor. Editor options include copy, restore and font size.
+- The browser checks the four example templates and applies supported settings to the virtual board. It does not compile Zig. The comfort score uses fixed rules. When a physical board is connected, the editor can display serial output and edit drafts. Flashing physical hardware requires the separate MicroZig build below.
+
 ## Hardware Kit
 
 | Component | SKU | Qty | Details |
