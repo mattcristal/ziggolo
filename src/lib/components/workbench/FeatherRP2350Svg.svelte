@@ -201,6 +201,7 @@
 			cx="0"
 			cy="0"
 			r="7.5"
+			class="board-light"
 			fill={engine.usbConnected ? neoHex : '#1e293b'}
 			filter={engine.usbConnected ? 'url(#glow-neo)' : undefined}
 		/>

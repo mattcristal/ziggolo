@@ -15,7 +15,7 @@
 	{#if message}
 		{@const Icon = icons[message.kind]}
 		<div class="my-3 flex items-start gap-3 rounded-xl px-4 py-3 text-sm motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200 {message.kind === 'success' ? 'bg-emerald-500/10' : 'bg-orange-500/10'}">
-			<Icon aria-hidden="true" class="mt-0.5 size-5 shrink-0 {message.kind === 'success' ? 'text-emerald-700 dark:text-emerald-300' : 'text-orange-700 dark:text-orange-300'}" />
+			<Icon aria-hidden="true" class="mt-0.5 size-5 shrink-0 {message.kind === 'success' ? 'motion-check text-emerald-700 dark:text-emerald-300' : 'text-orange-700 dark:text-orange-300'}" />
 			<div class="max-w-prose">
 				<h3 class="font-semibold">{message.title}</h3>
 				<p class="mt-0.5 leading-relaxed">{message.text}</p>

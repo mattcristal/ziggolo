@@ -58,7 +58,7 @@
 	{/if}
 {/snippet}
 
-<div class="mx-auto grid w-full max-w-[1480px] gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-6 lg:py-6">
+<div class="motion-enter mx-auto grid w-full max-w-[1480px] gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-6 lg:py-6">
 	<SidebarNav {activePage} />
 	<div class="min-w-0">
 		<div class="mb-4 flex flex-wrap items-end justify-between gap-2">

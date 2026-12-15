@@ -221,3 +221,49 @@
 		height: auto;
 	}
 }
+
+:root {
+	--motion-press: 100ms;
+	--motion-fast: 150ms;
+	--motion-ui: 220ms;
+	--motion-hardware: 350ms;
+	--motion-confirm: 580ms;
+	--motion-signal: 1000ms;
+	--ease-settle: cubic-bezier(.2, .75, .25, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	[data-slot="button"], button[aria-pressed] {
+		transition: color var(--motion-fast), background-color var(--motion-fast),
+			border-color var(--motion-fast), scale var(--motion-press);
+	}
+	[data-slot="button"]:active:not(:disabled) { scale: .98; }
+	.motion-enter, main > section, details[open] > :not(summary) {
+		animation: zg-enter var(--motion-ui) var(--ease-settle);
+	}
+	.motion-confirm { animation: zg-confirm var(--motion-confirm) var(--ease-settle); }
+	.motion-check path { animation: zg-draw-check var(--motion-hardware) var(--ease-settle); }
+	.motion-progress { transform-origin: left; animation: zg-progress var(--motion-confirm) var(--ease-settle); }
+	.motion-focus { animation: zg-highlight var(--motion-confirm) ease-out; }
+}
+
+@keyframes zg-enter {
+	from { opacity: 0; translate: 0 4px; }
+}
+@keyframes zg-confirm {
+	30% { box-shadow: 0 0 0 4px rgb(245 158 11 / .3); }
+}
+@keyframes zg-draw-check {
+	from { stroke-dasharray: 26; stroke-dashoffset: 26; }
+	to { stroke-dasharray: 26; stroke-dashoffset: 0; }
+}
+@keyframes zg-progress {
+	from { scale: 0 1; }
+}
+@keyframes zg-highlight {
+	25% { background-color: rgb(245 158 11 / .18); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.board-light { transition: fill var(--motion-hardware) var(--ease-settle); }
+}

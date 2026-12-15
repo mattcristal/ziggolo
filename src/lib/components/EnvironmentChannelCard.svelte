@@ -67,8 +67,9 @@
 
 <Card.Root class="relative gap-5 overflow-hidden py-5 transition-colors">
 	<div
-		class="pointer-events-none absolute inset-0 opacity-60 transition-all duration-300 dark:opacity-100"
-		style="background: radial-gradient(circle at 0% 0%, {activeState.glowHex}22, transparent 58%);"
+		class="pointer-events-none absolute inset-0 opacity-60 transition-colors duration-350 dark:opacity-100"
+		style:background-color={activeState.glowHex + '22'}
+		style="mask-image: radial-gradient(circle at 0% 0%, black, transparent 58%);"
 	></div>
 
 	<Card.Content class="relative flex flex-col gap-5 px-5">
@@ -79,7 +80,7 @@
 					class="flex size-14 shrink-0 items-center justify-center rounded-2xl border shadow-sm transition-all duration-300 {activeState.medallionClass}"
 					style="box-shadow: 0 0 22px -6px {activeState.glowHex}66;"
 				>
-					<ActiveIcon class="size-7" />
+					<ActiveIcon class="motion-enter size-7" />
 				</div>
 
 				<div class="space-y-1.5">

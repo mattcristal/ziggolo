@@ -1,4 +1,4 @@
-import { Spring } from 'svelte/motion';
+import { Spring, prefersReducedMotion } from 'svelte/motion';
 import type { AnchorRect, WorkbenchHoverId } from '$lib/components/HardwareHoverCard.svelte';
 import { buildCableGeometry, type CableBurst } from './cableGeometry';
 
@@ -122,7 +122,7 @@ export class WorkbenchController {
 		this.prevUsb = connected;
 		this.usbSpring.stiffness = connected ? 0.24 : 0.14;
 		this.usbSpring.damping = connected ? 0.76 : 0.42;
-		this.usbSpring.target = connected ? 1 : 0;
+		void this.usbSpring.set(connected ? 1 : 0, { instant: prefersReducedMotion.current });
 		this.usbBurst = { key: ++this.burstSeq, kind: connected ? 'plug' : 'unplug' };
 		this.schedule('usbBurst', () => {
 			this.usbBurst = null;
@@ -134,7 +134,7 @@ export class WorkbenchController {
 		this.prevCable1 = connected;
 		this.cable1Spring.stiffness = connected ? 0.24 : 0.13;
 		this.cable1Spring.damping = connected ? 0.76 : 0.38;
-		this.cable1Spring.target = connected ? 1 : 0;
+		void this.cable1Spring.set(connected ? 1 : 0, { instant: prefersReducedMotion.current });
 		this.cable1Burst = { key: ++this.burstSeq, kind: connected ? 'plug' : 'unplug' };
 		this.schedule('cable1Burst', () => {
 			this.cable1Burst = null;
@@ -146,7 +146,7 @@ export class WorkbenchController {
 		this.prevCable2 = connected;
 		this.cable2Spring.stiffness = connected ? 0.24 : 0.13;
 		this.cable2Spring.damping = connected ? 0.76 : 0.38;
-		this.cable2Spring.target = connected ? 1 : 0;
+		void this.cable2Spring.set(connected ? 1 : 0, { instant: prefersReducedMotion.current });
 		this.cable2Burst = { key: ++this.burstSeq, kind: connected ? 'plug' : 'unplug' };
 		this.schedule('cable2Burst', () => {
 			this.cable2Burst = null;
@@ -156,7 +156,7 @@ export class WorkbenchController {
 	public syncBootsel(pressed: boolean): void {
 		if (pressed === this.prevBootsel) return;
 		this.prevBootsel = pressed;
-		this.bootselSpring.target = pressed ? 1 : 0;
+		void this.bootselSpring.set(pressed ? 1 : 0, { instant: prefersReducedMotion.current });
 		this.bootselRipple = { key: ++this.burstSeq, pressed };
 		this.schedule('bootselRipple', () => {
 			this.bootselRipple = null;
@@ -166,9 +166,9 @@ export class WorkbenchController {
 	public syncReset(seq: number, isBootloader: boolean): void {
 		if (seq === this.prevResetSeq) return;
 		this.prevResetSeq = seq;
-		this.resetSpring.target = 1;
+		void this.resetSpring.set(1, { instant: prefersReducedMotion.current });
 		this.schedule('resetRelease', () => {
-			this.resetSpring.target = 0;
+			void this.resetSpring.set(0, { instant: prefersReducedMotion.current });
 		}, 135);
 		this.resetBurst = { key: ++this.burstSeq, bootloader: isBootloader };
 		this.schedule('resetBurst', () => {
@@ -177,8 +177,8 @@ export class WorkbenchController {
 	}
 
 	public syncRunState(isRunning: boolean, isBootloader: boolean, isUsbPowered = true): void {
-		this.runSpring.target = isRunning ? 1 : 0;
-		this.pausedBadgeSpring.target = isUsbPowered && !isRunning && !isBootloader ? 1 : 0;
+		void this.runSpring.set(isRunning ? 1 : 0, { instant: prefersReducedMotion.current });
+		void this.pausedBadgeSpring.set(isUsbPowered && !isRunning && !isBootloader ? 1 : 0, { instant: prefersReducedMotion.current });
 		if (isRunning === this.prevRunning) return;
 		this.prevRunning = isRunning;
 		if (!isBootloader && isUsbPowered) {

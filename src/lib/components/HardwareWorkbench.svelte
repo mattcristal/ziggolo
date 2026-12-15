@@ -1,4 +1,7 @@
 <script lang="ts">
+	import SignalTrace from './workbench/SignalTrace.svelte';
+	import { ledColor } from '$lib/learning/howItWorks';
+	import type { CycleRecording } from '$lib/sim/virtualBus';
 	import { useEngine } from '$lib/sim/context';
 	const engine = useEngine();
 	import { rgbToHex } from '$lib/sim/metrics';
@@ -34,6 +37,18 @@
 	const wb = new WorkbenchController(engine);
 
 	let showHotspots = $state(false);
+	let trace = $state.raw<CycleRecording | null>(null);
+	let canTrace = $derived(!!engine.latestCycle && engine.running);
+
+	$effect(() => {
+		if (!trace) return;
+		if (!canTrace) {
+			trace = null;
+			return;
+		}
+		const timer = setTimeout(() => trace = null, 3900);
+		return () => clearTimeout(timer);
+	});
 	let neoHex = $derived(rgbToHex(engine.neoPixel.r, engine.neoPixel.g, engine.neoPixel.b));
 	let luxIntensity = $derived(Math.min(1, Math.log10(Math.max(1, engine.env.lux + 1)) / 4.3));
 	let tempHue = $derived(
@@ -116,14 +131,32 @@
 		<Card.Header
 			class="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/35 px-4 py-2.5"
 		>
-			<div class="flex flex-wrap items-center gap-2">
+			<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 				<Card.Title class="text-sm font-semibold">Virtual hardware</Card.Title>
-				<span class="hidden text-xs text-muted-foreground sm:inline">
-					Try the virtual cables and controls, or select a part to learn about it.
-				</span>
+				<div role="status" class="grid text-xs text-muted-foreground">
+					<span class="col-start-1 row-start-1" class:invisible={!!trace}>
+						Try the virtual cables and controls, or select a part to learn about it.
+					</span>
+					{#if trace}
+						<p class="motion-enter col-start-1 row-start-1">
+							Recorded cycle ·
+							{#if trace.result.decision.rule === 'scan'}
+								Devices found · {trace.result.decision.count}
+							{:else}
+								Light {trace.result.sample?.bh1750_ok ? 'replied' : 'did not reply'} ·
+								Weather {trace.result.sample?.bme280_ok ? 'replied' : 'did not reply'}
+							{/if}
+							· {ledColor(trace).name} LED
+						</p>
+					{/if}
+				</div>
 			</div>
 
-			<div class="flex items-center gap-1.5">
+			<div class="flex flex-wrap items-center gap-1.5">
+				<Button variant="outline" size="xs" class="min-w-26" disabled={!canTrace} aria-pressed={!!trace}
+					onclick={() => trace = trace ? null : engine.latestCycle}>
+					{trace ? 'End trace' : 'Trace last cycle'}
+				</Button>
 				<Button
 					variant={showHotspots ? 'secondary' : 'outline'}
 					size="xs"
@@ -185,6 +218,14 @@
 				aria-label="Virtual workbench with a USB power cable, a board, a light sensor and a weather sensor"
 			>
 			<defs>
+				<radialGradient id="bench-light">
+					<stop stop-color="#fbbf24" />
+					<stop offset="1" stop-color="#fbbf24" stop-opacity="0" />
+				</radialGradient>
+				<radialGradient id="bench-heat">
+					<stop class="air" stop-color="hsl({tempHue} 90% 55%)" />
+					<stop class="air" offset="1" stop-color="hsl({tempHue} 90% 55%)" stop-opacity="0" />
+				</radialGradient>
 				<pattern id="bench-grid" width="24" height="24" patternUnits="userSpaceOnUse">
 					<path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--bench-grid)" stroke-width="1" />
 				</pattern>
@@ -223,6 +264,17 @@
 			<!-- ESD Anti-static Workbench Mat -->
 			<rect x="-92" y="0" width="972" height="330" rx="12" fill="var(--bench-mat)" />
 			<rect x="-92" y="0" width="972" height="330" rx="12" fill="url(#bench-grid)" />
+
+			<g class="pointer-events-none" aria-hidden="true">
+				<rect class="air" x="-92" width="972" height="330" fill="#172554" opacity={0.14 * (1 - luxIntensity)} />
+				<ellipse class="air" cx="538" cy="128" rx="230" ry="180" fill="url(#bench-light)" opacity={luxIntensity ** 2 * .64} />
+				<ellipse class="air" cx="772" cy="124" rx="164" ry="154" fill="url(#bench-heat)" opacity={engine.bme280Powered ? .32 : .08} />
+				<g class="air" fill="#38bdf8" opacity={engine.bme280Powered ? Math.max(0, (engine.env.humPct - 45) / 80) : 0}>
+					{#each [[680,86,3], [671,99,4], [864,170,4], [859,184,2], [697,224,3]] as [x,y,r]}
+						<circle cx={x} cy={y} {r} />
+					{/each}
+				</g>
+			</g>
 
 			<!-- Silkscreen bench labels -->
 			<text x="-74" y="28" class="bench-heading">USB power</text>
@@ -356,6 +408,19 @@
 
 			<!-- 3. BME280 Environmental Sensor -->
 			<BME280Svg {tempHue} {openDoc} {hoverHandlers} />
+
+			{#if variant === 'preview' && engine.latestCycle}
+				<SignalTrace cycle={engine.latestCycle} preview />
+			{:else if trace && canTrace}
+				<SignalTrace cycle={trace} />
+			{/if}
+
+			{#if engine.parsedConfig.mode !== 'scan'}
+				<g class="pointer-events-none" fill="none" stroke="#f59e0b" stroke-width="2">
+					{#if bhMismatch && engine.bh1750Powered}<rect class="mismatch" x="492" y="178" width="92" height="28" rx="8" />{/if}
+					{#if bmeMismatch && engine.bme280Powered}<rect class="mismatch" x="724" y="180" width="96" height="28" rx="8" />{/if}
+				</g>
+			{/if}
 
 			<!-- Guided Walkthrough Spotlight Callouts -->
 			{#if guidedStep}
@@ -503,7 +568,7 @@
 
 			{/if}
 			<!-- Energetic I2C wake-up packet pulse traveling down connected bus when Resuming -->
-			{#if wb.runBurst?.running && engine.bh1750Powered}
+			{#if !trace && wb.runBurst?.running && engine.bh1750Powered && engine.running}
 				{#key wb.runBurst.key}
 					<g class="pointer-events-none">
 						<circle cx="378" cy="131" r="4.5" fill="#10d694" class="bus-wake-packet">
@@ -585,7 +650,7 @@
 				variant="outline"
 				size="xs"
 				onclick={() => engine.toggleBH1750Address()}
-				class="min-h-9 font-mono text-xs {bhMismatch
+				class="min-h-9 font-mono text-xs {bhMismatch && engine.parsedConfig.mode !== 'scan' ? 'motion-confirm' : ''} {bhMismatch
 					? 'border-amber-500/50 bg-amber-500/15 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300'
 					: ''}"
 			>
@@ -597,7 +662,7 @@
 				variant="outline"
 				size="xs"
 				onclick={() => engine.toggleBME280Address()}
-				class="min-h-9 font-mono text-xs {bmeMismatch
+				class="min-h-9 font-mono text-xs {bmeMismatch && engine.parsedConfig.mode !== 'scan' ? 'motion-confirm' : ''} {bmeMismatch
 					? 'border-amber-500/50 bg-amber-500/15 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300'
 					: ''}"
 			>
@@ -1084,4 +1149,18 @@
 			opacity: 0;
 		}
 	}
+
+	.air, .bench-svg :global(.sensor-glow) {
+		transition: opacity var(--motion-hardware), stop-color var(--motion-hardware),
+			fill var(--motion-hardware), r var(--motion-hardware);
+	}
+	.bench-preview :global(.chip-run-breathe) { display: none; }
+	@media (prefers-reduced-motion: no-preference) {
+		.bench-preview :global(.board-light) { animation: illuminate 500ms 2450ms backwards; }
+		.bench-preview :global(.sensor-glow) { animation: warm-up 550ms 480ms backwards; }
+	}
+	.mismatch { animation: mismatch var(--motion-confirm) ease-out; }
+	@keyframes mismatch { 30% { stroke-width: 5px; } }
+	@keyframes illuminate { from { fill: #1e293b; } }
+	@keyframes warm-up { from { opacity: .2; } }
 </style>

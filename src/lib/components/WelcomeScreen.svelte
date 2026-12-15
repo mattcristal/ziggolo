@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { provideEngine } from '$lib/sim/context';
+	import { ZiggoloEngine } from '$lib/sim/engine.svelte';
 	import { overview } from '$lib/learning/progress';
 	import { loadProgress } from '$lib/learning/storage';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
@@ -11,6 +13,11 @@
 		onConnect: (trigger: HTMLElement) => void;
 		playgroundHref: string;
 	} = $props();
+
+	// A single deterministic reading keeps the preview independent of the live board.
+	const preview = provideEngine(new ZiggoloEngine(true));
+	preview.env.noiseEnabled = false;
+	preview.beginLightExperiment();
 
 	const { returning, next } = overview(loadProgress());
 </script>

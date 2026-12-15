@@ -35,7 +35,7 @@
 	</div>
 	<div class="space-y-3 text-sm text-slate-300">
 		<p class="flex items-center justify-between font-medium text-white">Overall progress <span>{Math.round(100 * stats.activities / stats.total)}%</span></p>
-		<div class="h-2 overflow-hidden rounded-full bg-slate-700"><div class="h-full bg-amber-400" style:width={100 * stats.activities / stats.total + '%'}></div></div>
+		<div class="h-2 overflow-hidden rounded-full bg-slate-700"><div class="motion-progress h-full bg-amber-400" style:width={100 * stats.activities / stats.total + '%'}></div></div>
 		<p>{stats.lessons}/{lessons.length} lessons · {stats.built}/{projects.length} projects</p>
 		{#if stats.returning}
 			<p>{stats.activities}/{stats.total} activities · {stats.challenges} simulator checks passed</p>

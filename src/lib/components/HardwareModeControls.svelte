@@ -101,7 +101,7 @@
 						<summary class="w-fit cursor-pointer rounded-sm font-medium hover:text-foreground">Simulation controls</summary>
 						<div class="mt-3 flex flex-wrap gap-2">
 							{#if engine.usbConnected}
-								<Button variant="outline" size="sm" onclick={() => engine.toggleRunPause()}>
+								<Button variant="outline" size="sm" class={engine.running ? '' : 'motion-confirm'} onclick={() => engine.toggleRunPause()}>
 									{#if engine.running}<PauseIcon />{:else}<PlayIcon />{/if}
 									{engine.running ? 'Pause' : 'Run'}
 								</Button>

@@ -30,7 +30,7 @@
 </script>
 
 <Button variant="outline" {size} {disabled} onclick={copy}>
-	{#if result === 'copied'}<Check aria-hidden="true" />{:else}<Copy aria-hidden="true" />{/if}
+	{#if result === 'copied'}<Check class="motion-check" aria-hidden="true" />{:else}<Copy aria-hidden="true" />{/if}
 	<span aria-live="polite">{result === 'copied' ? 'Copied' : label}</span>
 </Button>
 {#if result === 'failed'}

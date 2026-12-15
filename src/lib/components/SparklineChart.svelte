@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { crossedThreshold } from './threshold';
 	export interface SparklineThreshold {
 		value: number;
 		label: string;
@@ -148,6 +150,34 @@
 		return lastSeg[lastSeg.length - 1] ?? null;
 	});
 
+	// Only animate newly appended readings, never a restored history or a changed limit.
+	let stamp = $derived(timestamps?.at(-1));
+	let previousStamp = untrack(() => stamp);
+	let previousCount = untrack(() => values.length);
+	let arrived = $state<number>();
+	let plot: SVGGElement;
+	$effect(() => {
+		const next = stamp;
+		if (next === previousStamp) return;
+		const appended = timestamps?.at(-2) === previousStamp;
+		const count = values.length;
+		const rolling = count === previousCount;
+		arrived = appended ? next : undefined;
+		previousStamp = next;
+		previousCount = count;
+		if (!appended || count < 10 || hoveredPoint || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+		// Move only the time axis. Growing histories compress, full histories scroll.
+		const shift = (width - 2 * padX) / (count - 1);
+		const from = rolling ? `translateX(${shift}px)` : `scaleX(${(count - 1) / (count - 2)})`;
+		const slide = plot.animate([{ transform: from }, { transform: 'none' }], {
+			duration: 180, easing: 'ease-out'
+		});
+		return () => slide.cancel();
+	});
+	let previousPoint = $derived(segments.at(-1)?.at(-2));
+	let crossed = $derived(crossedThreshold(values.at(-2), values.at(-1), threshold?.value));
+
 	function handlePointerMove(e: PointerEvent) {
 		if (allPoints.length === 0) return;
 		const svg = e.currentTarget as SVGSVGElement;
@@ -258,19 +288,38 @@
 			</text>
 		{/if}
 
-		{#each areaPaths as areaD}
-			<path d={areaD} fill={`url(#${gradId})`} />
-		{/each}
-		{#if linePath}
-			<path
-				d={linePath}
-				fill="none"
-				stroke={color}
-				stroke-width="2.1"
-				stroke-linejoin="round"
-				stroke-linecap="round"
-			/>
-		{/if}
+		<g bind:this={plot} style:transform-origin={padX + 'px 0'}>
+			{#each areaPaths as areaD}
+				<path d={areaD} fill={`url(#${gradId})`} />
+			{/each}
+			{#if linePath}
+				<path
+					d={linePath}
+					fill="none"
+					stroke={color}
+					stroke-width="2.1"
+					stroke-linejoin="round"
+					stroke-linecap="round"
+				/>
+			{/if}
+
+			{#if lastPoint && arrived !== undefined}
+				<g opacity={hoveredPoint ? 0 : 1}>
+					{#key arrived}
+						{#if previousPoint}
+							<path class="incoming" d="M {previousPoint.x} {previousPoint.y} L {lastPoint.x} {lastPoint.y}"
+								pathLength="1" stroke={color} stroke-width="3" fill="none" />
+						{/if}
+						<circle class="arrival" cx={lastPoint.x} cy={lastPoint.y} r="4" fill="none"
+							stroke={crossed ? threshold?.color : color} stroke-width={crossed ? 3 : 1.5} />
+						{#if crossed && thresholdY !== null}
+							<line class="crossed" x1={padX} x2={width - padX} y1={thresholdY} y2={thresholdY}
+								stroke={threshold?.color} stroke-width="2" />
+						{/if}
+					{/key}
+				</g>
+			{/if}
+		</g>
 
 		<!-- Hover crosshair & inspected sample marker -->
 		{#if hoveredPoint}
@@ -315,3 +364,22 @@
 		{/if}
 	</div>
 </div>
+
+<style>
+	.incoming, .arrival, .crossed { opacity: 0; }
+	@media (prefers-reduced-motion: no-preference) {
+		svg circle { transition: cx 90ms, cy 90ms; }
+		.incoming { stroke-dasharray: 1; animation: draw var(--motion-hardware) ease-out; }
+		.arrival { animation: arrive var(--motion-confirm) ease-out; }
+		.crossed { animation: cross var(--motion-confirm) ease-out; }
+	}
+	@keyframes draw {
+		from { stroke-dashoffset: 1; opacity: .8; }
+		65% { stroke-dashoffset: 0; opacity: .6; }
+	}
+	@keyframes arrive {
+		from { opacity: .6; }
+		to { r: 12px; }
+	}
+	@keyframes cross { 35% { opacity: .95; } }
+</style>

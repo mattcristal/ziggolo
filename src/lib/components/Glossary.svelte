@@ -71,13 +71,13 @@
 						aria-expanded={expanded === id} aria-controls="meaning-{id}" onclick={() => expanded = expanded === id ? undefined : id}>
 						{entry.name}
 						<span class="ml-auto text-xs font-normal text-muted-foreground">{entry.category}</span>
-						<ChevronDownIcon class="size-4 shrink-0 {expanded === id ? 'rotate-180' : ''}" aria-hidden="true" />
+						<ChevronDownIcon class="size-4 shrink-0 transition-transform {expanded === id ? 'rotate-180' : ''}" aria-hidden="true" />
 					</button>
 				</h3>
-				<div id="meaning-{id}" hidden={expanded !== id} class="max-w-prose space-y-3 pb-6 leading-relaxed">
+				<div id="meaning-{id}" hidden={expanded !== id} class="motion-enter max-w-prose space-y-3 pb-6 leading-relaxed">
 					{#if expanded === id}
 						{#if entry.aliases.length}<p class="text-sm text-muted-foreground">{entry.aliases.join(' · ')}</p>{/if}
-						<p>{entry.definition}</p>
+						<p class="motion-focus rounded-md">{entry.definition}</p>
 						<p class="border-l-2 border-amber-500 pl-3"><strong>Example</strong> {entry.example}</p>
 						{#if entry.detail}<p>{entry.detail}</p>{/if}
 						<div class="flex flex-wrap items-center gap-x-4 text-sm">

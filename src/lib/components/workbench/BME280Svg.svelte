@@ -50,7 +50,7 @@
 		{...hoverHandlers('bme280')}
 	>
 		{#if engine.bme280Powered}
-			<circle cx="0" cy="0" r="24" fill={`hsla(${tempHue}, 85%, 58%, 0.18)`} />
+			<circle cx="0" cy="0" r="24" class="sensor-glow" fill={`hsla(${tempHue}, 85%, 58%, 0.18)`} />
 		{/if}
 		<rect
 			x="-15"

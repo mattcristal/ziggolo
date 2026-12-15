@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
+	import LightScale from './LightScale.svelte';
 	import Play from '@lucide/svelte/icons/play';
 	import Lightbulb from '@lucide/svelte/icons/lightbulb';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
@@ -31,7 +32,9 @@
 	let heading = $state<HTMLHeadingElement>();
 	let hint = $state(false);
 	let resultPanel = $state<HTMLDivElement>();
+	let runId = $state(0);
 	async function run() {
+		runId++;
 		session.run();
 		checking = true;
 		await tick();
@@ -88,7 +91,10 @@
 			{#each session.lines as line (line.field)}
 				<div class="space-y-2">
 					<p>{explanations[line.field]}</p>
-					<label class="block rounded-xl bg-[#101a30] px-4 py-4 font-mono text-sm text-sky-100">
+					<label class="relative block rounded-xl bg-[#101a30] px-4 py-4 font-mono text-sm text-sky-100">
+						{#if cycle && runId}
+							{#key runId}<span aria-hidden="true" class="motion-confirm pointer-events-none absolute inset-0 rounded-xl"></span>{/key}
+						{/if}
 						{line.prefix}<span class="inline-flex items-center gap-1"><input aria-label={line.field}
 							class="w-24 rounded-md border border-orange-400 bg-orange-50 px-2 py-1 text-center text-base font-semibold text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300"
 							inputmode="decimal" autocomplete="off" spellcheck="false" aria-invalid={!!line.error}
@@ -161,12 +167,20 @@
 					</defs>
 					<Feather neoHex={color} bootselDepth={0} resetDepth={0} bootselRipple={null}
 						resetBurst={null} runBurst={null} openDoc={() => {}} hoverHandlers={() => ({})} />
+					{#if cycle && runId}
+						{#key runId}
+							<g fill="none" stroke="#fbbf24" stroke-width="4" class="run-trace">
+								<rect x="162" y="102" width="84" height="84" rx="8" />
+								{#if sample}<circle cx="122" cy="126" r="20" />{/if}
+							</g>
+						{/key}
+					{/if}
 				</svg>
 			</div>
 			{#if !cycle}
 				<p class="text-muted-foreground">Choose a prediction and run the program to see what happens. It’s fine to guess.</p>
 			{:else}
-				<h3 class="font-semibold">Actual result</h3>
+				{#key runId}<h3 class="result font-semibold">Actual result</h3>{/key}
 				{#if session.index === 4}
 					<div class="flex flex-wrap gap-2">
 						{#each rooms as room, i}
@@ -203,6 +217,7 @@
 							<p>{sample.temp_c} °C {rule === 'heat' ? 'reaches or exceeds' : 'is below'} the {cycle.config.tempWarnC} °C limit. {rule === 'heat' ? 'The red warning takes priority over darkness.' : 'The board checks the light next.'}</p>
 						{/if}
 						{#if rule !== 'heat'}
+							<LightScale limit={cycle.config.luxDarkThreshold} measured={sample.lux} />
 							<p>{sample.lux} lux is {rule === 'dark' ? 'below' : 'at or above'} {cycle.config.luxDarkThreshold} lux, so the LED turns {rule === 'dark' ? 'purple' : 'green'}.</p>
 						{/if}
 					{/if}
@@ -240,6 +255,16 @@
 {/key}
 
 <style>
+	.run-trace { opacity: 0; }
+	@media (prefers-reduced-motion: no-preference) {
+		.run-trace { opacity: 1; }
+		.run-trace > * { animation: trace var(--motion-confirm) 140ms both; }
+		.run-trace circle { animation-delay: 400ms; }
+		.result { animation: reveal var(--motion-ui) 320ms backwards; }
+	}
+	@keyframes trace { 0%, 100% { opacity: 0; } 35% { opacity: 1; } }
+	@keyframes reveal { from { opacity: .35; } }
+
 	summary { cursor: pointer; font-weight: 500; }
 	.preview :global(text) { fill: #cbd5e1; font: 8px var(--font-mono); }
 	.preview :global(.chip-title) { fill: white; font-size: 11px; font-weight: bold; }

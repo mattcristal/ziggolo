@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Check from '@lucide/svelte/icons/check';
 	import HowItWorks from '$lib/components/HowItWorks.svelte';
 	import GlossaryText from '$lib/components/GlossaryText.svelte';
 	import { onDestroy, tick, untrack } from 'svelte';
@@ -53,8 +54,16 @@
 	<ol class="mb-5 grid grid-cols-6 gap-1 text-xs sm:gap-2 sm:text-sm" aria-label="Lesson progress">
 		{#each phases as phase, i}
 			{@const current = step?.phase === phase}
-			<li aria-current={current ? 'step' : undefined} class="border-t-4 pt-2 {current ? 'border-amber-500 font-semibold' : !step || i < phases.indexOf(step.phase) ? 'border-emerald-500' : 'border-muted text-muted-foreground'}">
-				<span class="sm:hidden">{i+1}</span><span class="sr-only sm:not-sr-only">{phase}</span>
+			{@const done = !step || i < phases.indexOf(step.phase)}
+			<li aria-current={current ? 'step' : undefined} class="relative border-t-4 border-muted pt-2 {current ? 'font-semibold' : done ? '' : 'text-muted-foreground'}">
+				{#if done}
+					<span class="motion-progress absolute inset-x-0 -top-1 h-1 bg-emerald-500"></span>
+					<Check class="motion-check size-4 text-emerald-600 sm:hidden" aria-hidden="true" />
+					<span class="sr-only">Completed </span>
+				{:else}
+					{#if current}<span class="absolute inset-x-0 -top-1 h-1 bg-amber-500"></span>{/if}
+					<span class="sm:hidden">{i+1}</span>
+				{/if}<span class="sr-only sm:not-sr-only">{phase}</span>
 			</li>
 		{/each}
 	</ol>
@@ -62,7 +71,7 @@
 {#key entry.index}
 	<h2 bind:this={heading} tabindex="-1" id="guided-setup-title" class="scroll-mt-4 text-xl font-semibold outline-none">{lesson.project ? step ? 'Test ' + (entry.index+1) : 'Project complete' : step?.phase ?? 'Lesson complete'}</h2>
 	{#if step}
-		<p class="my-4 max-w-[66ch] wrap-anywhere text-lg leading-relaxed">
+		<p class="motion-enter my-4 max-w-[66ch] wrap-anywhere text-lg leading-relaxed">
 			<GlossaryText text={step.text} terms={step.terms ?? {}} />
 		</p>
 		<ExperimentPanel {step} />
@@ -77,7 +86,7 @@
 			<ContextFeedback {step} {ready} {choice} />
 		{/if}
 		<div class="mt-5 flex flex-wrap items-center gap-3">
-			<Button class="ziggolo-primary min-h-11 px-5" disabled={!ready} onclick={proceed}>{entry.index === lesson.steps.length-1 ? lesson.project ? 'Finish project' : 'Finish lesson' : 'Continue'}</Button>
+			<Button class="ziggolo-primary min-h-11 px-5 {ready && (step.goal || step.question) ? 'motion-confirm' : ''}" disabled={!ready} onclick={proceed}>{entry.index === lesson.steps.length-1 ? lesson.project ? 'Finish project' : 'Finish lesson' : 'Continue'}</Button>
 			{#if entry.skipped}
 				<Button variant="ghost" onclick={() => entry.skipped = false}>Resume skipped {lesson.project ? 'project' : 'lesson'}</Button>
 			{:else}
@@ -85,8 +94,8 @@
 			{/if}
 		</div>
 	{:else}
-		<div class="my-5 max-w-prose space-y-3 leading-relaxed">
-			<p class="font-semibold text-emerald-700 dark:text-emerald-300">Nice work!</p>
+		<div class="motion-enter my-5 max-w-prose space-y-3 leading-relaxed">
+			<p class="font-semibold text-emerald-700 dark:text-emerald-300"><Check class="motion-check mr-1 inline size-5" aria-hidden="true" />Nice work!</p>
 			<p>{lesson.summary}</p>
 			<p><strong>Key concepts</strong> · {discoveries[lesson.id][0]}</p>
 			<p>{discoveries[lesson.id][1]}</p>

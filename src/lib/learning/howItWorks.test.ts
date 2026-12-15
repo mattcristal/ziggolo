@@ -55,11 +55,16 @@ test('cable loss and mismatched addresses never animate a missing reply', () => 
 	e.toggleCable2();
 	expect(e.latestCycle).toBeNull();
 	e.sampleEnvironment();
-	expect(explain(e.latestCycle!, 'weather').some(s => s.transfer)).toBeFalse();
+	const weather = explain(e.latestCycle!, 'weather');
+	expect(weather.some(s => s.transfer)).toBeFalse();
+	expect(weather.filter(s => s.missing).map(s => s.missing)).toEqual(['weather']);
 	expect(JSON.stringify(explain(e.latestCycle!, 'weather'))).toContain('Cable 2');
 	e.toggleBH1750Address();
 	e.sampleEnvironment();
-	expect(JSON.stringify(explain(e.latestCycle!, 'bus'))).toContain('0x5C');
+	const failed = explain(e.latestCycle!, 'bus');
+	expect(JSON.stringify(failed)).toContain('0x5C');
+	expect(failed.filter(s => s.missing).map(s => s.missing)).toEqual(['light', 'weather']);
+	expect(failed.some(s => s.transfer)).toBeFalse();
 	expect(e.latestCycle!.result.decision.rule).toBe('missing');
 	e.parsedConfig.bh1750Addr = 0x5c;
 	e.sampleEnvironment();

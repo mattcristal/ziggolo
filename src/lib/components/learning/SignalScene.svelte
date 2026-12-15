@@ -52,7 +52,11 @@
 		<g transform="translate(-186 175)">
 			<Weather {...inertProps} tempHue={hue} />
 		</g>
-		{#if transfer}
+		{#if stage.missing}
+			<path d={paths[stage.missing]} stroke="#fda4af" stroke-width="5" stroke-dasharray="9 12" fill="none" />
+			<path d={stage.missing === 'light' ? 'M437 110 l22 22 m0 -22 l-22 22' : 'M437 230 l22 22 m0 -22 l-22 22'}
+				stroke="#fda4af" stroke-width="6" stroke-linecap="round" />
+		{:else if transfer}
 			{#key stage}
 				<path d={paths[transfer.sensor]} stroke="#ffb454" stroke-width="5" fill="none" />
 				<circle r="10" fill="white" stroke="#f97316" stroke-width="4" class="packet"
@@ -61,13 +65,15 @@
 					style:animation-play-state={playing ? 'running' : 'paused'} />
 			{/key}
 		{/if}
-		<g stroke="#ffb454" stroke-width="5" fill="none">
-			{#if focus === 'board'}<rect x="18" y="100" width="362" height="212" rx="20" />{/if}
-			{#if focus === 'processor'}<rect x="160" y="160" width="88" height="88" rx="11" />{/if}
-			{#if focus === 'led'}<circle cx="122" cy="186" r="26" /><circle cx="122" cy="186" r="12" fill={color} stroke="white" stroke-width="2" />{/if}
-			{#if focus === 'light' || focus === 'bus'}<rect x="506" y="24" width="160" height="164" rx="18" />{/if}
-			{#if focus === 'weather' || focus === 'bus'}<rect x="496" y="233" width="180" height="164" rx="18" />{/if}
-		</g>
+		{#key stage}
+			<g class="focus" stroke="#ffb454" stroke-width="5" fill="none">
+				{#if focus === 'board'}<rect x="18" y="100" width="362" height="212" rx="20" />{/if}
+				{#if focus === 'processor'}<rect x="160" y="160" width="88" height="88" rx="11" />{/if}
+				{#if focus === 'led'}<circle cx="122" cy="186" r="26" /><circle cx="122" cy="186" r="12" fill={color} stroke="white" stroke-width="2" />{/if}
+				{#if focus === 'light' || focus === 'bus'}<rect x="506" y="24" width="160" height="164" rx="18" />{/if}
+				{#if focus === 'weather' || focus === 'bus'}<rect x="496" y="233" width="180" height="164" rx="18" />{/if}
+			</g>
+		{/key}
 		<g class="labels">
 			<text x="199" y="352">{focus === 'processor' ? 'Processor' : focus === 'led' ? ledColor(cycle).name + ' LED' : 'Board'}</text>
 			<text x="586" y="217">{display.bh1750Powered ? 'Light' : 'Light off'}</text>
@@ -106,7 +112,9 @@
 	.scene :global([filter]) { filter: none; }
 	.packet { offset-distance: 50%; }
 	@media (prefers-reduced-motion: no-preference) {
-		.packet { animation: travel 2s ease-in-out infinite; }
+		.packet { animation: travel var(--motion-signal) ease-in-out forwards; }
+		.focus { animation: focus var(--motion-hardware) ease-out; }
 	}
+	@keyframes focus { from { opacity: .3; stroke-width: 9px; } }
 	@keyframes travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 </style>

@@ -120,11 +120,11 @@
 	{/if}
 
 	{#if !live}
-		<p role="status" class="rounded-lg bg-muted p-3 text-sm">Showing past samples. {engine.usbConnected ? 'Run the program' : 'Turn on the virtual board'} to get new readings.</p>
+		<p role="status" class="motion-enter rounded-lg bg-muted p-3 text-sm">Showing past samples. {engine.usbConnected ? 'Run the program' : 'Turn on the virtual board'} to get new readings.</p>
 	{:else if scanning}
-		<p role="status" class="rounded-lg bg-muted p-3 text-sm">The scanner finds sensor addresses. Choose Sensor Telemetry in the <a class="underline" href="#code">Code Editor</a> to measure the room.</p>
+		<p role="status" class="motion-enter rounded-lg bg-muted p-3 text-sm">The scanner finds sensor addresses. Choose Sensor Telemetry in the <a class="underline" href="#code">Code Editor</a> to measure the room.</p>
 	{:else if engine.serialConnected && !latest}
-		<p role="status" class="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+		<p role="status" class="motion-enter rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
 			Waiting for readings from your board. Check that it’s running the Ziggolo firmware and that the sensors are plugged in.
 		</p>
 	{/if}
@@ -206,7 +206,7 @@
 						<h3 class="text-xs font-semibold text-muted-foreground"><GlossaryTerm term="temperature" label="Temperature" /></h3>
 					</div>
 					<span
-						class="mt-1 size-2 rounded-full {latest?.bme280_ok
+						class="mt-1 size-2 rounded-full transition-colors duration-250 {latest?.bme280_ok
 							? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.65)]'
 							: 'bg-rose-500'}"
 					></span>
@@ -247,7 +247,7 @@
 						<h3 class="text-xs font-semibold text-muted-foreground"><GlossaryTerm term="humidity" label="Relative humidity" /></h3>
 					</div>
 					<span
-						class="mt-1 size-2 rounded-full {latest?.bme280_ok
+						class="mt-1 size-2 rounded-full transition-colors duration-250 {latest?.bme280_ok
 							? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.65)]'
 							: 'bg-rose-500'}"
 					></span>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import LightScale from './learning/LightScale.svelte';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import LampDeskIcon from '@lucide/svelte/icons/lamp-desk';
 	import MoonIcon from '@lucide/svelte/icons/moon';
@@ -77,7 +78,7 @@
 
 {#snippet led(hex: string)}
 	<span class="inline-flex items-center gap-2">
-		<span class="size-3 rounded-full ring-1 ring-border" style:background-color={hex} aria-hidden="true"></span>
+		<span class="size-3 rounded-full transition-colors duration-350 ring-1 ring-border" style:background-color={hex} aria-hidden="true"></span>
 		{ledLabels[hex] ?? hex.toUpperCase()}
 	</span>
 {/snippet}
@@ -126,27 +127,31 @@
 				</div>
 			</div>
 
-			<ol class="grid grid-cols-2 gap-3 border-t border-border pt-3 sm:grid-cols-4" aria-label="From room brightness to LED color" role="list">
-				<li class="relative space-y-0.5 sm:pr-5">
-					<p class="text-xs text-muted-foreground">Room brightness</p>
-					<p class="text-sm font-semibold tabular-nums">{formatLux(engine.env.lux)}</p>
-					<ArrowRightIcon class="absolute top-2 right-0 hidden size-3.5 text-muted-foreground sm:block" aria-hidden="true" />
-				</li>
-				<li class="relative space-y-0.5 sm:pr-5">
-					<p class="text-xs text-muted-foreground">Light sensor reading</p>
-					<p class="text-sm font-semibold tabular-nums">{reading ? formatLux(reading.sensorLux) : 'No reading'}</p>
-					<ArrowRightIcon class="absolute top-2 right-0 hidden size-3.5 text-muted-foreground sm:block" aria-hidden="true" />
-				</li>
-				<li class="relative space-y-0.5 sm:pr-5">
-					<p class="text-xs text-muted-foreground">Program decision</p>
-					<p class="text-sm font-semibold">{reading ? (below ? 'Below the limit' : 'At or above the limit') : 'Waiting for a reading'}</p>
-					<ArrowRightIcon class="absolute top-2 right-0 hidden size-3.5 text-muted-foreground sm:block" aria-hidden="true" />
-				</li>
-				<li class="space-y-0.5">
-					<p class="text-xs text-muted-foreground">Board LED</p>
-					<p class="text-sm font-semibold">{@render led(ledHex)}</p>
-				</li>
-			</ol>
+			<LightScale limit={threshold} measured={reading?.sensorLux ?? null} />
+
+			{#key reading?.roomLux}
+				<ol class:trace={!!reading} class="grid grid-cols-2 gap-3 border-t border-border pt-3 sm:grid-cols-4" aria-label="From room brightness to LED color" role="list">
+					<li class="relative space-y-0.5 sm:pr-5">
+						<p class="text-xs text-muted-foreground">Room brightness</p>
+						<p class="text-sm font-semibold tabular-nums">{formatLux(engine.env.lux)}</p>
+						<ArrowRightIcon class="absolute top-2 right-0 hidden size-3.5 text-muted-foreground sm:block" aria-hidden="true" />
+					</li>
+					<li class="relative space-y-0.5 sm:pr-5">
+						<p class="text-xs text-muted-foreground">Light sensor reading</p>
+						<p class="text-sm font-semibold tabular-nums">{reading ? formatLux(reading.sensorLux) : 'No reading'}</p>
+						<ArrowRightIcon class="absolute top-2 right-0 hidden size-3.5 text-muted-foreground sm:block" aria-hidden="true" />
+					</li>
+					<li class="relative space-y-0.5 sm:pr-5">
+						<p class="text-xs text-muted-foreground">Program decision</p>
+						<p class="text-sm font-semibold">{reading ? (below ? 'Below the limit' : 'At or above the limit') : 'Waiting for a reading'}</p>
+						<ArrowRightIcon class="absolute top-2 right-0 hidden size-3.5 text-muted-foreground sm:block" aria-hidden="true" />
+					</li>
+					<li class="space-y-0.5">
+						<p class="text-xs text-muted-foreground">Board LED</p>
+						<p class="text-sm font-semibold">{@render led(ledHex)}</p>
+					</li>
+				</ol>
+			{/key}
 
 			<p class="text-sm leading-relaxed">
 				{#if reading}
@@ -190,3 +195,17 @@
 	</div>
 
 </div>
+<style>
+	@media (prefers-reduced-motion: no-preference) {
+		.trace li {
+			border-radius: .375rem;
+			animation: follow 400ms ease-out;
+		}
+		.trace li:nth-child(2) { animation-delay: 150ms; }
+		.trace li:nth-child(3) { animation-delay: 300ms; }
+		.trace li:nth-child(4) { animation-delay: 450ms; }
+	}
+	@keyframes follow {
+		30% { background-color: #f59e0b26; box-shadow: 0 0 0 4px #f59e0b26; }
+	}
+</style>

@@ -29,6 +29,17 @@
 	let docsEverOpened = $state(false);
 	let hardwareControls = $state<HardwareModeControls>();
 	let main: HTMLElement;
+	let underline = $state<HTMLSpanElement>();
+
+	function slideUnderline(previous: DOMRect) {
+		if (!underline || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const next = underline.getBoundingClientRect();
+		if (!next.width || Math.abs(previous.top - next.top) > 2) return;
+		underline.animate([
+			{ transform: `translateX(${previous.left - next.left}px) scaleX(${previous.width / next.width})` },
+			{ transform: 'none' }
+		], { duration: 200, easing: 'ease-out' });
+	}
 
 	$effect(() => {
 		if (docsDialog.isOpen) docsEverOpened = true;
@@ -63,7 +74,9 @@
 		onboarding.activePopup = null;
 		docsDialog.close();
 		hardwareControls?.closeConnection();
+		const from = previous?.view !== next.view && underline?.getBoundingClientRect();
 		route = next;
+		if (from) void tick().then(() => slideUnderline(from));
 		rememberRoute(next, getStorage());
 
 		const samePlaygroundPage = previous?.view === 'playground' && next.view === 'playground'
@@ -125,7 +138,7 @@
 					>
 						{link.label}
 						{#if route?.view === link.view}
-							<span class="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-amber-500 sm:inset-x-3 sm:bottom-1" aria-hidden="true"></span>
+							<span bind:this={underline} class="absolute origin-left inset-x-2.5 bottom-0 h-0.5 rounded-full bg-amber-500 sm:inset-x-3 sm:bottom-1" aria-hidden="true"></span>
 						{/if}
 					</a>
 				{/each}

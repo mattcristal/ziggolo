@@ -6,6 +6,7 @@ export interface Stage {
 	focus: Topic | 'room' | 'processor' | 'led' | 'board';
 	title: string;
 	caption: string;
+	missing?: 'light' | 'weather';
 	transfer?: { sensor: 'light' | 'weather'; direction: 'request' | 'reply' };
 }
 
@@ -40,8 +41,8 @@ export function explain(cycle: CycleRecording, topic: Topic, originalLux = cycle
 	const { config, result, wiring, lightOnly } = cycle;
 	const { sample, sampled, decision, transactions } = result;
 	const steps: Stage[] = [];
-	const add = (focus: Stage['focus'], title: string, caption: string, transfer?: Stage['transfer']) =>
-		steps.push({ focus, title, caption, transfer });
+	const add = (focus: Stage['focus'], title: string, caption: string, transfer?: Stage['transfer'], missing?: Stage['missing']) =>
+		steps.push({ focus, title, caption, transfer, missing });
 	const shared = 'Both sensors use the same two signal wires. Each has its own number, called an address. Only the device at that address should answer.';
 	if (decision.rule === 'scan') {
 		add('bus', 'Who is connected?', shared + ' This program checks addresses without measuring the room.');
@@ -75,7 +76,7 @@ export function explain(cycle: CycleRecording, topic: Topic, originalLux = cycle
 			if (!value) {
 				add(sensor, 'No ' + sensor + ' reply', !powered
 					? 'Cable ' + (!wiring.cable1Connected ? '1' : '2') + ' is disconnected. Without power the sensor cannot answer. A missing reading is different from zero.'
-					: 'The sensor listens at ' + address(actual) + '. Check the program address and the sensor jumper.');
+					: 'The sensor listens at ' + address(actual) + '. Check the program address and the sensor jumper.', undefined, sensor);
 				return;
 			}
 			if (!matched) {

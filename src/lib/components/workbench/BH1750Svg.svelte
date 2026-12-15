@@ -53,6 +53,7 @@
 			<circle
 				cx="0"
 				cy="0"
+				class="sensor-glow"
 				r={16 + luxIntensity * 18}
 				fill={`rgba(250, 204, 21, ${0.14 + luxIntensity * 0.42})`}
 				filter="url(#glow-lux)"
@@ -74,6 +75,7 @@
 			width="24"
 			height="18"
 			rx="2.5"
+			class="sensor-glow"
 			fill={engine.bh1750Powered
 				? `rgb(${Math.round(50 + luxIntensity * 205)}, ${Math.round(55 + luxIntensity * 175)}, ${Math.round(45 + luxIntensity * 70)})`
 				: '#1e293b'}
