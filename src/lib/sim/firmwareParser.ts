@@ -1,3 +1,4 @@
+import { FIRMWARE_EXAMPLES } from './presets';
 import type { FirmwareMode, ParsedFirmwareConfig } from './types';
 
 function parseFiniteFloat(raw: string | undefined, fallback: number, min: number, max: number): number {
@@ -61,4 +62,66 @@ export function parseFirmwareSource(
     tempWarnC,
     luxDarkThreshold,
   };
+}
+
+
+const limits = {
+  POLL_INTERVAL_MS: [200, 5000],
+  LUX_DARK_THRESHOLD: [0, 65535],
+  TEMP_WARN_C: [-40, 85],
+  BH1750_ADDR: [8, 119],
+  BME280_ADDR: [8, 119],
+} as const;
+export type SymbolName = keyof typeof limits;
+
+export function valueError(name: SymbolName, raw: string) {
+  const [min, max] = limits[name];
+  const address = name.endsWith('_ADDR');
+  raw = raw.trim();
+  const pattern = address ? /^0x[\da-f]+$/i : name === 'POLL_INTERVAL_MS' ? /^\d+$/ : /^-?\d+(?:\.\d+)?$/;
+  if (!pattern.test(raw) || Number(raw) < min || Number(raw) > max) {
+    const message = address ? 'Use a sensor address from 0x08 to 0x77. Try 0x23 for light or 0x76 for weather.'
+      : name === 'POLL_INTERVAL_MS' ? 'Enter a whole number from 200 to 5000. Try 400.'
+      : `This value needs to be a number from ${min} to ${max}. Try ${name === 'TEMP_WARN_C' ? 30 : 700}.`;
+    return { message, detail: `${name} = ${raw || '(empty)'} • expected ${address ? 'hexadecimal u7' : name === 'POLL_INTERVAL_MS' ? 'u32' : 'f32'} in [${min}, ${max}]` };
+  }
+}
+
+// Compare against the actual sketches. Ignore line comments and indentation,
+// preserving strings, operators, and statement boundaries.
+function sketch(source: string) {
+  const values = new Map<SymbolName, string>();
+  const body = source.replace(/"(?:\\.|[^"\\\n])*"|\/\/[^\n]*/g, match => match.startsWith('//') ? '' : match)
+    .split('\n').map(line => line.trim()).filter(Boolean).join('\n')
+    .replace(/^pub const (\w+): (u7|u32|f32)\s*=\s*([^;\n]*);/gm,
+      (line, key: SymbolName, type, raw) => {
+        if (!Object.hasOwn(limits, key)) return line;
+        values.set(key, raw.trim());
+        return `pub const ${key}: ${type} = ?;`;
+      });
+  return { body, values };
+}
+const templates = FIRMWARE_EXAMPLES.map(example => ({ example, ...sketch(example.code) }));
+
+export function inspectFirmware(source: string) {
+  const { body, values } = sketch(source);
+  const template = templates.find(item => item.body === body);
+  if (!template) return { error: {
+    message: 'The simulator understands the four examples and their named settings. Keep the example instructions intact and change only the values. Check for missing semicolons.',
+    detail: 'Unsupported sketch or declaration. Source differs from all supported MicroZig templates.'
+  }};
+  for (const [name, raw] of values) {
+    const error = valueError(name, raw);
+    if (error) return { error };
+    if (template.example.mode === 'comfort' && (name === 'TEMP_WARN_C' || name === 'LUX_DARK_THRESHOLD')
+      && Number(raw) !== Number(template.values.get(name))) {
+      return { error: { message: 'The comfort score uses fixed rules. Choose Sensor Telemetry to change the warning limits.',
+        detail: `${name} is ignored by computeWorkspaceComfort.` } };
+    }
+  }
+  // Parse only verified declarations. Comments must never select a mode or supply a value.
+  const declarations = Array.from(values, ([name, raw]) => `const ${name} = ${raw.replace(/^0X/, '0x')};`).join('\n');
+  const config = parseFirmwareSource(declarations, template.example.mode);
+  config.mode = template.example.mode;
+  return { config, example: template.example };
 }

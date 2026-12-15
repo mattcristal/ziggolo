@@ -1,4 +1,7 @@
 <script lang="ts">
+	import GuidedCoding from './learning/GuidedCoding.svelte';
+	import { coding } from '$lib/learning/coding.svelte';
+	import { inspectFirmware } from '$lib/sim/firmwareParser';
 	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import { useEngine } from '$lib/sim/context';
 	const engine = useEngine();
@@ -17,11 +20,12 @@
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import UsbIcon from '@lucide/svelte/icons/usb';
 
+	let issue = $derived(inspectFirmware(engine.code).error);
 	let copied = $state(false);
 	let showGuide = $state(false);
-	let textareaEl: HTMLTextAreaElement | null = null;
-	let highlightEl: HTMLPreElement | null = null;
-	let gutterEl: HTMLDivElement | null = null;
+	let textareaEl = $state<HTMLTextAreaElement | null>(null);
+	let highlightEl = $state<HTMLPreElement | null>(null);
+	let gutterEl = $state<HTMLDivElement | null>(null);
 
 	let activeExample = $derived(
 		FIRMWARE_EXAMPLES.find((e) => e.id === engine.activeExampleId) ?? FIRMWARE_EXAMPLES[0]
@@ -129,7 +133,7 @@
 			return;
 		}
 
-		if (e.key === 'Tab' && textareaEl) {
+		if (e.key === 'Tab' && !e.shiftKey && textareaEl) {
 			e.preventDefault();
 			const start = textareaEl.selectionStart;
 			const end = textareaEl.selectionEnd;
@@ -158,7 +162,21 @@
 	}
 </script>
 
-<div class="flex h-full min-h-[600px] flex-1 flex-col">
+{#if !guided}
+	<div class="flex flex-wrap items-center gap-2 border-b p-3">
+		{#each ['guided', 'full'] as mode}
+			<Button variant={coding.mode === mode ? 'secondary' : 'ghost'} aria-pressed={coding.mode === mode}
+				onclick={() => coding.mode = mode === 'full' ? 'full' : 'guided'}>
+				{mode === 'guided' ? 'Guided coding' : 'Full editor'}
+			</Button>
+		{/each}
+		<span class="text-xs text-muted-foreground">Each mode keeps its own draft and board in this tab.</span>
+	</div>
+{/if}
+{#if !guided && coding.mode === 'guided'}
+	<GuidedCoding />
+{:else}
+<div class="flex min-h-[600px] min-w-0 flex-1 flex-col">
 	{#if guided}
 		<div class="flex flex-wrap items-center gap-3 border-b p-3">
 			<Button variant="outline" onclick={() => focusConstant('LUX_DARK_THRESHOLD')}>Select threshold value</Button>
@@ -188,9 +206,8 @@
 						4 ready-to-run <GlossaryTerm term="zig" /> firmware examples for the Feather RP2350 + BH1750 + BME280 kit. The
 						browser does not compile arbitrary Zig—clicking
 						<strong class="font-semibold text-foreground">Flash &amp; Run</strong>
-						switches the virtual board's firmware mode and applies the
-						<strong class="font-semibold text-foreground">5 live <GlossaryTerm term="constant" label="constants" /></strong>
-						parsed below.
+						applies supported <GlossaryTerm term="constant" label="constants" /> to the virtual board only.
+						The comfort score uses fixed rules. Physical flashing requires a separate build.
 					</p>
 				</div>
 			</div>
@@ -271,7 +288,9 @@
 				variant={active ? 'secondary' : 'outline'}
 				size="sm"
 				disabled={engine.serialConnected}
-				onclick={() => engine.selectExample(ex.id)}
+				onclick={() => {
+					if (!dirty || confirm('Replace your unrun changes with this example?')) engine.selectExample(ex.id);
+				}}
 				title={ex.description}
 				class={active
 					? 'border-amber-500/50 bg-amber-500/15 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300'
@@ -282,6 +301,12 @@
 		{/each}
 	</div>
 
+	{/if}
+	{#if issue}
+		<div role="alert" class="space-y-1 border-b bg-destructive/5 p-4 text-sm">
+			<p>{issue.message} The running program is unchanged.</p>
+			<details><summary class="cursor-pointer">Technical details</summary><code class="break-all">{issue.detail}</code></details>
+		</div>
 	{/if}
 	<!-- Description + actions -->
 	<div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-border px-4 py-2.5">
@@ -304,7 +329,7 @@
 				{activeExample.description}
 			</span>
 		</div>
-		<div class="flex items-center gap-2">
+		<div class="flex flex-wrap items-center gap-2">
 			{#if dirty}
 				<Button
 					variant="ghost"
@@ -327,9 +352,9 @@
 			</Button>
 			<Button
 				size="sm"
-				disabled={engine.serialConnected}
+				disabled={engine.serialConnected || !!issue}
 				onclick={() => engine.flashAndRun()}
-				title="Build and flash to virtual RP2350 (Ctrl/Cmd + Enter)"
+				title="Apply settings to virtual RP2350 (Ctrl/Cmd + Enter)"
 				class="bg-amber-500 font-semibold text-zinc-950 shadow-xs hover:bg-amber-400 {dirty
 					? 'ring-2 ring-amber-400/50 ring-offset-1 ring-offset-background'
 					: ''}"
@@ -416,6 +441,8 @@
 		</span>
 	</footer>
 </div>
+
+{/if}
 
 <style>
 	.zig-highlight :global(.zig-comment) {

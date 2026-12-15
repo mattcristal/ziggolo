@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { coding } from '$lib/learning/coding.svelte';
 	import HowItWorks from '$lib/components/HowItWorks.svelte';
 	import GlossaryText from '$lib/components/GlossaryText.svelte';
 	import { engine } from '$lib/sim/engine.svelte';
@@ -83,7 +84,7 @@
 					{@render feedback()}
 				{/if}
 			{:else if activePage === 'code'}
-				{@render feedback()}
+				{#if coding.mode === 'full'}{@render feedback()}{/if}
 				<div class="flex flex-col gap-4">
 					<Card.Root class="flex min-h-[600px] flex-col gap-0 overflow-hidden py-0">
 						{#await import('$lib/components/MicroZigEditor.svelte') then { default: MicroZigEditor }}
@@ -91,7 +92,7 @@
 						{/await}
 					</Card.Root>
 
-					{#if !engine.serialConnected}
+					{#if coding.mode === 'full' && !engine.serialConnected}
 						<Card.Root size="sm">
 							<Card.Content class="flex flex-wrap items-center justify-between gap-3 py-1">
 								<div class="flex flex-wrap items-center gap-3 text-xs">

@@ -1,4 +1,4 @@
-import { parseFirmwareSource } from './firmwareParser';
+import { inspectFirmware, parseFirmwareSource } from './firmwareParser';
 import { hexToRgb } from './metrics';
 import { FIRMWARE_EXAMPLES, OFFICE_LUX } from './presets';
 import { executeVirtualCommand } from './serialCommands';
@@ -323,7 +323,7 @@ export class ZiggoloEngine {
 	}
 
 	public get draftConfig(): ParsedFirmwareConfig {
-		return this.parseFirmwareSource(this.code);
+		return inspectFirmware(this.code).config ?? this.parsedConfig;
 	}
 
 	public get uptimeMs(): number {
@@ -497,8 +497,20 @@ export class ZiggoloEngine {
 		return parseFirmwareSource(source, activeEx?.mode ?? 'dashboard');
 	}
 
+	private applySketch(source: string): boolean {
+		const checked = inspectFirmware(source);
+		if (checked.error) {
+			this.appendSerial('error', checked.error.message + ' ' + checked.error.detail);
+			return false;
+		}
+		this.flashedCode = source;
+		this.parsedConfig = checked.config;
+		this.activeExampleId = checked.example.id;
+		return true;
+	}
+
 	public flashAndRun(): void {
-		if (this.serialConnected) return;
+		if (this.serialConnected || !this.applySketch(this.code)) return;
 		this.stopLoop();
 		this.clearPendingTimers();
 		if (!this.usbConnected) {
@@ -509,10 +521,8 @@ export class ZiggoloEngine {
 		this.bootloaderMode = false;
 		this.bootselPressed = false;
 		this.firmwareStatus = 'flashing';
-		this.flashedCode = this.code;
-		this.parsedConfig = this.parseFirmwareSource(this.code);
 
-		this.appendSerial('sys', '$ zig build -Doptimize=ReleaseSmall (target: rp2350 / MicroZig)');
+		this.appendSerial('sys', 'Simulation only • Applying preset settings to the virtual board.');
 		this.redLedOn = true;
 		this.neoPixel = { r: 247, g: 164, b: 29 };
 		this.scheduleFlash();
@@ -521,12 +531,7 @@ export class ZiggoloEngine {
 	private scheduleFlash(): void {
 		this.flashTimer = setTimeout(() => {
 			this.flashTimer = null;
-			const kb = (14.2 + (this.code.length % 70) / 10).toFixed(1);
-			this.appendSerial(
-				'sys',
-				`Built zig-out/firmware/ziggolo.uf2 (${kb} KB) — Flashing RP2350 Flash (8 MB QSPI)...`
-			);
-			this.bootVirtualBoard();
+			this.bootVirtualBoard(this.flashedCode);
 		}, 260);
 	}
 
@@ -573,7 +578,8 @@ export class ZiggoloEngine {
 		});
 	}
 
-	private bootVirtualBoard(): void {
+	private bootVirtualBoard(source = this.code): void {
+		if (!this.applySketch(source)) this.appendSerial('warn', 'Restarting the last supported program.');
 		this.stopLoop();
 		this.clearPendingTimers();
 		this.bootTimeMs = Date.now();
@@ -581,8 +587,6 @@ export class ZiggoloEngine {
 		this.lastI2CError = null;
 		this.running = true;
 		this.firmwareStatus = 'running';
-		this.flashedCode = this.code;
-		this.parsedConfig = this.parseFirmwareSource(this.code);
 
 		this.appendSerial(
 			'info',
