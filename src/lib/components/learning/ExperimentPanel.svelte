@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { useEngine } from '$lib/sim/context';
-	import { channels, configureRoom, roomLimits } from '$lib/learning/activities';
+	import { channels, configureRoom, roomLimits, configureWarning, warningLimits } from '$lib/learning/activities';
 	import type { OnboardingStepId } from '$lib/data/onboardingSteps';
 	import type { Step } from '$lib/learning/types';
 	import { onboarding } from '$lib/stores/onboarding.svelte';
@@ -14,7 +14,7 @@
 	let panel = $derived(step.panel);
 	let s = $derived(e.usbConnected ? e.latest : null);
 	let guided: OnboardingStepId | undefined = $derived(!e.usbConnected ? 'power_usb' : !e.cable1Connected && panel !== 'board' ? 'connect_bh1750'
-		: panel === 'light' ? 'try_light' : panel !== 'board' && !e.cable2Connected ? 'connect_bme280' : undefined);
+		: panel === 'lamp' ? undefined : panel === 'light' ? 'try_light' : panel !== 'board' && !e.cable2Connected ? 'connect_bme280' : undefined);
 	const colors: Record<string, string> = { '#6c63ff': 'Purple', '#10d694': 'Green', '#ff4444': 'Red', '#f43f5e': 'Pink' };
 	function sample(action: () => void) {
 		action();
@@ -22,7 +22,7 @@
 	}
 </script>
 
-{#if panel && ['board','light','weather','room'].includes(panel)}
+{#if panel && ['board','light','weather','room','lamp','thermometer'].includes(panel)}
 	<div inert={!step.goal}>
 		<HardwareWorkbench variant="learn" guidedStep={step.goal ? guided : undefined} />
 	</div>
@@ -37,7 +37,7 @@
 			{:else if panel !== 'board'}
 				{#if !e.cable1Connected}
 					<Button onclick={() => sample(() => e.toggleCable1())}>Connect the light sensor</Button>
-				{:else if panel !== 'light' && !e.cable2Connected && step.goal !== 'missing'}
+				{:else if panel !== 'light' && panel !== 'lamp' && !e.cable2Connected && step.goal !== 'missing'}
 					<Button onclick={() => sample(() => e.toggleCable2())}>Connect the weather sensor</Button>
 				{:else if step.goal === 'missing' && e.cable2Connected}
 					<Button onclick={() => sample(() => e.toggleCable2())}>Disconnect the weather sensor</Button>
@@ -49,7 +49,13 @@
 		<SensorConnectedDialog />
 	{/if}
 {/if}
-{#if step.goal === 'configure' && e.bme280Powered}
+{#if step.goal === 'warning' && e.bme280Powered}
+	<div class="my-3 flex flex-wrap gap-2">
+		{#each warningLimits as limit}
+			<Button variant="outline" aria-pressed={e.parsedConfig.tempWarnC === limit} onclick={() => configureWarning(e, limit)}>Warn at {limit} °C</Button>
+		{/each}
+	</div>
+{:else if (step.goal === 'configure' && e.bme280Powered) || (step.goal === 'lamp' && e.bh1750Powered)}
 	<p class="text-sm">Choose when the room should count as dark. This updates the virtual program.</p>
 	<div class="mt-3 flex flex-wrap gap-2">
 		{#each roomLimits as limit}
@@ -63,10 +69,11 @@
 	<div class="overflow-x-auto">{#await import('../MicroZigEditor.svelte') then { default: MicroZigEditor }}
 		<MicroZigEditor guided />
 	{/await}</div>
-{:else if panel && ['weather','chart','room','bus'].includes(panel) && e.bme280Powered && step.goal && !['repair','missing','configure'].includes(step.goal)}
+{:else if panel && ['weather','chart','room','bus','lamp','thermometer'].includes(panel) &&
+	(panel === 'lamp' ? e.bh1750Powered : e.bme280Powered) && step.goal && !['repair','missing','configure','lamp','warning'].includes(step.goal)}
 	<div class="my-4 grid gap-4 sm:grid-cols-2">
 		{#each channels as [field, label, min, max, unit]}
-			{#if panel === 'weather' ? field !== 'lux' : panel === 'chart' ? field === 'tempC' : field === 'lux' || field === 'tempC'}
+			{#if panel === 'lamp' ? field === 'lux' : panel === 'thermometer' ? field === 'tempC' : panel === 'weather' ? field !== 'lux' : panel === 'chart' ? field === 'tempC' : field === 'lux' || field === 'tempC'}
 				<label class="text-sm font-medium">{label} · {e.env[field]} {unit}
 					<input type="range" class="block h-10 w-full accent-amber-600" {min} {max} value={e.env[field]}
 						oninput={event => { e.env[field] = event.currentTarget.valueAsNumber; e.sampleEnvironment(); }} />
@@ -87,8 +94,9 @@
 				<span>{s.lux == null ? 'No light reading' : s.lux.toFixed(1) + ' lux'}</span>
 				{#if s.temp_c != null}
 					<span>{s.temp_c.toFixed(1)} °C</span><span>{s.hum_pct?.toFixed(1)} %</span><span>{s.press_hpa?.toFixed(1)} hPa</span>
-				{:else if panel}<span>No weather readings</span>{/if}
-				{#if panel === 'editor' || panel === 'room' || panel === 'dashboard' || (!panel && s.press_hpa == null)}<span>Light threshold · {e.parsedConfig.luxDarkThreshold} lux</span>{/if}
+				{:else if panel && panel !== 'lamp'}<span>No weather readings</span>{/if}
+				{#if panel === 'thermometer' || panel === 'room'}<span>Heat warning · {e.parsedConfig.tempWarnC} °C</span>{/if}
+				{#if panel === 'lamp' || panel === 'editor' || panel === 'room' || panel === 'dashboard' || (!panel && s.press_hpa == null)}<span>Light threshold · {e.parsedConfig.luxDarkThreshold} lux</span>{/if}
 			{/if}
 		{/if}
 	</div>

@@ -1,6 +1,6 @@
 import type { ZiggoloEngine } from '../sim/engine.svelte';
 import { OFFICE_LUX } from '../sim/presets';
-import { roomLimits } from './activities';
+import { roomLimits, warningLimits } from './activities';
 import type { Step } from './types';
 
 export function canAdvance(step: Step, e: ZiggoloEngine, choice?: number): boolean {
@@ -14,12 +14,24 @@ export function canAdvance(step: Step, e: ZiggoloEngine, choice?: number): boole
 	const threshold = e.parsedConfig.luxDarkThreshold;
 	const loaded = !e.hasUnflashedChanges && e.parsedConfig.mode === 'dashboard';
 	switch (step.goal) {
+		case 'lamp': return loaded && roomLimits.includes(threshold) && s.neopixel === '#10d694';
+		case 'daylight': return loaded && roomLimits.includes(threshold) && e.env.lux > OFFICE_LUX &&
+			s.lux > OFFICE_LUX && s.neopixel === '#10d694';
 		case 'dark': return dark && e.env.lux < threshold && s.lux < threshold;
 		case 'bright': return s.neopixel === '#10d694' && e.env.lux >= threshold && s.lux >= threshold;
 		case 'missing': return !e.cable2Connected && !s.bme280_ok && s.temp_c === null;
 	}
 	if (!e.cable2Connected || !s.bme280_ok || s.temp_c === null || s.hum_pct === null || s.press_hpa === null) return false;
 	switch (step.goal) {
+		case 'warning':
+		case 'normal':
+		case 'hot': {
+			const limit = e.parsedConfig.tempWarnC;
+			if (!loaded || !warningLimits.includes(limit)) return false;
+			if (step.goal === 'hot') return s.neopixel === '#ff4444' && e.env.tempC >= limit && s.temp_c >= limit;
+			return s.neopixel === '#10d694' && s.temp_c < limit && (step.goal === 'warning' ||
+				(e.env.tempC >= 18 && e.env.tempC <= 21 && Math.abs(e.env.tempC - s.temp_c) < 0.1));
+		}
 		case 'pressure': return e.env.pressHpa < 1000 && s.press_hpa < 1000;
 		case 'tropical': return e.env.tempC >= 30 && e.env.humPct >= 70 && s.temp_c >= 29.95 && s.hum_pct >= 69.9;
 		case 'messages': return s.lux < 300 && s.temp_c > 26 && e.env.lux < 300 && e.env.tempC > 26 &&
@@ -30,6 +42,7 @@ export function canAdvance(step: Step, e: ZiggoloEngine, choice?: number): boole
 		case 'repair': return !e.lastI2CError;
 		case 'configure': return loaded && roomLimits.includes(threshold) && s.neopixel === '#10d694';
 		case 'night': return dark && e.env.lux < threshold && s.lux < threshold;
+		case 'inspect':
 		case 'heat': return s.neopixel === '#ff4444' && s.temp_c >= 28 && e.env.tempC >= 28 && e.env.lux < threshold && s.lux < threshold;
 	}
 }

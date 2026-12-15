@@ -29,7 +29,7 @@ export const lessons = [
 		explain('USB supplies energy. The chip starts its stored program and repeats a set of instructions. One instruction switches the red light each time.'),
 		ask('Which sign shows that this program keeps repeating?', ['The red light blinks', 'The cable stays plugged in'], 0, 'A cable can supply power even when a program is paused. Look for an action that repeats.', 'board'),
 	], 'You started a microcontroller and used a blinking light to check that its program was running.', 'light'),
-	lesson('light', 'How does a light sensor work?', 3, unplugged, ['Measure light', 'Control an LED'], [
+	lesson('light', 'Discover light', 3, unplugged, ['Measure light', 'Control an LED'], [
 		learn('A sensor turns a change in the world into a reading. This one measures how much light reaches it in units called lux. A sunny desk gets more lux than a bedside table at night.', { sensor: 'sensor', lux: 'lux' }),
 		predict('What will happen to the reading if you close the blinds?', ['It will rise', 'It will fall'], 1, 'Blinds block some of the light reaching the sensor. Less light means fewer lux.'),
 		experiment('Connect the light sensor. Dim the room until the board LED turns purple.', 'light', 'dark', 'Try Dark room. The program treats a reading below 80 lux as dark.'),
@@ -37,7 +37,7 @@ export const lessons = [
 		explain('The sensor reports a number. The program compares it with a limit called a threshold. Below 80 lux it picks purple. At 80 or above it picks green.', { threshold: 'threshold' }),
 		apply('Use the brightness slider to turn the LED green again.', 'light', 'bright', 'Drag right until the sensor reads well above 80 lux.'),
 	], 'You crossed a light threshold in both directions, just like an automatic night light.', 'weather'),
-	lesson('weather', 'Measuring the weather', 4, { ...both, weather: false }, ['Read three measurements', 'Recreate a tropical afternoon'], [
+	lesson('weather', 'Measure the weather', 4, { ...both, weather: false }, ['Read three measurements', 'Recreate a tropical afternoon'], [
 		learn('Temperature tells you how warm the air is. Relative humidity tells you how close the air is to saturation at that temperature. At 100%, water can start forming droplets. Air pressure is the push of air on a surface.', { temperature: 'temperature', humidity: 'relative humidity', pressure: 'air pressure' }),
 		predict('Which reading tells you how warm a greenhouse is?', ['Temperature', 'Air pressure', 'Relative humidity'], 0, 'Look for degrees Celsius (°C). Pressure measures a push and humidity describes moisture.'),
 		experiment('Connect the weather sensor. Lower the air pressure below 1000 hectopascals (hPa), as you might see during a storm.', 'weather', 'pressure', 'Move the air pressure slider to the left. Try 980 hPa.'),
@@ -45,7 +45,7 @@ export const lessons = [
 		explain('One sensor reports three different properties of air. The simulator lets you change each separately so you can see which reading responds.'),
 		apply('Make a warm, humid greenhouse. Reach at least 30 °C and 70% relative humidity together.', 'weather', 'tropical', 'Move both temperature and humidity to the right. Pressure can stay low.'),
 	], 'You read temperature, humidity and pressure and used two readings to describe a greenhouse.', 'bus'),
-	lesson('bus', 'How sensors communicate', 4, both, ['Follow a message', 'Match a reading to its source'], [
+	lesson('bus', 'Connect multiple sensors', 4, both, ['Follow a message', 'Match a reading to its source'], [
 		learn('The board asks each sensor for numbers over shared wires. This way of talking is called I2C. Like a house number, each I2C address tells the board which sensor to ask.', { i2c: 'I2C', address: 'I2C address' }),
 		predict('The board calls the light sensor’s address. Who should reply?', ['Both sensors', 'Only the light sensor'], 1, 'Both hear the request. Only the device with the matching address answers.'),
 		experiment('Dim the light below 300 lux, then warm the air above 26 °C. Watch each reading change. Follow the messages below the readings.', 'bus', 'messages', 'Try 200 lux and 29 °C. Each numbered line shows a reply. A byte is a small group of data bits.'),
@@ -53,7 +53,7 @@ export const lessons = [
 		explain('The sensors take turns on the shared wires. The board knows which measurement it received because it knows which address it asked.'),
 		ask('Which sensor sent the temperature reading in °C?', ['Light at 0x23', 'Weather at 0x76'], 1, 'The light sensor only reports lux. Look for the other address.', 'bus'),
 	], 'You traced two sensors sharing a connection and matched a temperature to its address.', 'program'),
-	lesson('program', 'Your first program', 5, both, ['Edit a constant', 'Test a new threshold'], [
+	lesson('program', 'Write your first program', 5, both, ['Edit a constant', 'Test a new threshold'], [
 		learn('A program is a list of instructions. A named value that stays fixed while the program runs is a constant. Here LUX_DARK_THRESHOLD sets the light level below which the LED turns purple.', { program: 'program', constant: 'constant' }),
 		predict('At 640 lux, is the room below a threshold of 200 lux?', ['Yes', 'No'], 1, '640 is greater than 200. The program only chooses purple below the threshold.'),
 		experiment('In the MicroZig editor change LUX_DARK_THRESHOLD from 80.0 to 200.0. Select Flash & Run to start the edited program on this virtual board.', 'editor', 'edit', 'Find the line starting with pub const LUX_DARK_THRESHOLD. Change only the number before the semicolon.', { microzig: 'MicroZig' }),
@@ -61,7 +61,7 @@ export const lessons = [
 		explain('Editing a constant changes the rule when you run the program again. Both limits so far are below the office reading, so the room still counts as bright.'),
 		apply('Keep the same office lighting. Edit the threshold again and run the program to make the LED purple.', 'editor', 'office', 'The threshold needs to be higher than 640. Try 800.0 and select Flash & Run.'),
 	], 'You changed a decision in a running simulation by editing a constant and testing it twice.', 'data'),
-	lesson('data', 'Understanding sensor data', 3, both, ['Read a line chart', 'Explain a trend'], [
+	lesson('data', 'Understand sensor data', 3, both, ['Read a line chart', 'Explain a trend'], [
 		learn('The dashboard plots sensor data from left to right over time. Higher points mean larger numbers. A steep climb means a quick increase, like opening a warm oven near the sensor.', { data: 'sensor data' }),
 		predict('Where will a warmer reading appear?', ['Higher on the temperature chart', 'Lower on the chart'], 0, 'The vertical direction represents temperature. Larger values go higher.'),
 		experiment('Raise the temperature from room temperature to at least 32 °C. Look at the temperature line on the dashboard.', 'chart', 'rise', 'If the line has become flat, cool below 25 °C first, then warm it up again.'),
@@ -69,7 +69,7 @@ export const lessons = [
 		explain('Each point records one measurement. Real sensors can vary slightly even in steady air. This small variation is called noise. We left noise off here to make the larger change easy to see.'),
 		ask('Which change in the chart did your action cause?', ['A fall because time passed', 'A climb because I warmed the air', 'A climb because humidity rose'], 1, 'Time moves the line to the right. Think about which control you moved and how the temperature changed.', 'dashboard'),
 	], 'You connected a rise on the chart to a change in the room and distinguished it from small variations.', 'repair'),
-	lesson('repair', 'Finding and fixing problems', 3, both, ['Locate a missing signal', 'Verify a repair'], [
+	lesson('repair', 'Solve a problem', 3, both, ['Locate a missing signal', 'Verify a repair'], [
 		learn('A missing reading means the board did not get a measurement. It is different from a reading of zero. Compare working and missing readings to narrow down the problem.', { board: 'board' }),
 		predict('The weather sensor is last in the chain. What should still work if we unplug only its cable?', ['Light readings', 'Weather readings only'], 0, 'The light sensor is closer to the board. Its cable stays connected.'),
 		experiment('Check that both sensors report values. Disconnect the weather sensor to simulate a loose cable.', 'weather', 'missing', 'Use Disconnect the weather sensor or select the cable between the two sensors.'),

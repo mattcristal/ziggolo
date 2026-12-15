@@ -7,7 +7,7 @@
 	import { advance, prepare, type Progress } from '$lib/learning/progress';
 	import { phases, type Lesson } from '$lib/learning/types';
 	import { canAdvance } from '$lib/learning/evaluation';
-	import { lessons } from '$lib/learning/lessons';
+	import { journey, discoveries } from '$lib/learning/journey';
 	import { Button } from '../ui/button';
 	import ContextFeedback from './ContextFeedback.svelte';
 	import ExperimentPanel from './ExperimentPanel.svelte';
@@ -22,7 +22,7 @@
 	untrack(() => prepare(engine, lesson, entry));
 	onDestroy(() => engine.destroy());
 	let step = $derived(lesson.steps[entry.index]);
-	let next = $derived(lessons.find(l => l.id === lesson.next));
+	let next = $derived(journey[journey.indexOf(lesson) + 1]);
 	let choice = $state<number>();
 	let ready = $derived(step && canAdvance(step, engine, choice));
 	let heading = $state<HTMLHeadingElement>();
@@ -37,30 +37,44 @@
 	}
 </script>
 
-<ol class="mb-7 grid grid-cols-6 gap-1 text-xs sm:gap-2 sm:text-sm" aria-label="Lesson progress">
-	{#each phases as phase, i}
-		{@const current = step?.phase === phase}
-		<li aria-current={current ? 'step' : undefined} class="border-t-4 pt-2 {current ? 'border-amber-500 font-semibold' : !step || i < phases.indexOf(step.phase) ? 'border-emerald-500' : 'border-muted text-muted-foreground'}">
-			<span class="sm:hidden">{i+1}</span><span class="sr-only sm:not-sr-only">{phase}</span>
-		</li>
-	{/each}
-</ol>
-<div class="mb-4">
-	<HowItWorks topic={lesson.id === 'weather' ? 'weather' : ['bus', 'repair'].includes(lesson.id) ? 'bus' : 'light'} />
-</div>
-<details class="mb-5 text-sm">
-	<summary class="w-fit cursor-pointer font-medium">Review activities</summary>
-	<ol class="mt-3 space-y-3">
-		{#each lesson.steps as activity, index}
-			<li class="grid gap-1 sm:grid-cols-[8rem_1fr]">
-				<span class="font-semibold">{index < entry.index ? 'Completed' : index === entry.index && entry.skipped ? 'Skipped' : 'Unfinished'}</span>
-				<span class="max-w-prose text-muted-foreground">{activity.phase} · {activity.text}</span>
+{#if lesson.project}
+	<div class="mb-6 space-y-2 rounded-xl bg-muted/60 p-4 text-sm">
+		<p><strong>Goals</strong> · {lesson.objectives.join(' · ')}</p>
+		<p><strong>Parts</strong> · {lesson.project.components}</p>
+		<ol class="space-y-2 pt-2" aria-label="Project checklist">
+			{#each lesson.steps as item, i}
+				<li aria-current={i === entry.index ? 'step' : undefined} class="flex gap-2 text-muted-foreground aria-current:font-medium aria-current:text-foreground">
+					<span class="shrink-0">{i < entry.index ? 'Done' : i+1 + '.'}</span>{item.text}
+				</li>
+			{/each}
+		</ol>
+	</div>
+{:else}
+	<ol class="mb-7 grid grid-cols-6 gap-1 text-xs sm:gap-2 sm:text-sm" aria-label="Lesson progress">
+		{#each phases as phase, i}
+			{@const current = step?.phase === phase}
+			<li aria-current={current ? 'step' : undefined} class="border-t-4 pt-2 {current ? 'border-amber-500 font-semibold' : !step || i < phases.indexOf(step.phase) ? 'border-emerald-500' : 'border-muted text-muted-foreground'}">
+				<span class="sm:hidden">{i+1}</span><span class="sr-only sm:not-sr-only">{phase}</span>
 			</li>
 		{/each}
 	</ol>
-</details>
+	<div class="mb-4">
+		<HowItWorks topic={lesson.id === 'weather' ? 'weather' : ['bus', 'repair'].includes(lesson.id) ? 'bus' : 'light'} />
+	</div>
+	<details class="mb-5 text-sm">
+		<summary class="w-fit cursor-pointer font-medium">Review activities</summary>
+		<ol class="mt-3 space-y-3">
+			{#each lesson.steps as activity, index}
+				<li class="grid gap-1 sm:grid-cols-[8rem_1fr]">
+					<span class="font-semibold">{index < entry.index ? 'Completed' : index === entry.index && entry.skipped ? 'Skipped' : 'Unfinished'}</span>
+					<span class="max-w-prose text-muted-foreground">{activity.phase} · {activity.text}</span>
+				</li>
+			{/each}
+		</ol>
+	</details>
+{/if}
 {#key entry.index}
-	<h2 bind:this={heading} tabindex="-1" id="guided-setup-title" class="scroll-mt-32 text-xl font-semibold outline-none">{step?.phase ?? 'Lesson complete'}</h2>
+	<h2 bind:this={heading} tabindex="-1" id="guided-setup-title" class="scroll-mt-32 text-xl font-semibold outline-none">{lesson.project ? step ? 'Test ' + (entry.index+1) : 'Project complete' : step?.phase ?? 'Lesson complete'}</h2>
 	{#if step}
 		<p class="my-4 max-w-[66ch] text-lg leading-relaxed">
 			<GlossaryText text={step.text} terms={step.terms ?? {}} />
@@ -77,19 +91,29 @@
 			<ContextFeedback {step} {ready} {choice} />
 		{/if}
 		<div class="mt-5 flex flex-wrap items-center gap-3">
-			<Button class="ziggolo-primary min-h-11 px-5" disabled={!ready} onclick={proceed}>{entry.index === lesson.steps.length-1 ? 'Finish lesson' : 'Continue'}</Button>
+			<Button class="ziggolo-primary min-h-11 px-5" disabled={!ready} onclick={proceed}>{entry.index === lesson.steps.length-1 ? lesson.project ? 'Finish project' : 'Finish lesson' : 'Continue'}</Button>
 			{#if entry.skipped}
 				<Button variant="ghost" onclick={() => entry.skipped = false}>Resume skipped lesson</Button>
 			{:else}
-				<Button variant="ghost" onclick={() => { entry.skipped = true; if (next) openLesson(next.id); }}>Skip lesson</Button>
+				<Button variant="ghost" onclick={() => { entry.skipped = true; openLesson(next?.id ?? ''); }}>Skip {lesson.project ? 'project' : 'lesson'}</Button>
 			{/if}
 		</div>
 	{:else}
-		<p class="my-4 max-w-prose leading-relaxed">{lesson.summary}</p>
-		{#if next}
-			<Button class="ziggolo-primary min-h-11 whitespace-normal" onclick={() => openLesson(next.id)}>Next · {next.title}</Button>
-		{:else}
-			<Button class="ziggolo-primary" href="#dashboard">Explore the Playground dashboard</Button>
-		{/if}
+		<div class="my-5 max-w-prose space-y-3 leading-relaxed">
+			<p class="font-semibold text-emerald-700 dark:text-emerald-300">Nice work!</p>
+			<p>{lesson.summary}</p>
+			<p><strong>Key concepts</strong> · {discoveries[lesson.id][0]}</p>
+			<p>{discoveries[lesson.id][1]}</p>
+			{#if lesson.project}<p><strong>Try next</strong> · {lesson.project.extension}</p>{/if}
+		</div>
+		<div class="flex flex-wrap gap-2">
+			{#if next}
+				<Button class="ziggolo-primary min-h-11 whitespace-normal" onclick={() => openLesson(next.id)}>Next · {next.title}</Button>
+			{:else}
+				<Button class="ziggolo-primary" href="#learn">Review your progress</Button>
+			{/if}
+			<Button variant="outline" onclick={() => openLesson(lesson.id, true)}>Replay</Button>
+			<Button variant="ghost" href="#workbench">Explore freely</Button>
+		</div>
 	{/if}
 {/key}

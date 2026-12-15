@@ -18,3 +18,11 @@ export function configureRoom(engine: ZiggoloEngine, limit: number) {
 	engine.code = programWithLimit(limit);
 	engine.flashAndRun();
 }
+
+export const warningLimits = [26, 32];
+
+export function configureWarning(engine: ZiggoloEngine, limit: number) {
+	engine.code = FIRMWARE_EXAMPLES[0].code.replace(/(TEMP_WARN_C: f32 = )[0-9.]+/,
+		(_, prefix) => prefix + limit.toFixed(1));
+	engine.flashAndRun();
+}

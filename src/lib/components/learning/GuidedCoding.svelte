@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import Play from '@lucide/svelte/icons/play';
 	import Lightbulb from '@lucide/svelte/icons/lightbulb';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
@@ -10,7 +10,19 @@
 	import { provideEngine } from '$lib/sim/context';
 	import { rgbToHex } from '$lib/sim/metrics';
 
+	import { loadProgress, saveProgress } from '$lib/learning/storage';
+
 	const board = session.board;
+	let checking = $state(false);
+	$effect(() => {
+		if (!checking || !session.passed) return;
+		checking = false;
+		const progress = untrack(loadProgress);
+		if (!progress.coding.includes(session.index)) {
+			progress.coding.push(session.index);
+			saveProgress(progress);
+		}
+	});
 	provideEngine(board);
 	onMount(() => {
 		board.start();
@@ -21,6 +33,7 @@
 	let resultPanel = $state<HTMLDivElement>();
 	async function run() {
 		session.run();
+		checking = true;
 		await tick();
 		if (resultPanel && resultPanel.getBoundingClientRect().top > innerHeight / 2) {
 			resultPanel.scrollIntoView({ block: 'start' });

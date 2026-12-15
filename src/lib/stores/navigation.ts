@@ -1,5 +1,5 @@
 import { isTermId, type TermId } from '../data/glossary';
-import { lessons } from '../learning/lessons';
+import { journey } from '../learning/journey';
 
 export const PLAYGROUND_PAGES = ['workbench', 'code', 'console', 'environment', 'dashboard'] as const;
 export type PageTab = (typeof PLAYGROUND_PAGES)[number];
@@ -23,7 +23,7 @@ function readRoute(hash: string): AppRoute | undefined {
 	if (value === 'welcome' || value === 'learn' || value === 'reference') return { view: value };
 	const destination = value.slice(value.indexOf('/') + 1);
 	if (value.startsWith('reference/') && isTermId(destination)) return { view: 'reference', term: destination };
-	if (value.startsWith('learn/') && lessons.some(item => item.id === destination)) return { view: 'learn', lesson: destination };
+	if (value.startsWith('learn/') && journey.some(item => item.id === destination)) return { view: 'learn', lesson: destination };
 	if (value === 'playground') return { view: 'playground', page: 'workbench' };
 	if (value === 'console/i2c') return { view: 'playground', page: 'console', consoleTab: 'i2c' };
 	if (isPlaygroundPage(value)) return { view: 'playground', page: value };

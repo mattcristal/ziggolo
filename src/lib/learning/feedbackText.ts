@@ -63,6 +63,12 @@ export function program(c: ParsedFirmwareConfig) {
 export function achieved(goal: Goal, c: ParsedFirmwareConfig) {
 	const results: Record<Goal, string> = {
 		power: running.text,
+		lamp: program(c).text,
+		daylight: lightRule(c.luxDarkThreshold, false).text,
+		warning: program(c).text,
+		normal: `The reading is below ${c.tempWarnC} °C, so the warning stays off.`,
+		hot: heatRule(c.tempWarnC).text,
+		inspect: heatRule(c.tempWarnC).text,
 		dark: lightRule(c.luxDarkThreshold, true).text,
 		bright: lightRule(c.luxDarkThreshold, false).text,
 		pressure: 'The air pushes less on the sensor. Its pressure reading dropped below 1000 hPa.',
