@@ -15,6 +15,7 @@
 	import SourceEditor from './SourceEditor.svelte';
 	import SettingsBar from './SettingsBar.svelte';
 	import LiveBoard from './LiveBoard.svelte';
+	import FollowCode from './FollowCode.svelte';
 	import Output from './Output.svelte';
 
 	let { lesson }: { lesson: boolean } = $props();
@@ -120,6 +121,9 @@
 				onclick={() => editCommand('search')}><Search /></Button>
 			<Button size="icon" variant="ghost" aria-label="Editor options" title="Editor options" aria-expanded={options} onclick={() => options = !options}><Sliders /></Button>
 		</div>
+		{#if !engine.serialConnected}
+			<FollowCode source={engine.code} cycle={engine.latestCycle} {fontSize} />
+		{/if}
 		<Button class="ml-auto max-sm:h-8 max-sm:px-2 max-sm:text-xs bg-orange-400 font-semibold text-slate-950 hover:bg-orange-300" size="lg" {disabled}
 			onclick={run} title="Apply to the virtual board (Ctrl or Cmd + Enter)"><Play class="fill-current" />Flash &amp; Run</Button>
 	</div>

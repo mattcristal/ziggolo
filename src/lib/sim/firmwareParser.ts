@@ -167,7 +167,7 @@ function mismatch(source: string, lines: ReturnType<typeof sketch>['lines'], tem
 }
 
 type Inspection = { settings: Setting[] } & (
-  | { config: ParsedFirmwareConfig; example: FirmwareExample; error?: never }
+  | { lines: SourceRange[]; config: ParsedFirmwareConfig; example: FirmwareExample; error?: never }
   | { config?: never; example?: never; error: FirmwareIssue }
 );
 
@@ -198,5 +198,5 @@ export function inspectFirmware(source: string, preferredId?: string): Inspectio
     bh1750Addr: read('BH1750_ADDR', 0x23),
     bme280Addr: read('BME280_ADDR', 0x76),
   };
-  return { config, settings, example: template.example };
+  return { lines, config, settings, example: template.example };
 }

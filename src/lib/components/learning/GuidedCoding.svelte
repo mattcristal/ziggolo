@@ -6,6 +6,7 @@
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import { Button } from '../ui/button';
+	import FollowCode from '../editor/FollowCode.svelte';
 	import BoardGraphic from '../editor/BoardGraphic.svelte';
 	import { highlightZig } from '$lib/utils/zigHighlight';
 	import { coding as session, addresses, challenges, explanations, experiments, rooms } from '$lib/learning/coding.svelte';
@@ -154,6 +155,7 @@
 				<span class="flex items-center gap-2"><span class="size-3 rounded-full" style:background={color}></span>
 					{cycle ? rule === 'scan' ? 'Scanner' : rule === 'heat' ? 'Red' : rule === 'dark' ? 'Purple' : 'Green' : 'Last program'}</span>
 			</div>
+			{#if cycle}<FollowCode source={session.source} {cycle} />{/if}
 			<div class="mx-auto max-w-72"><BoardGraphic {color} runId={cycle ? runId : 0} led={!!sample} /></div>
 			{#if !cycle}
 				<p class="text-muted-foreground">Choose a prediction and run the program to see what happens. It’s fine to guess.</p>

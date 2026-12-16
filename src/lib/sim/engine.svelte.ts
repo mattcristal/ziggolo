@@ -679,7 +679,7 @@ export class ZiggoloEngine {
 			lightOnly,
 		});
 
-		this.recording = { config: { ...config }, wiring: this.wiring, lightOnly, result };
+		this.recording = { flashedCode: this.flashedCode, config: { ...config }, wiring: this.wiring, lightOnly, result };
 
 		if (result.transactions.length > 0) {
 			const stamped: I2CTransaction[] = result.transactions.map((tx) => ({

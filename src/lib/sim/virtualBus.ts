@@ -32,6 +32,8 @@ export type LedDecision =
 	| { rule: 'missing' | 'heat' | 'dark' | 'default' };
 
 export interface CycleRecording {
+	/** Only actual engine polls carry source. Trials have no flashed program. */
+	flashedCode?: string;
 	config: ParsedFirmwareConfig;
 	wiring: BusWiringState;
 	lightOnly: boolean;
