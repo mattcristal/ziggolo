@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChipExplorer from '../guides/ChipExplorer.svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import HowItWorks from '$lib/components/HowItWorks.svelte';
 	import GlossaryText from '$lib/components/GlossaryText.svelte';
@@ -74,6 +75,7 @@
 		<p class="motion-enter my-4 max-w-[66ch] wrap-anywhere text-lg leading-relaxed">
 			<GlossaryText text={step.text} terms={step.terms ?? {}} />
 		</p>
+		{#if lesson.id === 'board' && step.phase === 'Learn'}<ChipExplorer />{/if}
 		<ExperimentPanel {step} />
 		{#if step.question}
 			<div class="my-4 grid max-w-xl gap-2">

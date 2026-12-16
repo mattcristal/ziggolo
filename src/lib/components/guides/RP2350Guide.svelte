@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChipExplorer from './ChipExplorer.svelte';
 	import { rpDetails, adcExample, datasheet, featherPinouts, hstxNote, rpStats } from '$lib/data/hardwareDocs';
 	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import { Badge } from '$lib/components/ui/badge/index.js';
@@ -108,6 +109,7 @@
 </script>
 
 <div class="flex flex-col gap-5">
+	<ChipExplorer />
 	<div
 		class="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-card to-sky-500/10 p-5"
 	>

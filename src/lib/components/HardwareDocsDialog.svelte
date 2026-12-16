@@ -86,7 +86,7 @@
 					onValueChange={(v) => (docsDialog.activeTab = v as 'overview' | 'specs' | 'wiring')}
 					class="flex flex-col gap-4"
 				>
-					<Tabs.List class="h-9 w-fit bg-muted/70 p-1">
+					<Tabs.List class="h-9 w-fit bg-muted/70 p-1 max-sm:w-full max-sm:h-auto! max-sm:[&>button]:whitespace-normal max-sm:[&>button]:px-1 max-sm:[&_svg]:hidden">
 						<Tabs.Trigger value="overview" class="gap-1.5 px-3 text-xs font-semibold">
 							<BookOpenIcon class="size-3.5" />
 							<span>Overview</span>
