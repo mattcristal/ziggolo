@@ -1,6 +1,8 @@
 import { inspectFirmware } from '../sim/firmwareParser';
-import { journey, projects, discoveries } from './journey';
-import { roomLimits, warningLimits } from './activities';
+import type { Outcome } from './labs';
+import { smartLight } from './microcontroller';
+import { journey, allLessons, allProjects, discoveries } from './journey';
+import { intervals, roomLimits, warningLimits } from './activities';
 import { lessons } from './lessons';
 import type { Lesson, Setup } from './types';
 import type { ZiggoloEngine } from '../sim/engine.svelte';
@@ -31,7 +33,10 @@ function valid(c: Checkpoint, lesson: Lesson, index: number) {
 	if (typeof c.code !== 'string' || !c.code.length || c.code.length > 100000) return false;
 	const { config } = inspectFirmware(c.code);
 	if (!config || config.mode !== 'dashboard' || config.bh1750Addr !== 0x23 || config.bme280Addr !== 0x76) return false;
-	if (lesson.project) {
+	if (lesson === smartLight) {
+		if (index >= 2 && !roomLimits.includes(config.luxDarkThreshold)) return false;
+		if (index >= 3 && !intervals.includes(config.pollIntervalMs)) return false;
+	} else if (lesson.project) {
 		if (!c.light || (lesson.id !== 'night-light' && !c.weather)) return false;
 		if (lesson.id === 'temperature-warning' ? !warningLimits.includes(config.tempWarnC)
 			: !roomLimits.includes(config.luxDarkThreshold) || config.tempWarnC !== 28) return false;
@@ -96,9 +101,9 @@ export function prepare(e: ZiggoloEngine, lesson: Lesson, entry?: Entry) {
 	}
 }
 
-export function advance(entry: Entry, lesson: Lesson, e: ZiggoloEngine, choice?: number) {
+export function advance(entry: Entry, lesson: Lesson, e: ZiggoloEngine, choice?: number, outcome?: Outcome) {
 	const step = lesson.steps[entry.index];
-	if (!step || !canAdvance(step, e, choice)) return false;
+	if (!step || !canAdvance(step, e, choice, outcome)) return false;
 	const { lux, tempC, humPct, pressHpa } = e.env;
 	entry.index++;
 	entry.updated = Date.now();
@@ -128,7 +133,7 @@ export function overview(p: Progress) {
 			Number(b.id === p.active) - Number(a.id === p.active))[0];
 	const activities = started.flatMap(l => l.steps.slice(0, p.entries[l.id].index));
 	const goals = new Set(activities.map(s => s.goal));
-	const built = projects.filter(completed).length;
+	const built = allProjects.filter(completed).length;
 	const milestones = [
 		goals.has('power') && 'First board powered',
 		['dark', 'pressure', 'configure', 'lamp', 'warning'].some(goal => activities.some(s => s.goal === goal)) && 'First sensor connected',
@@ -138,10 +143,10 @@ export function overview(p: Progress) {
 	].filter(Boolean);
 	return {
 		active, next, last, returning: started.length > 0 || p.coding.length > 0, milestones, built,
-		lessons: lessons.filter(completed).length,
+		lessons: allLessons.filter(completed).length,
 		concepts: journey.filter(completed).map(l => discoveries[l.id][0]),
 		activities: activities.length,
-		challenges: activities.filter(s => s.goal).length,
+		challenges: activities.filter(s => s.goal || s.lab).length,
 		total: journey.reduce((sum, l) => sum + l.steps.length, 0),
 	};
 }

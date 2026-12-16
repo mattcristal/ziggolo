@@ -1,4 +1,5 @@
 import { OFFICE_LUX } from '../sim/presets';
+import { chapter, smartLight } from './microcontroller';
 import { lessons } from './lessons';
 import type { Lesson, Step } from './types';
 
@@ -60,9 +61,13 @@ export const projects: Lesson[] = [
 	},
 ];
 
-export const journey = [...lessons, ...projects];
+export const allLessons = [...lessons, ...chapter];
+export const allProjects = [...projects, smartLight];
+export const journey = [...lessons, ...projects, ...chapter, smartLight];
 
 export const discoveries: Record<string, [string, string]> = {
+	...Object.fromEntries(chapter.map(l => [l.id, [l.title, l.example!] as [string, string]])),
+	'smart-night-light': ['Polling, working values and LED control', 'A bedside lamp can check frequently to respond soon after you switch off the room lights.'],
 	board: ['Microcontrollers, USB power and LEDs', 'A blinking status light can tell a technician that a router is running.'],
 	light: ['Brightness, lux and thresholds', 'A street lamp can switch on when daylight fades.'],
 	weather: ['Temperature, relative humidity and pressure', 'Greenhouse growers use these readings to decide when to ventilate.'],

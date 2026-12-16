@@ -1,6 +1,8 @@
 <script lang="ts">
+	import ChipLab from './ChipLab.svelte';
+	import type { Outcome } from '$lib/learning/labs';
 	import { useEngine } from '$lib/sim/context';
-	import { channels, configureRoom, roomLimits, configureWarning, warningLimits } from '$lib/learning/activities';
+	import { measuredGap, channels, configureRoom, roomLimits, configureWarning, warningLimits } from '$lib/learning/activities';
 	import type { OnboardingStepId } from '$lib/data/onboardingSteps';
 	import type { Step } from '$lib/learning/types';
 	import { onboarding } from '$lib/stores/onboarding.svelte';
@@ -9,7 +11,7 @@
 	import LightExperiment from '../LightExperiment.svelte';
 	import SensorConnectedDialog from '../SensorConnectedDialog.svelte';
 
-	let { step }: { step: Step } = $props();
+	let { step, outcome = $bindable(), inside }: { step: Step; outcome: Outcome; inside: boolean } = $props();
 	const e = useEngine();
 	let panel = $derived(step.panel);
 	let s = $derived(e.usbConnected ? e.latest : null);
@@ -22,6 +24,21 @@
 	}
 </script>
 
+{#if step.lab}
+	<ChipLab lab={step.lab} bind:outcome />
+{:else if panel === 'timing' || panel === 'trace'}
+	<div class="mb-5 flex flex-wrap gap-4 rounded-xl bg-muted/60 p-4 text-sm tabular-nums">
+		<span>Program interval · {e.parsedConfig.pollIntervalMs} ms</span>
+		{#if panel === 'timing'}
+			<span>Last measured gap · {measuredGap(e) == null ? 'Waiting for next reading…' : measuredGap(e) + ' ms'}</span>
+			<span>Clock cycles at 150 MHz in this interval · {e.parsedConfig.pollIntervalMs * 0.15} million</span>
+		{:else if s}
+			<span>Brightness · {s.lux} lux</span>
+			<span>Threshold · {e.parsedConfig.luxDarkThreshold} lux</span>
+			<span>LED · {colors[s.neopixel ?? '']}</span>
+		{/if}
+	</div>
+{/if}
 {#if panel && ['board','light','weather','room','lamp','thermometer'].includes(panel)}
 	<div inert={!step.goal}>
 		<HardwareWorkbench variant="learn" guidedStep={step.goal ? guided : undefined} />
@@ -82,7 +99,7 @@
 		{/each}
 	</div>
 {/if}
-{#if (panel && panel !== 'light') || step.phase === 'Observe'}
+{#if !inside && ((panel && panel !== 'light') || step.phase === 'Observe')}
 	<div class="my-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-muted/60 p-4 text-sm font-medium tabular-nums">
 		{#if !e.running || !s}
 			{e.firmwareStatus === 'flashing' ? 'Starting program…' : 'Waiting for the board'}

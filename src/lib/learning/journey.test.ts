@@ -57,7 +57,7 @@ test('each project needs a running board, configured limits, verified measuremen
 	}
 	expect(overview(p)).toMatchObject({ built: 3, lessons: 0, activities: 10 });
 	expect(overview(p).milestones).toContain('First project completed');
-	expect(overview(p).next?.id).toBe('board');
+	expect(overview(p).next?.id).toBe('processor');
 });
 
 test('invalid project checkpoints are discarded without losing other completions', () => {

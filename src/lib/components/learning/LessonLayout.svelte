@@ -8,6 +8,8 @@
 	import { provideEngine } from '$lib/sim/context';
 	import { advance, prepare, type Progress } from '$lib/learning/progress';
 	import { phases, type Lesson } from '$lib/learning/types';
+	import { initialLab } from '$lib/learning/labs';
+	import { chapter, smartLight } from '$lib/learning/microcontroller';
 	import { canAdvance } from '$lib/learning/evaluation';
 	import { journey, discoveries } from '$lib/learning/journey';
 	import { Button } from '../ui/button';
@@ -26,13 +28,15 @@
 	let step = $derived(lesson.steps[entry.index]);
 	let next = $derived(journey[journey.indexOf(lesson) + 1]);
 	let choice = $state<number>();
-	let ready = $derived(step && canAdvance(step, engine, choice));
+	let outcome = $state(initialLab());
+	let ready = $derived(step && canAdvance(step, engine, choice, outcome));
 	let heading = $state<HTMLHeadingElement>();
 
 	async function proceed() {
-		if (!advance(entry, lesson, engine, choice)) return;
+		if (!advance(entry, lesson, engine, choice, outcome)) return;
 		entry.skipped = false;
 		choice = undefined;
+		outcome = initialLab();
 		await tick();
 		heading?.focus({ preventScroll: true });
 		heading?.scrollIntoView({ block: 'start' });
@@ -75,8 +79,11 @@
 		<p class="motion-enter my-4 max-w-[66ch] wrap-anywhere text-lg leading-relaxed">
 			<GlossaryText text={step.text} terms={step.terms ?? {}} />
 		</p>
-		{#if lesson.id === 'board' && step.phase === 'Learn'}<ChipExplorer />{/if}
-		<ExperimentPanel {step} />
+		{#if step.phase === 'Learn'}
+			{#if lesson.example}<p class="mb-4 max-w-prose text-muted-foreground">{lesson.example}</p>{/if}
+			{#if ['board', 'processor', 'cores', 'helpers'].includes(lesson.id)}<ChipExplorer />{/if}
+		{/if}
+		<ExperimentPanel {step} bind:outcome inside={chapter.includes(lesson) || lesson === smartLight} />
 		{#if step.question}
 			<div class="my-4 grid max-w-xl gap-2">
 				{#each step.question.choices as label, i}
@@ -84,11 +91,11 @@
 				{/each}
 			</div>
 		{/if}
-		{#if step.goal || step.question}
+		{#if step.goal || step.lab || step.question}
 			<ContextFeedback {step} {ready} {choice} />
 		{/if}
 		<div class="mt-5 flex flex-wrap items-center gap-3">
-			<Button class="ziggolo-primary min-h-11 px-5 {ready && (step.goal || step.question) ? 'motion-confirm' : ''}" disabled={!ready} onclick={proceed}>{entry.index === lesson.steps.length-1 ? lesson.project ? 'Finish project' : 'Finish lesson' : 'Continue'}</Button>
+			<Button class="ziggolo-primary min-h-11 px-5 {ready && (step.goal || step.lab || step.question) ? 'motion-confirm' : ''}" disabled={!ready} onclick={proceed}>{entry.index === lesson.steps.length-1 ? lesson.project ? 'Finish project' : 'Finish lesson' : 'Continue'}</Button>
 			{#if entry.skipped}
 				<Button variant="ghost" onclick={() => entry.skipped = false}>Resume skipped {lesson.project ? 'project' : 'lesson'}</Button>
 			{:else}
@@ -116,9 +123,11 @@
 {/key}
 
 {#if !lesson.project}
-	<div class="mt-6 mb-4">
-		<HowItWorks topic={lesson.id === 'weather' ? 'weather' : ['bus', 'repair'].includes(lesson.id) ? 'bus' : 'light'} />
-	</div>
+	{#if !chapter.includes(lesson)}
+		<div class="mt-6 mb-4">
+			<HowItWorks topic={lesson.id === 'weather' ? 'weather' : ['bus', 'repair'].includes(lesson.id) ? 'bus' : 'light'} />
+		</div>
+	{/if}
 	<details class="mb-5 text-sm">
 		<summary class="w-fit cursor-pointer font-medium">Review activities</summary>
 		<ol class="mt-3 space-y-3">

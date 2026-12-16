@@ -6,14 +6,16 @@
 	import Thermometer from '@lucide/svelte/icons/thermometer';
 	import House from '@lucide/svelte/icons/house';
 	import { lessons } from '$lib/learning/lessons';
-	import { projects } from '$lib/learning/journey';
+	import Lamp from '@lucide/svelte/icons/lamp';
+	import { chapter, chapterTitle, smartLight } from '$lib/learning/microcontroller';
+	import { allLessons, allProjects as projects } from '$lib/learning/journey';
 	import { overview, status, type Progress } from '$lib/learning/progress';
 	import { Button } from '../ui/button';
 
 	let { progress, reset }: { progress: Progress; reset: () => void } = $props();
 	let stats = $derived(overview(progress));
 	let next = $derived(stats.next);
-	const icons = [Moon, Thermometer, House];
+	const icons = [Moon, Thermometer, House, Lamp];
 </script>
 
 <header class="grid items-center gap-7 rounded-3xl bg-[#141c2b] p-6 text-slate-50 sm:p-9 lg:grid-cols-[1.4fr_1fr]">
@@ -23,23 +25,23 @@
 		</h1>
 		{#if next}
 			{@const index = progress.entries[next.id]?.index ?? 0}
-			<p class="mt-5 text-sm font-medium text-amber-400">{next.project ? 'Project' : 'Lesson'} {next.project ? projects.indexOf(next)+1 : lessons.indexOf(next)+1} · Step {index+1} of {next.steps.length}</p>
+			<p class="mt-5 text-sm font-medium text-amber-400">{#if chapter.includes(next)}{chapterTitle} · {/if}{next.project ? 'Project' : 'Lesson'} {next.project ? projects.indexOf(next)+1 : (chapter.includes(next) ? chapter : lessons).indexOf(next)+1} · Step {index+1} of {next.steps.length}</p>
 			<h2 class="mt-1 text-xl font-semibold">{next.title}</h2>
 			<p class="mt-1 text-sm leading-relaxed text-slate-300">{next.project ? next.steps[index].text : next.description}</p>
 			<Button class="ziggolo-primary mt-5 min-h-11 px-5" href={'#learn/' + next.id}>
 				{stats.returning ? 'Continue learning' : 'Start your first lesson'} <ArrowRight />
 			</Button>
 		{:else}
-			<p class="mt-4">You finished every lesson and project! Try adapting your room monitor to a new space.</p>
+			<p class="mt-4">You finished every lesson and project! Try adapting a project to a new space.</p>
 			<Button class="ziggolo-primary mt-5 min-h-11" href="#workbench">Explore the Playground <ArrowRight /></Button>
 		{/if}
 	</div>
 	<div class="space-y-3 text-sm text-slate-300">
 		<p class="flex items-center justify-between font-medium text-white">Overall progress <span>{Math.round(100 * stats.activities / stats.total)}%</span></p>
 		<div class="h-2 overflow-hidden rounded-full bg-slate-700"><div class="motion-progress h-full bg-amber-400" style:width={100 * stats.activities / stats.total + '%'}></div></div>
-		<p>{stats.lessons}/{lessons.length} lessons · {stats.built}/{projects.length} projects</p>
+		<p>{stats.lessons}/{allLessons.length} lessons · {stats.built}/{projects.length} projects</p>
 		{#if stats.returning}
-			<p>{stats.activities}/{stats.total} activities · {stats.challenges} simulator checks passed</p>
+			<p>{stats.activities}/{stats.total} activities · {stats.challenges} experiment checks passed</p>
 			{#if stats.last}
 				{@const index = progress.entries[stats.last.id].index - 1}
 				<p class="border-t border-white/15 pt-3">Last completed activity<br/><strong class="text-white">{stats.last.title} · {stats.last.steps[index].phase} {index+1}/{stats.last.steps.length}</strong></p>
@@ -55,21 +57,30 @@
 	<section>
 		<h2 class="text-2xl font-semibold tracking-tight">Your learning path</h2>
 		<p class="mt-1 mb-4 text-sm text-muted-foreground">Follow the steps in order or jump to any lesson.</p>
-		<ol>
-			{#each lessons as lesson, i}
-				{@const state = status(progress, lesson)}
-				<li>
-					<a href={'#learn/' + lesson.id} class="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-muted sm:px-4 {next === lesson ? 'bg-amber-500/10' : ''}">
-						<span class="grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold {state === 'Completed' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : next === lesson ? 'bg-amber-500 text-zinc-950' : 'bg-muted'}">
-							{#if state === 'Completed'}<Check class="size-4" />{:else}{i+1}{/if}
-						</span>
-						<span class="grow font-medium">{lesson.title}</span>
-						<span class="text-xs text-muted-foreground sm:shrink-0">{state}</span>
-					</a>
-				</li>
-			{/each}
-		</ol>
+		{#snippet path(items: typeof lessons)}
+			<ol>
+				{#each items as lesson, i}
+					{@const state = status(progress, lesson)}
+					<li>
+						<a href={'#learn/' + lesson.id} class="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-muted sm:px-4 {next === lesson ? 'bg-amber-500/10' : ''}">
+							<span class="grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold {state === 'Completed' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : next === lesson ? 'bg-amber-500 text-zinc-950' : 'bg-muted'}">
+								{#if state === 'Completed'}<Check class="size-4" />{:else}{i+1}{/if}
+							</span>
+							<span class="grow font-medium">{lesson.title}</span>
+							<span class="text-xs text-muted-foreground sm:shrink-0">{state}</span>
+						</a>
+					</li>
+				{/each}
+			</ol>
+		{/snippet}
+		{@render path(lessons)}
 		<div class="mt-4"><MemoryDialog /></div>
+		<details class="mt-6 border-t pt-5" open={!!next && (chapter.includes(next) || next === smartLight)}>
+			<summary class="cursor-pointer text-xl font-semibold">{chapterTitle}</summary>
+			<p class="my-3 text-sm text-muted-foreground">Eight short lessons · Follow a reading through memory, a processor and the LED.</p>
+			{@render path(chapter)}
+			<a href={'#learn/' + smartLight.id} class="block rounded-xl p-3 font-medium hover:bg-muted">Final project · {smartLight.title}</a>
+		</details>
 	</section>
 	<section>
 		<h2 class="text-2xl font-semibold tracking-tight">Final projects</h2>

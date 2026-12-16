@@ -26,3 +26,23 @@ export function configureWarning(engine: ZiggoloEngine, limit: number) {
 		(_, prefix) => prefix + limit.toFixed(1));
 	engine.flashAndRun();
 }
+
+export const intervals = [400, 1600];
+
+export function setIntervalMs(engine: ZiggoloEngine, ms: number) {
+	engine.clearHistory();
+	engine.loadLesson(engine.flashedCode.replace(/POLL_INTERVAL_MS: u32 = \d+/, 'POLL_INTERVAL_MS: u32 = ' + ms));
+}
+
+export function measuredGap(e: ZiggoloEngine) {
+	const [first, second] = e.history.slice(-2);
+	return first && second ? second.timestamp - first.timestamp : null;
+}
+
+export function observedInterval(e: ZiggoloEngine, target: number) {
+	return e.history.some((sample, i, readings) => {
+		if (!i) return false;
+		const elapsed = sample.timestamp - readings[i - 1].timestamp;
+		return Math.abs(elapsed - target) <= Math.max(50, target * 0.1);
+	});
+}

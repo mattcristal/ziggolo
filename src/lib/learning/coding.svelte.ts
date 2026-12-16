@@ -1,3 +1,4 @@
+import { measuredGap, observedInterval } from './activities';
 import { ZiggoloEngine } from '../sim/engine.svelte';
 import { valueError, type SymbolName } from '../sim/firmwareParser';
 import { ENVIRONMENT_PRESETS, FIRMWARE_EXAMPLES } from '../sim/presets';
@@ -142,8 +143,7 @@ export class CodingSession {
 		return this.ran && this.source === this.board.flashedCode ? this.board.latestCycle : null;
 	}
 	get interval() {
-		const history = this.board.history;
-		return history.length < 2 ? null : history.at(-1)!.timestamp - history.at(-2)!.timestamp;
+		return measuredGap(this.board);
 	}
 	get passed() {
 		const cycle = this.cycle;
@@ -154,11 +154,7 @@ export class CodingSession {
 				result.sample.lux < 700 && result.decision.rule === 'dark';
 			case 1: {
 				const target = config.pollIntervalMs;
-				return target !== 800 && this.board.history.some((sample, i, readings) => {
-					if (!i) return false;
-					const elapsed = sample.timestamp - readings[i - 1].timestamp;
-					return Math.abs(elapsed - target) <= Math.max(50, target * 0.1);
-				});
+				return target !== 800 && observedInterval(this.board, target);
 			}
 			case 2: return config.tempWarnC > 28 && roomMatches(cycle, 2);
 			case 3: return config.mode === 'scan' && this.scanStage === 3 && cycle.wiring.cable2Connected;

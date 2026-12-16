@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import Cpu from '@lucide/svelte/icons/cpu';
 	import Restart from '@lucide/svelte/icons/rotate-ccw';
 	import { Button } from '../ui/button';
@@ -11,11 +11,11 @@
 
 	const experiments = ['Reading', 'Power cut', 'Bits'];
 	const titles = ['Remember a sensor reading', 'What survives a power cut?', 'Understand bits and bytes'];
-	let tab = $state(0);
+	let { guided = false, counter = $bindable({ phase: 'ready', count: null }) }: { guided?: boolean; counter?: Counter } = $props();
+	let tab = $state(untrack(() => guided ? 1 : 0));
 	let lux = $state(640);
 	let reading = $derived(measure(lux));
 	let led = $derived(ledColor(reading.cycle));
-	let counter = $state<Counter>({ phase: 'ready', count: null });
 	let value = $state(64);
 	let byte = $derived(byteView(value));
 	let selected = $state<number | null>(null);
@@ -66,12 +66,14 @@
 
 <div class="space-y-4 p-3 text-sm leading-relaxed sm:p-6">
 	<div class="flex flex-wrap items-center justify-between gap-2">
-		<div role="group" aria-label="Experiments" class="flex rounded-lg bg-muted p-1">
-			{#each experiments as name, i}
-				<button class="min-h-10 rounded-md px-2 font-medium aria-pressed:bg-background aria-pressed:shadow-sm sm:px-4"
-					aria-pressed={tab === i} onclick={() => { tab = i; selected = null; }}>{i+1}. {name}</button>
-			{/each}
-		</div>
+		{#if !guided}
+			<div role="group" aria-label="Experiments" class="flex rounded-lg bg-muted p-1">
+				{#each experiments as name, i}
+					<button class="min-h-10 rounded-md px-2 font-medium aria-pressed:bg-background aria-pressed:shadow-sm sm:px-4"
+						aria-pressed={tab === i} onclick={() => { tab = i; selected = null; }}>{i+1}. {name}</button>
+				{/each}
+			</div>
+		{/if}
 		<Button variant="ghost" size="lg" onclick={restart}><Restart /> Restart experiment</Button>
 	</div>
 	<h3 class="text-lg font-bold">{titles[tab]}</h3>
@@ -108,7 +110,7 @@
 		{/if}
 		<div class="flex flex-wrap items-center gap-3">
 			<output class="mr-auto text-lg font-semibold tabular-nums" aria-live="off">Measurements · {counter.count ?? '—'}</output>
-			<Button class="ziggolo-primary min-h-11" disabled={counter.phase === 'off' && !counter.prediction} onclick={togglePower}>
+			<Button class="ziggolo-primary min-h-11" disabled={(counter.phase === 'off' && !counter.prediction) || (guided && counter.count === 0)} onclick={togglePower}>
 				{counter.phase === 'ready' ? 'Start program' : counter.phase === 'off' ? 'Reconnect USB power' : 'Disconnect USB power'}
 			</Button>
 		</div>

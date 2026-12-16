@@ -1,10 +1,12 @@
 import type { ZiggoloEngine } from '../sim/engine.svelte';
 import { OFFICE_LUX } from '../sim/presets';
 import { roomLimits, warningLimits } from './activities';
+import { verified, type Outcome } from './labs';
 import type { Step } from './types';
 
-export function canAdvance(step: Step, e: ZiggoloEngine, choice?: number): boolean {
+export function canAdvance(step: Step, e: ZiggoloEngine, choice?: number, outcome?: Outcome): boolean {
 	if (step.question && choice !== step.question.answer) return false;
+	if (step.lab) return !!outcome && verified(step.lab, e, outcome);
 	if (!step.goal) return true;
 	const s = e.latest;
 	if (!e.running || e.firmwareStatus !== 'running' || !e.usbConnected || s?.source !== 'virtual') return false;

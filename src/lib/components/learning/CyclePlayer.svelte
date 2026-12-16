@@ -14,13 +14,12 @@
 	import { GUIDED_LIGHT_PRESETS, LIGHT_SLIDER_MAX, luxToSlider, sliderToLux } from '$lib/data/lightEnvironment';
 	import SignalScene from './SignalScene.svelte';
 
-	let { base, initialTopic }: { base: CycleRecording; initialTopic: Topic } = $props();
+	let { base, initialTopic, guided = false, index = $bindable(0) }: { guided?: boolean; index?: number; base: CycleRecording; initialTopic: Topic } = $props();
 	let topic = $state(untrack(() => initialTopic));
 	let cycle = $state.raw(untrack(() => base));
 	let processor = $derived(topic === 'processor');
 	let replay = $derived(processor ? processorReplay(cycle) : null);
 	let steps = $derived(replay?.steps ?? explain(cycle, topic, base.result.sampled.lux));
-	let index = $state(0);
 	let part = $derived(steps[index].part);
 	let chosen = $derived(processor && index >= 4);
 	let scene: HTMLDivElement;
@@ -67,18 +66,19 @@
 	});
 </script>
 
-<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-	<div class="flex flex-wrap rounded-xl bg-muted p-1">
-		{#each topics as [key, name]}
-			<button class="min-h-9 rounded-lg px-2 text-sm font-medium aria-pressed:bg-background aria-pressed:shadow-sm sm:px-4"
-				aria-pressed={topic === key || (scan && !processor && key === 'bus')} onclick={() => { seek(0); topic = key; }}>{name}</button>
-		{/each}
+{#if !guided}
+	<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+		<div class="flex flex-wrap rounded-xl bg-muted p-1">
+			{#each topics as [key, name]}
+				<button class="min-h-9 rounded-lg px-2 text-sm font-medium aria-pressed:bg-background aria-pressed:shadow-sm sm:px-4"
+					aria-pressed={topic === key || (scan && !processor && key === 'bus')} onclick={() => { seek(0); topic = key; }}>{name}</button>
+			{/each}
+		</div>
+		<p class="text-sm font-medium text-muted-foreground">
+			{cycle === base ? 'Recorded replay' : 'Trial replay'} · {cycle.lightOnly ? 'Light experiment' : cycle.config.mode}
+		</p>
 	</div>
-	<p class="text-sm font-medium text-muted-foreground">
-		{cycle === base ? 'Recorded replay' : 'Trial replay'} · {cycle.lightOnly ? 'Light experiment' : cycle.config.mode}
-	</p>
-</div>
-
+{/if}
 {#if processor}
 	<h3 class="text-xl font-bold tracking-tight">Follow a decision</h3>
 	<p class="mb-3 text-sm text-muted-foreground">The simulator supplies the readings and LED result. The chip map illustrates how a program could use memory and a processor. It doesn’t trace individual Arm or RISC-V instructions.</p>
@@ -102,13 +102,17 @@
 		<div class="mt-4 flex flex-wrap items-center gap-1.5">
 			<Button variant="outline" size="icon-lg" aria-label="Restart explanation" title="Restart explanation" onclick={() => seek(0)}><Restart /></Button>
 			<Button variant="outline" size="icon-lg" aria-label="Previous step" title="Previous step" disabled={!index} onclick={() => seek(index - 1)}><Previous /></Button>
-			<Button class="ziggolo-primary h-9 grow" aria-label={playing ? 'Pause' : 'Play explanation'} onclick={() => { if (end) index = 0; playing = !playing; }}>
-				{#if playing}<Pause /> Pause{:else}<Play /> Play<span class="hidden lg:inline">explanation</span>{/if}
-			</Button>
-			<Button variant="outline" size="icon-lg" aria-label="Next step" title="Next step" disabled={end} onclick={() => seek(index + 1)}><Next /></Button>
-			<select class="h-9 rounded-lg border bg-background px-1 text-sm" aria-label="Playback speed" bind:value={delay}>
-				<option value={2250}>2×</option><option value={4500}>1×</option><option value={9000}>0.5×</option><option value={13500}>⅓×</option>
-			</select>
+			{#if guided}
+				<Button class="ziggolo-primary min-h-11 grow" disabled={end} onclick={() => seek(index + 1)}>Next step <Next /></Button>
+			{:else}
+				<Button class="ziggolo-primary h-9 grow" aria-label={playing ? 'Pause' : 'Play explanation'} onclick={() => { if (end) index = 0; playing = !playing; }}>
+					{#if playing}<Pause /> Pause{:else}<Play /> Play<span class="hidden lg:inline">explanation</span>{/if}
+				</Button>
+				<Button variant="outline" size="icon-lg" aria-label="Next step" title="Next step" disabled={end} onclick={() => seek(index + 1)}><Next /></Button>
+				<select class="h-9 rounded-lg border bg-background px-1 text-sm" aria-label="Playback speed" bind:value={delay}>
+					<option value={2250}>2×</option><option value={4500}>1×</option><option value={9000}>0.5×</option><option value={13500}>⅓×</option>
+				</select>
+			{/if}
 		</div>
 		<div class="mt-4 min-h-32" aria-live="polite" aria-atomic="true">
 			<p class="text-sm font-semibold text-orange-800 dark:text-orange-300">Step {index+1} of {steps.length}{#if part} · {parts[part].label}{/if}</p>
@@ -119,12 +123,14 @@
 	<div class="min-w-0">
 		{#if replay}
 			<section class="mb-3 rounded-xl bg-muted/60 p-3 text-sm">
-				<label class="flex flex-wrap items-center justify-between gap-2 font-semibold">Predict the LED color
-					<select class="h-9 rounded-md border bg-background px-2" bind:value={prediction} disabled={chosen}>
-						<option value="">Choose…</option>
-						{#each options as option}<option>{option}</option>{/each}
-					</select>
-				</label>
+				{#if !guided}
+					<label class="flex flex-wrap items-center justify-between gap-2 font-semibold">Predict the LED color
+						<select class="h-9 rounded-md border bg-background px-2" bind:value={prediction} disabled={chosen}>
+							<option value="">Choose…</option>
+							{#each options as option}<option>{option}</option>{/each}
+						</select>
+					</label>
+				{/if}
 				<div aria-live="polite">
 					{#if index === 0}
 						<p class="mt-2 text-muted-foreground">{scan ? 'Watch which devices answer.' : 'Step forward to see the measured values.'}</p>
@@ -150,7 +156,7 @@
 			{#each steps as step, i}
 				<li>
 					<button class="relative flex min-h-10 w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted aria-current:bg-orange-500/10 aria-current:font-semibold"
-						aria-current={index === i ? 'step' : undefined} onclick={() => { seek(i); scene.scrollIntoView({ block: 'nearest' }); }}>
+						disabled={guided && i > index + 1} aria-current={index === i ? 'step' : undefined} onclick={() => { seek(i); scene.scrollIntoView({ block: 'nearest' }); }}>
 						<span class="grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold {index === i ? 'bg-orange-400 text-slate-950' : 'bg-muted text-muted-foreground'}">{i+1}</span>
 						{step.title}
 						{#if step.focus === 'led' && (!processor || chosen)}<span class="size-3 rounded-full" style:background={led.hex}></span>{/if}
@@ -161,7 +167,7 @@
 	</div>
 </div>
 
-{#if !scan || processor}
+{#if !guided && (!scan || processor)}
 	<section class="mt-4 rounded-xl bg-muted/60 p-4 text-sm">
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<h3 class="font-semibold">Try a change</h3>

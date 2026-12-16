@@ -5,13 +5,15 @@ export type Phase = typeof phases[number];
 export type Goal = 'power' | 'dark' | 'bright' | 'pressure' | 'tropical' | 'messages'
 	| 'edit' | 'office' | 'rise' | 'missing' | 'repair' | 'configure' | 'night' | 'heat'
 	| 'lamp' | 'daylight' | 'warning' | 'normal' | 'hot' | 'inspect';
-export type Panel = 'lamp' | 'thermometer' | 'board' | 'light' | 'weather' | 'bus' | 'editor' | 'chart' | 'room' | 'dashboard';
+export type Panel = 'timing' | 'trace' | 'lamp' | 'thermometer' | 'board' | 'light' | 'weather' | 'bus' | 'editor' | 'chart' | 'room' | 'dashboard';
 export interface Question {
 	choices: string[];
 	answer: number;
 	feedback: string;
 }
 export interface Step {
+	lab?: import('./labs').Lab;
+	success?: string;
 	phase: Phase;
 	text: string;
 	terms?: Partial<Record<TermId, string>>;
@@ -35,6 +37,7 @@ export interface Lesson {
 	setup: Setup;
 	steps: Step[];
 	summary: string;
+	example?: string;
 	next?: string;
 	project?: {
 		components: string;

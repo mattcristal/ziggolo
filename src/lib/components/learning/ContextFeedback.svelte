@@ -20,13 +20,14 @@
 			return ready ? note('success', 'That’s right!', step.question.choices[choice])
 				: note('hint', 'Try again', step.question.feedback);
 		}
+		if (step?.lab) return ready ? note('success', 'Target reached', step.success!) : null;
 		if (step?.goal && ready) return achieved(step.goal, engine.parsedConfig);
 		if (hint && step?.hint) return note('hint', 'Try this', step.hint);
 		return event;
 	});
 
 	$effect(() => {
-		if (step?.question) return;
+		if (step?.question || step?.lab) return;
 		const next = tracker.update(engine);
 		if (next === undefined) return;
 		event = next;

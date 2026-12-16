@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { journey, projects } from '$lib/learning/journey';
+	import { journey, allProjects } from '$lib/learning/journey';
+	import { chapter, chapterTitle, smartLight } from '$lib/learning/microcontroller';
 	import { lessons } from '$lib/learning/lessons';
 	import { restore, select, status } from '$lib/learning/progress';
 	import { loadProgress, saveProgress } from '$lib/learning/storage';
@@ -49,7 +50,7 @@
 <section class="mx-auto w-full max-w-6xl px-4 py-4 sm:px-8 sm:py-8">
 	{#if unavailable}<p role="status">Storage is unavailable. Progress lasts until you reload or close this tab.</p>{/if}
 	{#if lesson}
-		{@const group = lesson.project ? projects : lessons}
+		{@const group = lesson.project ? allProjects : chapter.includes(lesson) ? chapter : lessons}
 		{@const kind = lesson.project ? 'Project' : 'Lesson'}
 		<div class="flex flex-wrap items-center justify-between gap-2 text-sm">
 			<Button variant="outline" href="#learn">All activities</Button>
@@ -65,7 +66,7 @@
 			</details>
 		</div>
 		<header class="mt-4 mb-5">
-			<p class="text-sm font-medium text-amber-800 dark:text-amber-300">{kind} {group.indexOf(lesson)+1} · {lesson.minutes} min · Virtual board</p>
+			<p class="text-sm font-medium text-amber-800 dark:text-amber-300">{#if group === chapter || lesson === smartLight}{chapterTitle} · {/if}{kind} {group.indexOf(lesson)+1} · {lesson.minutes} min · Virtual board</p>
 			<h1 data-view-heading bind:this={heading} tabindex="-1" class="mt-2 text-3xl font-bold tracking-tight outline-none sm:text-4xl">{lesson.title}</h1>
 			<p class="mt-2 text-muted-foreground">{lesson.description}</p>
 		</header>
