@@ -9,18 +9,18 @@
 	import X from '@lucide/svelte/icons/x';
 
 	const local = useEngine();
-	let { topic = 'light', engine = local }: { topic?: Topic; engine?: ZiggoloEngine } = $props();
+	let { topic = 'light', engine = local, label = 'How it works' }: { label?: string; topic?: Topic; engine?: ZiggoloEngine } = $props();
 	let open = $state(false);
 	let recording = $state.raw<CycleRecording | null>(null);
 	$effect(() => {
-		if (!open) recording = null;
+		if (!open || engine.serialConnected) recording = null;
 		else if (!recording && engine.latestCycle) recording = engine.latestCycle;
 	});
 </script>
 
 <Dialog.Root bind:open>
 	<Dialog.Trigger class={buttonVariants({ variant: 'outline', size: 'lg' })}>
-		<Route class="text-orange-600 dark:text-orange-400" /> How it works
+		<Route class="text-orange-600 dark:text-orange-400" /> {label}
 	</Dialog.Trigger>
 	<Dialog.Portal>
 		<Dialog.Overlay class="fixed inset-0 z-[70] bg-slate-950/65 backdrop-blur-xs" />
@@ -38,7 +38,7 @@
 						<CyclePlayer base={recording} initialTopic={topic} />
 					{/await}
 				{:else if engine.serialConnected}
-					The real board sends readings over USB. Switch to simulation to record the program’s decisions and messages.
+					The real board can send sensor readings and LED states over USB. These reports, called telemetry, don’t show the comparisons, memory or messages between chips. Switch to simulation to follow a decision.
 				{:else if engine.firmwareStatus !== 'running'}
 					The board is {engine.firmwareStatus}. Start the program to record a cycle.
 				{:else}

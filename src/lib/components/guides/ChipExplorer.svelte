@@ -1,4 +1,6 @@
 <script lang="ts">
+	import HowItWorks from '../HowItWorks.svelte';
+	import type { ZiggoloEngine } from '$lib/sim/engine.svelte';
 	import { tick } from 'svelte';
 	import { Dialog } from 'bits-ui';
 	import Cpu from '@lucide/svelte/icons/cpu';
@@ -9,6 +11,7 @@
 	import GlossaryTerm from '../GlossaryTerm.svelte';
 	import ChipMap from './ChipMap.svelte';
 
+	let { engine }: { engine?: ZiggoloEngine } = $props();
 	let detailed = $state(false);
 	let selected = $state<PartId>('core0');
 	let touring = $state(false);
@@ -80,6 +83,7 @@
 					{#if touring}
 						<Button variant="ghost" onclick={end}>Exit tour</Button>
 					{:else}
+						<HowItWorks {engine} topic="processor" label="Follow a decision" />
 						<Button bind:ref={tourButton} class="ziggolo-primary" onclick={start}>Start tour</Button>
 					{/if}
 				</div>

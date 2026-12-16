@@ -1,16 +1,17 @@
 <script lang="ts">
 	import { parts, extraRows, type PartId } from '$lib/data/rp2350';
 
-	let { detailed, selected, select }: {
+	let { detailed, selected, select, replay }: {
 		detailed: boolean;
 		selected: PartId;
-		select: (id: PartId, pointer?: boolean) => void;
+		replay?: { led?: string; reply?: boolean };
+		select?: (id: PartId, pointer?: boolean) => void;
 	} = $props();
 
-	const top: PartId[] = ['core0', 'core1', 'flash'];
+	const top = $derived<PartId[]>(['core0', replay ? 'timers' : 'core1', 'flash']);
 	const bottom: PartId[] = ['sram', 'i2c', 'gpio'];
 	const hints: Partial<Record<PartId, string>> = {
-		core0: 'Processor', core1: 'Processor', flash: 'Program',
+		timers: 'Wait', core0: 'Processor', core1: 'Processor', flash: 'Program',
 		sram: 'Memory', i2c: 'Sensors', gpio: 'Pins'
 	};
 	const rows = $derived(detailed ? [...extraRows, bottom] : [bottom]);
@@ -25,11 +26,11 @@
 	<g transform="translate({x} {y})" role="button" tabindex="0"
 		aria-label="{parts[id].label} — {parts[id].job}" aria-pressed={selected === id}
 		class="part" class:dim={!active(id) && !bus}
-		onclick={() => select(id, true)}
+		onclick={() => select?.(id, true)}
 		onkeydown={(event) => {
 			if (event.key === 'Enter' || event.key === ' ') {
 				event.preventDefault();
-				select(id);
+				select?.(id);
 			}
 		}}>
 		<rect width={w} height={bus ? 44 : 50} rx="7" class:bus />
@@ -67,7 +68,7 @@
 				<path class:lit={active(id)} d="M{68+i*102} {y}v-{r === 0 ? 20 : 7}"/>
 			{/each}
 		{/each}
-		<path class:lit={active('i2c')} d="M166 {last+50}v42m8 0v-42"/>
+		<path class:lit={active('i2c') && replay?.reply !== false} class:missing={replay?.reply === false} d="M166 {last+50}v42m8 0v-42"/>
 		<path class:lit={active('gpio')} d="M272 {last+50}v42"/>
 	</g>
 	{#each top as id, i}
@@ -87,11 +88,20 @@
 			<text x="38" y="20">External flash</text>
 		</g>
 		<g transform="translate(170 {last+105})">
+			{#if replay && selected === 'i2c'}
+				<circle r="20" fill="none" stroke="#ff994d" stroke-width="2" />
+				{#if replay.reply === false}
+					<path d="M-7 -7L7 7M7 -7L-7 7" stroke="#fda4af" stroke-width="4" />
+				{:else}
+					<path class="signal" class:reply={replay.reply} d="M-6 -31L0 -25L6 -31" fill="none" stroke="white" stroke-width="3" />
+				{/if}
+			{/if}
+			{#if replay && selected === 'gpio'}<circle cx="102" r="18" fill="none" stroke="#ff994d" stroke-width="2" />{/if}
 			<rect x="-16" y="-13" width="32" height="26" rx="4" fill="#14675f" stroke="#70dfcf"/>
 			<circle r="8" fill="#0c2535" stroke="#a2e8de"/>
 			<circle r="4" fill="#8adbd6"/>
-			<text x="-24" y="5" text-anchor="end">Light sensor</text>
-			<path d="M93 8v-12a9 9 0 0 1 18 0v12Z" fill="#fc6462" stroke="#ffc2a3"/>
+			<text x="-24" y="5" text-anchor="end">{replay ? 'Sensors' : 'Light sensor'}</text>
+			<path d="M93 8v-12a9 9 0 0 1 18 0v12Z" fill={replay ? replay.led ?? '#304c6c' : '#fc6462'} stroke={replay ? '#c2ccda' : '#ffc2a3'}/>
 			<path d="M90 9h24" stroke="#ee9c97" stroke-width="3"/>
 			<text x="120" y="5">LED</text>
 		</g>
@@ -111,8 +121,14 @@
 	.part[aria-pressed=true] rect { fill: #ff994d; stroke: #ffd1a5; }
 	.part:is(:hover, :focus-visible) rect { stroke: white; stroke-width: 3; }
 	.traces { fill: none; stroke: #68819e; stroke-width: 2; }
+	.traces .missing { stroke: #fda4af; stroke-dasharray: 4; }
+	.signal { transform-origin: 0 -28px; }
+	.reply { transform: rotate(180deg); }
 	.traces .lit { stroke: #ffab5d; stroke-width: 3; }
 	@media (prefers-reduced-motion: no-preference) {
+		.signal { animation: request .7s ease-out; }
+		.signal.reply { animation-direction: reverse; }
+		@keyframes request { from { translate: 0 -16px; } to { translate: 0; } }
 		.lit { animation: trace .7s ease-out; }
 		@keyframes trace {
 			from { stroke-dasharray: 4 5; stroke-dashoffset: 27; }

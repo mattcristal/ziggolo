@@ -181,7 +181,7 @@
 
 			<!-- Footer -->
 			<div class="flex items-center justify-between border-t border-border bg-muted/30 px-5 py-2.5">
-				<HowItWorks engine={docsDialog.engine} topic={docsDialog.activeTopic === 'bme280' ? 'weather' : docsDialog.activeTopic === 'i2c' ? 'bus' : 'light'} />
+				<HowItWorks engine={docsDialog.engine} topic={docsDialog.activeTopic === 'rp2350' ? 'processor' : docsDialog.activeTopic === 'bme280' ? 'weather' : docsDialog.activeTopic === 'i2c' ? 'bus' : 'light'} />
 				<span class="hidden text-[11px] text-muted-foreground sm:inline">
 					Select any chip or port in My Board to open its reference.
 				</span>

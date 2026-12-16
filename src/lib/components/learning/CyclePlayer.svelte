@@ -6,7 +6,9 @@
 	import Next from '@lucide/svelte/icons/chevron-right';
 	import Restart from '@lucide/svelte/icons/rotate-ccw';
 	import { Button } from '../ui/button';
-	import { address, explain, ledColor, roomValue, trySettings, type Topic } from '$lib/learning/howItWorks';
+	import ChipMap from '../guides/ChipMap.svelte';
+	import { parts } from '$lib/data/rp2350';
+	import { address, processorReplay, explain, ledColor, roomValue, trySettings, type Topic } from '$lib/learning/howItWorks';
 	import type { CycleRecording } from '$lib/sim/virtualBus';
 	import { formatHexBytes } from '$lib/sim/metrics';
 	import { GUIDED_LIGHT_PRESETS, LIGHT_SLIDER_MAX, luxToSlider, sliderToLux } from '$lib/data/lightEnvironment';
@@ -15,8 +17,12 @@
 	let { base, initialTopic }: { base: CycleRecording; initialTopic: Topic } = $props();
 	let topic = $state(untrack(() => initialTopic));
 	let cycle = $state.raw(untrack(() => base));
-	let steps = $derived(explain(cycle, topic, base.result.sampled.lux));
+	let processor = $derived(topic === 'processor');
+	let replay = $derived(processor ? processorReplay(cycle) : null);
+	let steps = $derived(replay?.steps ?? explain(cycle, topic, base.result.sampled.lux));
 	let index = $state(0);
+	let part = $derived(steps[index].part);
+	let chosen = $derived(processor && index >= 4);
 	let scene: HTMLDivElement;
 	let playing = $state(false);
 	let delay = $state(4500);
@@ -25,17 +31,29 @@
 	let room = $derived(cycle.result.sampled.lux);
 	let threshold = $derived(cycle.config.luxDarkThreshold);
 	let led = $derived(ledColor(cycle));
-	const topics = [['light', 'Light'], ['weather', 'Weather'], ['bus', 'Shared wires']] as const;
+	let topics = $derived(scan
+		? [['bus', 'Shared wires'], ['processor', 'Processor']] as const
+		: [['light', 'Light'], ['weather', 'Weather'], ['bus', 'Shared wires'], ['processor', 'Processor']] as const);
+	let prediction = $state('');
+	let temperature = $derived(cycle.result.sampled.tempC);
+	let comfort = $derived(!cycle.lightOnly && cycle.config.mode === 'comfort');
+	let options = $derived(scan || comfort ? ['Green', 'Amber', 'Pink'] : cycle.lightOnly ? ['Purple', 'Green', 'Pink'] : ['Purple', 'Green', 'Red', 'Pink']);
+	let connection = $state('recorded');
 
 	function seek(i: number) {
 		playing = false;
 		index = i;
 	}
 
-	function change(lux: number, limit: number) {
+	function change(lux: number, limit: number, temp = temperature) {
 		if (!Number.isFinite(limit) || limit < 0 || limit > 65535) return;
 		seek(0);
-		cycle = trySettings(base, lux, limit);
+		prediction = '';
+		const wiring = { ...base.wiring };
+		if (connection === 'unplug') wiring.cable1Connected = false;
+		if (connection === 'weather') wiring.cable2Connected = false;
+		if (connection === 'address') wiring.bh1750AddrHigh = !base.wiring.bh1750AddrHigh;
+		cycle = trySettings(base, lux, limit, temp, wiring);
 	}
 
 	$effect(() => {
@@ -50,24 +68,37 @@
 </script>
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-	{#if !scan}
-		<div class="flex rounded-xl bg-muted p-1">
-			{#each topics as [key, name]}
-				<button class="min-h-9 rounded-lg px-2 text-sm font-medium aria-pressed:bg-background aria-pressed:shadow-sm sm:px-4"
-					aria-pressed={topic === key} onclick={() => { seek(0); topic = key; }}>{name}</button>
-			{/each}
-		</div>
-	{/if}
+	<div class="flex flex-wrap rounded-xl bg-muted p-1">
+		{#each topics as [key, name]}
+			<button class="min-h-9 rounded-lg px-2 text-sm font-medium aria-pressed:bg-background aria-pressed:shadow-sm sm:px-4"
+				aria-pressed={topic === key || (scan && !processor && key === 'bus')} onclick={() => { seek(0); topic = key; }}>{name}</button>
+		{/each}
+	</div>
 	<p class="text-sm font-medium text-muted-foreground">
 		{cycle === base ? 'Recorded replay' : 'Trial replay'} · {cycle.lightOnly ? 'Light experiment' : cycle.config.mode}
 	</p>
 </div>
 
+{#if processor}
+	<h3 class="text-xl font-bold tracking-tight">Follow a decision</h3>
+	<p class="mb-3 text-sm text-muted-foreground">The simulator supplies the readings and LED result. The chip map illustrates how a program could use memory and a processor. It doesn’t trace individual Arm or RISC-V instructions.</p>
+{/if}
 <div class="grid items-start gap-5 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
 	<div class="min-w-0 scroll-mt-4" bind:this={scene}>
-		{#key cycle}
-			<SignalScene {topic} {cycle} stage={steps[index]} {playing} />
-		{/key}
+		{#if replay && part}
+			<div inert aria-hidden="true" class="rounded-xl bg-[#0a1629]">
+				{#key steps[index]}
+					<ChipMap selected={part} detailed={false} replay={{
+						led: index >= 5 ? led.hex : undefined,
+						reply: index === 1 ? replay.hasReply : undefined
+					}} />
+				{/key}
+			</div>
+		{:else}
+			{#key cycle}
+				<SignalScene {topic} {cycle} stage={steps[index]} {playing} />
+			{/key}
+		{/if}
 		<div class="mt-4 flex flex-wrap items-center gap-1.5">
 			<Button variant="outline" size="icon-lg" aria-label="Restart explanation" title="Restart explanation" onclick={() => seek(0)}><Restart /></Button>
 			<Button variant="outline" size="icon-lg" aria-label="Previous step" title="Previous step" disabled={!index} onclick={() => seek(index - 1)}><Previous /></Button>
@@ -76,17 +107,45 @@
 			</Button>
 			<Button variant="outline" size="icon-lg" aria-label="Next step" title="Next step" disabled={end} onclick={() => seek(index + 1)}><Next /></Button>
 			<select class="h-9 rounded-lg border bg-background px-1 text-sm" aria-label="Playback speed" bind:value={delay}>
-				<option value={4500}>1×</option><option value={9000}>0.5×</option><option value={13500}>⅓×</option>
+				<option value={2250}>2×</option><option value={4500}>1×</option><option value={9000}>0.5×</option><option value={13500}>⅓×</option>
 			</select>
 		</div>
 		<div class="mt-4 min-h-32" aria-live="polite" aria-atomic="true">
-			<p class="text-sm font-semibold text-orange-800 dark:text-orange-300">Step {index+1} of {steps.length}</p>
+			<p class="text-sm font-semibold text-orange-800 dark:text-orange-300">Step {index+1} of {steps.length}{#if part} · {parts[part].label}{/if}</p>
 			<h3 class="mt-1 text-xl font-bold tracking-tight">{steps[index].title}</h3>
 			<p class="mt-1 text-sm leading-relaxed text-muted-foreground">{steps[index].caption}</p>
 		</div>
 	</div>
 	<div class="min-w-0">
-		<h3 class="mb-2 font-semibold">Follow the signal</h3>
+		{#if replay}
+			<section class="mb-3 rounded-xl bg-muted/60 p-3 text-sm">
+				<label class="flex flex-wrap items-center justify-between gap-2 font-semibold">Predict the LED color
+					<select class="h-9 rounded-md border bg-background px-2" bind:value={prediction} disabled={chosen}>
+						<option value="">Choose…</option>
+						{#each options as option}<option>{option}</option>{/each}
+					</select>
+				</label>
+				<div aria-live="polite">
+					{#if index === 0}
+						<p class="mt-2 text-muted-foreground">{scan ? 'Watch which devices answer.' : 'Step forward to see the measured values.'}</p>
+					{/if}
+					<dl class="mt-2 space-y-1">
+						{#each replay.facts as fact}
+							{#if index >= fact.from}
+								<div class="flex flex-wrap justify-between gap-x-2">
+									<dt>{fact.label}</dt>
+									<dd class="font-mono font-semibold">{fact.value}</dd>
+								</div>
+							{/if}
+						{/each}
+					</dl>
+					{#if chosen && prediction}
+						<p class="mt-2 font-medium">{prediction === led.name ? 'You predicted it!' : 'You predicted ' + prediction + '. The program chose ' + led.name + '.'}</p>
+					{/if}
+				</div>
+			</section>
+		{/if}
+		<h3 class="mb-2 font-semibold">{processor ? 'Program steps' : 'Follow the signal'}</h3>
 		<ol class="relative space-y-0.5 before:absolute before:inset-y-5 before:left-5 before:border-l">
 			{#each steps as step, i}
 				<li>
@@ -94,7 +153,7 @@
 						aria-current={index === i ? 'step' : undefined} onclick={() => { seek(i); scene.scrollIntoView({ block: 'nearest' }); }}>
 						<span class="grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold {index === i ? 'bg-orange-400 text-slate-950' : 'bg-muted text-muted-foreground'}">{i+1}</span>
 						{step.title}
-						{#if step.focus === 'led'}<span class="size-3 rounded-full" style:background={led.hex}></span>{/if}
+						{#if step.focus === 'led' && (!processor || chosen)}<span class="size-3 rounded-full" style:background={led.hex}></span>{/if}
 					</button>
 				</li>
 			{/each}
@@ -102,34 +161,54 @@
 	</div>
 </div>
 
-{#if !scan}
+{#if !scan || processor}
 	<section class="mt-4 rounded-xl bg-muted/60 p-4 text-sm">
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<h3 class="font-semibold">Try a change</h3>
 			{#if cycle !== base}
-				<button class="underline underline-offset-4" onclick={() => { seek(0); cycle = base; }}>Restore recording</button>
+				<button class="underline underline-offset-4" onclick={() => { seek(0); prediction = ''; connection = 'recorded'; cycle = base; }}>Restore recording</button>
 			{/if}
 		</div>
 		<p class="mt-1 text-muted-foreground">Change the replay without changing your simulator or code.</p>
 		<div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-			<label class="grow font-medium">Change brightness · {roomValue(room)} lux
-				<input class="block h-8 w-full accent-orange-600" type="range" min="0" max={LIGHT_SLIDER_MAX}
-					aria-valuetext={roomValue(room) + ' lux'} value={luxToSlider(room)} oninput={e => change(sliderToLux(e.currentTarget.valueAsNumber), threshold)} />
-			</label>
-			<div class="flex flex-wrap gap-1">
-				{#each GUIDED_LIGHT_PRESETS as preset}
-					<Button variant="outline" size="sm" onclick={() => change(preset.lux, threshold)}>{preset.label}</Button>
-				{/each}
-			</div>
-			{#if cycle.lightOnly || cycle.config.mode !== 'comfort'}
-				<label class="flex items-center gap-2 font-medium">Threshold (lux)
-					<input type="number" min="0" max="65535" step="any" class="h-9 w-24 rounded-md border bg-background px-2"
-						value={threshold} oninput={e => change(room, e.currentTarget.valueAsNumber)}
-						onchange={e => e.currentTarget.value = String(threshold)} />
+			{#if !scan}
+				<label class="grow font-medium">Change brightness · {roomValue(room)} lux
+					<input class="block h-8 w-full accent-orange-600" type="range" min="0" max={LIGHT_SLIDER_MAX}
+						aria-valuetext={roomValue(room) + ' lux'} value={luxToSlider(room)} oninput={e => change(sliderToLux(e.currentTarget.valueAsNumber), threshold)} />
 				</label>
+				<div class="flex flex-wrap gap-1">
+					{#each GUIDED_LIGHT_PRESETS as preset}
+						<Button variant="outline" size="sm" onclick={() => change(preset.lux, threshold)}>{preset.label}</Button>
+					{/each}
+				</div>
+				{#if !comfort}
+					<label class="flex items-center gap-2 font-medium">Threshold (lux)
+						<input type="number" min="0" max="65535" step="any" class="h-9 w-24 rounded-md border bg-background px-2"
+							value={threshold} oninput={e => change(room, e.currentTarget.valueAsNumber)}
+							onchange={e => e.currentTarget.value = String(threshold)} />
+					</label>
+				{/if}
+				{#if processor && !cycle.lightOnly}
+					<label class="grow font-medium">Temperature · {roomValue(temperature)} °C
+						<input type="range" min="-40" max="85" step="0.1" class="block h-8 w-full accent-orange-600"
+							value={temperature} oninput={e => change(room, threshold, e.currentTarget.valueAsNumber)} />
+					</label>
+				{/if}
+			{/if}
+			{#if processor}
+				<label class="flex flex-wrap items-center gap-2 font-medium">Connection
+					<select class="h-9 max-w-full rounded-md border bg-background px-2" value={connection}
+						onchange={e => { connection = e.currentTarget.value; change(room, threshold); }}>
+						<option value="recorded">As recorded</option>
+						<option value="unplug">Unplug both sensors</option>
+						<option value="weather">Unplug weather sensor</option>
+						{#if !scan}<option value="address">Flip light address switch</option>{/if}
+					</select>
+				</label>
+				<Button variant="outline" onclick={() => { index = 0; playing = true; scene.scrollIntoView({ block: 'start' }); }}>Run again</Button>
 			{/if}
 		</div>
-		{#if cycle !== base}
+		{#if cycle !== base && !processor && !scan}
 			<p class="mt-2 font-semibold" aria-live="polite">Recorded LED · {ledColor(base).name} → Trial LED · {led.name}</p>
 			<p class="mt-1">
 				{#if ['dark', 'default'].includes(cycle.result.decision.rule) && cycle.result.sample?.lux != null}
@@ -150,7 +229,7 @@
 </details>
 <details class="text-sm" ontoggle={e => { if (e.currentTarget.open) playing = false; }}>
 	<summary class="cursor-pointer py-2 font-medium">Advanced · I2C messages</summary>
-	<p>The diagram slows down one cycle and groups events by idea. Both sensors can measure continuously. The board requests their latest values. On the shared wires, the board sets the timing on SCL and selects an address. SDA carries requests and replies. Here are the simulated messages in order. ACK means an answer, NACK means no acknowledgement.</p>
+	<p>The diagram slows down one cycle and groups events by idea. {#if scan}The board probes addresses for replies.{:else}Both sensors can measure continuously. The board requests their latest values.{/if} On the shared wires, the board sets the timing on SCL and selects an address. SDA carries requests and replies. Here are the simulated messages in order. ACK means an answer, NACK means no acknowledgement.</p>
 	<ol class="mt-3 divide-y">
 		{#each cycle.result.transactions as tx}
 			<li class="py-2">

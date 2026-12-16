@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { docsDialog } from '$lib/stores/docsDialog.svelte';
 	import ChipExplorer from './ChipExplorer.svelte';
 	import { rpDetails, adcExample, datasheet, featherPinouts, hstxNote, rpStats } from '$lib/data/hardwareDocs';
 	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
@@ -109,7 +110,7 @@
 </script>
 
 <div class="flex flex-col gap-5">
-	<ChipExplorer />
+	<ChipExplorer engine={docsDialog.engine} />
 	<div
 		class="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-card to-sky-500/10 p-5"
 	>
