@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MemoryDialog from './MemoryDialog.svelte';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Check from '@lucide/svelte/icons/check';
 	import Moon from '@lucide/svelte/icons/moon';
@@ -68,6 +69,7 @@
 				</li>
 			{/each}
 		</ol>
+		<div class="mt-4"><MemoryDialog /></div>
 	</section>
 	<section>
 		<h2 class="text-2xl font-semibold tracking-tight">Final projects</h2>
