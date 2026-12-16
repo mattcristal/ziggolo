@@ -452,7 +452,7 @@ export class ZiggoloEngine {
 			this.neoPixel = { r: 0, g: 140, b: 255 };
 			this.appendSerial(
 				'sys',
-				'Simulated RP2350 USB bootloader active. No drive is mounted. Release BOOTSEL and click Flash & Run.'
+				'Simulated RP2350 USB bootloader active. Blue is a simulator cue. No drive is mounted. Release BOOTSEL and click Flash & Run.'
 			);
 			return;
 		}
@@ -598,6 +598,7 @@ export class ZiggoloEngine {
 		this.clearPendingTimers();
 		this.bootTimeMs = Date.now();
 		this.board.resetAll();
+		this.redLedOn = false;
 		this.lastI2CError = null;
 		this.running = true;
 		this.firmwareStatus = 'running';

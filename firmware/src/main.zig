@@ -9,6 +9,7 @@ const std = @import("std");
 const microzig = @import("microzig");
 const rp2xxx = microzig.hal;
 const time = rp2xxx.time;
+const pixel = @import("neopixel.zig");
 const usb = microzig.core.usb;
 
 const bh1750_mod = @import("bh1750.zig");
@@ -21,7 +22,7 @@ comptime {
     _ = microzig.export_startup();
 }
 
-// User-tunable constants (also parsed by Ziggolo's virtual simulator):
+// Match these settings to the virtual dashboard:
 pub const BH1750_ADDR: u7 = 0x23; // ADA-4681 (0x5C if ADDR jumper HIGH)
 pub const BME280_ADDR: u7 = 0x76; // BME280 STEMMA QT (0x77 if SDO jumper HIGH)
 pub const POLL_INTERVAL_MS: u32 = 800;
@@ -31,7 +32,7 @@ pub const LUX_DARK_THRESHOLD: f32 = 80.0;
 // Adafruit Feather RP2350 with HSTX Port (ADA-6000) Pin Mapping:
 // - GPIO 0 / 1  -> UART0 TX / RX (115200 baud debug mirror)
 // - GPIO 2 / 3  -> STEMMA QT / Qwiic I2C1 (SDA / SCL)
-// - GPIO 7      -> Onboard Red User LED (D7)
+// - GPIO 7      -> Onboard Red User LED (D13 in the Feather guide)
 // - GPIO 21     -> Onboard RGB NeoPixel (WS2812B)
 const pin_config = rp2xxx.pins.GlobalConfiguration{
     .GPIO0 = .{ .name = "uart_tx", .function = .UART0_TX },
@@ -39,7 +40,7 @@ const pin_config = rp2xxx.pins.GlobalConfiguration{
     .GPIO2 = .{ .name = "sda", .function = .I2C1_SDA },
     .GPIO3 = .{ .name = "scl", .function = .I2C1_SCL },
     .GPIO7 = .{ .name = "led", .direction = .out },
-    .GPIO21 = .{ .name = "neopixel", .direction = .out },
+    .GPIO21 = .{ .name = "neopixel", .function = .PIO0 },
 };
 
 // Native RP2350 USB-CDC virtual COM port (appears as Web Serial device over USB-C)
@@ -81,9 +82,7 @@ fn usbWriteAll(bytes: []const u8) void {
     }
 }
 
-fn sleepWhileServicingUsb(ms: u32) void {
-    const start = time.get_time_since_boot();
-    const target_us: u64 = start.to_us() + @as(u64, ms) * 1000;
+fn serviceUsbUntil(target_us: u64) void {
     while (time.get_time_since_boot().to_us() < target_us) {
         usb_device.poll(&usb_controller);
         time.sleep_us(500);
@@ -92,6 +91,7 @@ fn sleepWhileServicingUsb(ms: u32) void {
 
 pub fn main() !void {
     const pins = pin_config.apply();
+    try pixel.init();
 
     // Initialize USB-CDC so Web Serial connects directly over USB-C
     usb_device = .init();
@@ -113,23 +113,30 @@ pub fn main() !void {
     const bh_addr: rp2xxx.i2c.Address = @fromBackingInt(BH1750_ADDR);
     const bme_addr: rp2xxx.i2c.Address = @fromBackingInt(BME280_ADDR);
 
-    // Non-fatal init: if a STEMMA QT cable is unplugged at boot, keep running
-    // and automatically re-initialize when plugged back in.
-    var light_sensor: ?bh1750_mod.BH1750 = bh1750_mod.BH1750.init(i2c1, bh_addr) catch null;
-    var env_sensor: ?bme280_mod.BME280 = bme280_mod.BME280.init(i2c1, bme_addr) catch null;
-
+    var light_sensor: ?bh1750_mod.BH1750 = null;
+    var env_sensor: ?bme280_mod.BME280 = null;
     var led_state = false;
     var line_buf: [256]u8 = undefined;
 
     while (true) {
+        const start = time.get_time_since_boot().to_us();
         led_state = !led_state;
         pins.led.put(if (led_state) 1 else 0);
 
-        if (light_sensor == null) {
+        const starting_light = light_sensor == null;
+        const starting_env = env_sensor == null;
+        if (starting_light) {
             light_sensor = bh1750_mod.BH1750.init(i2c1, bh_addr) catch null;
         }
-        if (env_sensor == null) {
+        if (starting_env) {
             env_sensor = bme280_mod.BME280.init(i2c1, bme_addr) catch null;
+        }
+
+        // First conversions overlap. Keep USB enumerating during startup/recovery.
+        if (starting_light and light_sensor != null) {
+            serviceUsbUntil(time.get_time_since_boot().to_us() + 180_000);
+        } else if (starting_env and env_sensor != null) {
+            serviceUsbUntil(time.get_time_since_boot().to_us() + 15_000);
         }
 
         const lux_opt: ?f32 = if (light_sensor) |sensor|
@@ -149,14 +156,8 @@ pub fn main() !void {
             null;
 
         const t_ms = time.get_time_since_boot().to_us() / 1000;
-        const neo_hex = if (lux_opt == null and env_opt == null)
-            "#f43f5e"
-        else if (env_opt != null and env_opt.?.temp_c >= TEMP_WARN_C)
-            "#ff4444"
-        else if (lux_opt != null and lux_opt.? < LUX_DARK_THRESHOLD)
-            "#6c63ff"
-        else
-            "#10d694";
+        const rgb = @import("status.zig").color(lux_opt, if (env_opt) |env| env.temp_c else null, LUX_DARK_THRESHOLD, TEMP_WARN_C);
+        pixel.show(rgb);
 
         // Emit explicit JSON nulls when a sensor is disconnected/NACKing
         var line_writer: std.Io.Writer = .fixed(&line_buf);
@@ -173,14 +174,14 @@ pub fn main() !void {
         } else {
             line_writer.writeAll("\"lux\":null,") catch {};
         }
-        line_writer.print("\"led\":{},\"neopixel\":\"{s}\",\"bh1750_ok\":{},\"bme280_ok\":{}}}\r\n", .{
-            led_state, neo_hex, lux_opt != null, env_opt != null,
+        line_writer.print("\"led\":{},\"neopixel\":\"#{x:0>6}\",\"bh1750_ok\":{},\"bme280_ok\":{}}}\r\n", .{
+            led_state, rgb, lux_opt != null, env_opt != null,
         }) catch {};
 
         const line = line_writer.buffered();
         usbWriteAll(line);
         uart_writer.interface.writeAll(line) catch {};
 
-        sleepWhileServicingUsb(POLL_INTERVAL_MS);
+        serviceUsbUntil(start + @as(u64, POLL_INTERVAL_MS) * 1000);
     }
 }

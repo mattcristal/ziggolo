@@ -6,7 +6,7 @@
 		| 'bh1750'
 		| 'bme280'
 		| 'i2c'
-		| 'led_d7'
+		| 'led_gp7'
 		| 'neopixel'
 		| 'usb_c'
 		| 'usb_cable'
@@ -203,21 +203,21 @@
 				};
 			}
 
-			case 'led_d7': {
+			case 'led_gp7': {
 				return {
-					title: 'Red User LED (GPIO 7 / D7)',
+					title: 'Red User LED (GPIO 7 / D13)',
 					subtitle: 'Onboard digital heartbeat & liveness indicator',
 					badge: 'GPIO 7 · Output',
 					accentClass: 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300',
 					summary:
 						'Simple push-pull digital LED on GPIO 7 with a built-in current-limiting resistor. The bundled firmware switches it once per loop, even if a sensor does not respond.',
 					stats: [
-						{ label: 'Pin', value: 'GPIO 7 (D7)' },
+						{ label: 'Pin', value: 'GPIO 7 (D13)' },
 						{ label: 'Drive Mode', value: '3.3 V Push-Pull' },
 						{ label: 'Rec. Current', value: '≤ 8 mA' },
 						{ label: 'Live Logic', value: engine.redLedOn ? 'HIGH (ON)' : 'LOW (OFF)' }
 					],
-					liveText: engine.redLedOn ? 'LED D7 is currently ON (3.3 V)' : 'LED D7 is currently OFF (0 V)',
+					liveText: engine.redLedOn ? 'LED GP7 is currently ON (3.3 V)' : 'LED GP7 is currently OFF (0 V)',
 					liveDotColor: engine.redLedOn ? '#ff3b5c' : '#64748b',
 					actionHint: 'Click for GPIO & NeoPixel docs',
 					isDoc: true,

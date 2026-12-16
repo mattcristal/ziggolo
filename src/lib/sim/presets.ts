@@ -100,7 +100,7 @@ const pin_config = rp2xxx.pins.GlobalConfiguration{
     .GPIO2 = .{ .name = "sda", .function = .I2C1_SDA },
     .GPIO3 = .{ .name = "scl", .function = .I2C1_SCL },
     .GPIO7 = .{ .name = "led", .direction = .out },
-    .GPIO21 = .{ .name = "neopixel", .direction = .out },
+    .GPIO21 = .{ .name = "neopixel", .function = .PIO0 },
 };
 
 pub fn main() !void {
@@ -126,8 +126,10 @@ pub fn main() !void {
         const lux_opt = if (light_sensor) |s| s.readLux() catch null else null;
         const env_opt = if (env_sensor) |s| s.read() catch null else null;
 
-        // Status color: Red if hot, Indigo if dark, Emerald if comfy
-        const neo_hex = if (env_opt != null and env_opt.?.temp_c >= TEMP_WARN_C)
+        // Dashboard rules. The physical build sends this color using PIO.
+        const neo_hex = if (lux_opt == null and env_opt == null)
+            "#f43f5e"
+        else if (env_opt != null and env_opt.?.temp_c >= TEMP_WARN_C)
             "#ff4444"
         else if (lux_opt != null and lux_opt.? < LUX_DARK_THRESHOLD)
             "#6c63ff"
@@ -297,7 +299,7 @@ pub fn main() !void {
     try i2c1.write_then_read_blocking(bme_addr, &.{0xD0}, &chip_id, null);
 
     // 2. Configure BME280 (config 0xF5 -> ctrl_hum 0xF2 -> ctrl_meas 0xF4)
-    try i2c1.write_blocking(bme_addr, &.{ 0xF5, 0xA0 }, null);
+    try i2c1.write_blocking(bme_addr, &.{ 0xF5, 0x20 }, null);
     try i2c1.write_blocking(bme_addr, &.{ 0xF2, 0x01 }, null);
     try i2c1.write_blocking(bme_addr, &.{ 0xF4, 0x27 }, null);
 

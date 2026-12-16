@@ -110,11 +110,11 @@ export function followCode(source: string, cycle: CycleRecording | null): Walkth
 			'The weather sensor returned three measurements. Working memory can hold them while the processor checks the room.', 'temperature', 'humidity', 'pressure');
 		if (decision.rule === 'missing') {
 			pixel();
-			step('const env_opt', { reply: false }, 'Both readings are missing', 'The simulator shows pink when neither sensor answers. This warning is outside the example’s color rules. Check the first cable.', 'NeoPixel');
+			step('const neo_hex', { reply: false }, 'Both readings are missing', 'Both the simulation and the board choose pink when neither sensor answers. Check the first cable.', 'NeoPixel');
 		} else {
 			const hot = decision.rule === 'heat';
 			add('Heat check', hot ? 'True' : 'False', 'Has a reading at or above the warning limit');
-			step('const neo_hex', 'core0', 'Is the room hot?', temp === null ? 'No temperature is available, so the heat check is false.' :
+			step('else if (env_opt', 'core0', 'Is the room hot?', temp === null ? 'No temperature is available, so the heat check is false.' :
 				`${temp} °C is ${hot ? 'at or above' : 'below'} your limit of ${tempWarnC} °C. ${hot ? 'The program chooses red and skips the light check.' : 'The processor checks light next.'}`, 'temperature', 'TEMP_WARN_C', 'Heat check');
 			if (!hot) {
 				const dark = decision.rule === 'dark';

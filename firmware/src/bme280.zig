@@ -40,13 +40,13 @@ pub const BME280 = struct {
 
     pub fn init(i2c: rp2xxx.i2c.I2C, addr: rp2xxx.i2c.Address) !BME280 {
         var id: [1]u8 = undefined;
-        try i2c.write_then_read_blocking(addr, &.{0xD0}, &id, null);
+        try i2c.write_then_read_blocking(addr, &.{0xD0}, &id, .from_ms(10));
         if (id[0] != CHIP_ID) return error.UnexpectedChipId;
 
         var c1: [26]u8 = undefined;
-        try i2c.write_then_read_blocking(addr, &.{0x88}, &c1, null);
+        try i2c.write_then_read_blocking(addr, &.{0x88}, &c1, .from_ms(10));
         var c2: [7]u8 = undefined;
-        try i2c.write_then_read_blocking(addr, &.{0xE1}, &c2, null);
+        try i2c.write_then_read_blocking(addr, &.{0xE1}, &c2, .from_ms(10));
 
         const cal = Calibration{
             .dig_T1 = u16le(c1[0], c1[1]),
@@ -72,16 +72,16 @@ pub const BME280 = struct {
         // Per Bosch BME280 datasheet §5.4.6, write config (0xF5) while in sleep mode
         // before entering Normal mode via ctrl_meas (0xF4), and write ctrl_hum (0xF2)
         // before ctrl_meas (0xF4) so humidity oversampling takes effect.
-        try i2c.write_blocking(addr, &.{ 0xF5, 0xA0 }, null); // t_sb = 1000ms, filter off
-        try i2c.write_blocking(addr, &.{ 0xF2, 0x01 }, null); // Humidity oversampling 1x
-        try i2c.write_blocking(addr, &.{ 0xF4, 0x27 }, null); // Temp/Press 1x, Normal mode
+        try i2c.write_blocking(addr, &.{ 0xF5, 0x20 }, .from_ms(10)); // t_sb = 62.5ms, filter off
+        try i2c.write_blocking(addr, &.{ 0xF2, 0x01 }, .from_ms(10)); // Humidity oversampling 1x
+        try i2c.write_blocking(addr, &.{ 0xF4, 0x27 }, .from_ms(10)); // Temp/Press 1x, Normal mode
 
         return BME280{ .i2c = i2c, .addr = addr, .cal = cal };
     }
 
     pub fn read(self: BME280) !Reading {
         var raw: [8]u8 = undefined;
-        try self.i2c.write_then_read_blocking(self.addr, &.{0xF7}, &raw, null);
+        try self.i2c.write_then_read_blocking(self.addr, &.{0xF7}, &raw, .from_ms(10));
 
         // Uses single-precision f32 to leverage RP2350 Cortex-M33 hardware FPU
         // instead of pulling in soft-float f64 routines.
@@ -123,7 +123,7 @@ pub const BME280 = struct {
         if (h < 0.0) h = 0.0;
 
         return Reading{
-            .temp_c = temp_c,
+            .temp_c = @round(temp_c * 100) / 100,
             .press_hpa = press_hpa,
             .hum_pct = h,
         };

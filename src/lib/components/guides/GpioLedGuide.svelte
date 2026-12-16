@@ -13,7 +13,7 @@
 
 	const STATUS_COLORS = [
 		{
-			label: 'Comfy Room',
+			label: 'No alert',
 			rgb: 'RGB(16, 214, 148)',
 			hex: '#10d694',
 			meaning: 'No heat or low-light alert'
@@ -22,13 +22,19 @@
 			label: 'Dark Room',
 			rgb: 'RGB(108, 99, 255)',
 			hex: '#6c63ff',
-			meaning: 'Lux dropped below dark trigger'
+			meaning: 'Below 80 lux by default'
 		},
 		{
 			label: 'Too Warm!',
 			rgb: 'RGB(255, 68, 68)',
 			hex: '#ff4444',
-			meaning: 'Temperature hit warn limit'
+			meaning: '28 °C or higher beats darkness by default'
+		},
+		{
+			label: 'No readings',
+			rgb: 'RGB(244, 63, 94)',
+			hex: '#f43f5e',
+			meaning: 'Neither sensor answered'
 		},
 		{
 			label: 'UF2 Bootloader',
@@ -157,7 +163,7 @@
 				</div>
 			</div>
 			<p class="text-xs leading-relaxed text-muted-foreground">
-				{pixelNote} A separate driver could use <GlossaryTerm term="pio" /> to generate those pulses.
+				{pixelNote} The <GlossaryTerm term="pio" /> unit handles the timing while the processor sends the readings over USB.
 			</p>
 			<div class="flex flex-wrap gap-1.5 pt-1">
 				<Badge variant="outline" class="gap-1 font-mono text-[10px]">

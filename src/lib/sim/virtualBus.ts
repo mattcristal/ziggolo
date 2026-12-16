@@ -284,7 +284,7 @@ export class VirtualI2CBoard {
 			bhOkInit = a2;
 		}
 		if (!this.initializedSensors || this.bme280.ctrlMeas === 0x00) {
-			const b0 = i2cWrite(config.bme280Addr, [0xf5, 0xa0], 'BME280 config (sleep mode)');
+			const b0 = i2cWrite(config.bme280Addr, [0xf5, 0x20], 'BME280 config (sleep mode)');
 			const b1 = b0 && i2cWrite(config.bme280Addr, [0xf2, 0x01], 'BME280 ctrl_hum = 1x');
 			const b2 = b1 && i2cWrite(config.bme280Addr, [0xf4, 0x27], 'BME280 ctrl_meas = Normal');
 			bmeOkInit = b2;
@@ -396,6 +396,8 @@ export class VirtualI2CBoard {
 					press_hpa: sample.press_hpa,
 					lux: sample.lux,
 					led: sample.led,
+					bh1750_ok: sample.bh1750_ok,
+					bme280_ok: sample.bme280_ok,
 					neopixel: neoHex,
 				}),
 			});

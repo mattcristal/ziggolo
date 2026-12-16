@@ -161,7 +161,7 @@
 		<text x="44" y="58" text-anchor="middle" class="tiny-silk">CHG</text>
 	</g>
 
-	<!-- Red User LED (GPIO 7 / D7) -->
+	<!-- Red User LED (GPIO 7 / D13) -->
 	<g
 		class="doc-hotspot"
 		transform="translate(56, 78)"
@@ -170,7 +170,7 @@
 		aria-label="Open Red LED and NeoPixel GPIO documentation"
 		onclick={() => openDoc('gpio')}
 		onkeydown={(e) => activateOnKey(e, () => openDoc('gpio'))}
-		{...hoverHandlers('led_d7')}
+		{...hoverHandlers('led_gp7')}
 	>
 		<rect x="-8" y="-6" width="16" height="12" rx="2" fill="#273247" stroke="#475569" />
 		<rect
@@ -182,7 +182,7 @@
 			fill={engine.usbConnected && engine.redLedOn ? '#ff3b5c' : '#3a1824'}
 			filter={engine.usbConnected && engine.redLedOn ? 'url(#glow-red)' : undefined}
 		/>
-		<text x="0" y="18" text-anchor="middle" class="tiny-silk">LED D7</text>
+		<text x="0" y="18" text-anchor="middle" class="tiny-silk">LED GP7</text>
 	</g>
 
 	<!-- RGB NeoPixel (GPIO 21) -->

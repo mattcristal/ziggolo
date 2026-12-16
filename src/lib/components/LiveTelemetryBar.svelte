@@ -56,7 +56,7 @@
 		title="Live RP2350 LED & sensor telemetry — click to open Sensor Readings"
 		class="hidden h-8 items-center gap-2.5 rounded-full border border-border/80 bg-muted/40 px-3 font-mono text-[11px] transition-colors hover:border-border hover:bg-muted/75 xl:inline-flex"
 	>
-		<!-- NeoPixel + LED D7 indicators -->
+		<!-- NeoPixel + LED GP7 indicators -->
 		<span
 			class="inline-flex items-center gap-1.5"
 			title={engine.usbConnected

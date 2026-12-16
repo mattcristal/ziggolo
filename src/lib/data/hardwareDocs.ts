@@ -48,7 +48,7 @@ export const rpDetails = {
 };
 
 export const adcExample = 'An analog-to-digital converter (ADC) measures a voltage. Its 12-bit result is one of 4096 codes (0–4095). With a 3.3 V reference, estimate volts as code × 3.3 / 4096. A reading of 2048 means about 1.65 V. Noise and reference variations affect accuracy.';
-export const pixelNote = 'Ziggolo shows the selected color on screen. The bundled firmware reports that color over serial but does not send the pulses needed to light the physical NeoPixel on GPIO 21.';
+export const pixelNote = 'The program sends the same color to the dashboard and the NeoPixel. A small programmable unit (PIO) sends 24 timed pulses on GPIO 21, in green, red and blue order.';
 export const hstxNote = 'With display firmware and a suitable adapter, the high-speed transmitter (HSTX) can send DVI video over four pairs of pins. Direct memory access (DMA) can move pixel data from memory so the CPU has less work to do. The sensor program does not generate video.';
 
 export const HARDWARE_DOC_TOPICS: HardwareDocTopic[] = [
@@ -195,7 +195,7 @@ const lux: f32 = @as(f32, @floatFromInt(raw)) / 1.2;`,
 		wiringTitle: 'Daisy-Chain Placement & Address Selection',
 		wiringNotes: [
 			'Connected at the end of Cable #2 (BH1750 → BME280). Unplugging Cable #2 disconnects only the BME280 while BH1750 stays online.',
-			'SDO LOW = I2C address 0x76 (default); SDO HIGH = I2C address 0x77.',
+			'Ziggolo starts at 0x76 (SDO low). Adafruit ships its BME280 at 0x77 (SDO high). Match BME280_ADDR to your board before building.',
 			'Switch to the "Raw Register Inspector" example in Code Editor to watch live 0xD0 and 0xF7..0xFE hex frames in the I2C1 Bus monitor.'
 		],
 		codeTitle: 'Verify BME280 Chip ID & Burst Read (MicroZig)',
@@ -206,10 +206,11 @@ try i2c1.write_then_read_blocking(addr, &.{0xD0}, &id, null);
 if (id[0] != 0x60) return error.UnexpectedChipId;
 
 // Write config (0xF5) in sleep mode, then ctrl_hum (0xF2), then ctrl_meas (0xF4)
-try i2c1.write_blocking(addr, &.{ 0xF5, 0xA0 }, null);
+try i2c1.write_blocking(addr, &.{ 0xF5, 0x20 }, null);
 try i2c1.write_blocking(addr, &.{ 0xF2, 0x01 }, null);
 try i2c1.write_blocking(addr, &.{ 0xF4, 0x27 }, null);
 
+// Wait for the first conversion while servicing USB.
 var raw: [8]u8 = undefined;
 try i2c1.write_then_read_blocking(addr, &.{0xF7}, &raw, null);`,
 		tip: 'Try the "Espresso Steam" or "Storm Front" preset to watch BME280 humidity, dew point, and pressure react!'
@@ -280,7 +281,7 @@ R 0x76 [8 bytes: P_MSB P_LSB P_XLSB T_MSB T_LSB T_XLSB H_MSB H_LSB] -> ACK`,
 			{ label: 'Red LED', value: 'GPIO 7', hint: 'Simple HIGH/LOW digital output' },
 			{ label: 'RGB NeoPixel', value: 'GPIO 21', hint: 'WS2812B 800 kHz single-wire RGB' },
 			{ label: 'Color Depth', value: '24-bit RGB', hint: '16.7 million colors (8 bits/ch)' },
-			{ label: 'Possible driver', value: 'PIO', hint: pixelNote }
+			{ label: 'Pixel driver', value: 'PIO', hint: pixelNote }
 		],
 		highlights: [
 			{
@@ -345,9 +346,9 @@ pins.led.put(if (led_state) 1 else 0);`
 		],
 		wiringTitle: 'End-to-End Workshop Data Workflow',
 		wiringNotes: [
-			'1. Write firmware on your laptop (MicroPython, MicroZig, C/C++, or Rust).',
-			'2. Install a compatible UF2 using the USB bootloader on the physical board.',
-			'3. Stream clean JSON telemetry back over USB Serial into dashboards or cloud pipelines.'
+			'1. Copy your dashboard settings into firmware/src/main.zig. Run zig build inside firmware to compile the board program.',
+			'2. Hold BOOTSEL, tap RESET and release BOOTSEL. Copy zig-out/firmware/ziggolo.uf2 to the RP2350 drive to replace the installed program.',
+			'3. After restart, choose Connect a real board. Web Serial reads one JSON message per poll. Flash & Run changes only the simulation.'
 		],
 		codeTitle: 'Example Smart-Meter / Env NDJSON Line',
 		codeSnippet: `{"t_ms":14200,"temp_c":23.42,"hum_pct":46.1,"press_hpa":1015.20,"lux":640.5}`,

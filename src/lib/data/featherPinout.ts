@@ -1,4 +1,4 @@
-import { adcExample, type HardwareDocTopicId } from './hardwareDocs';
+import type { HardwareDocTopicId } from './hardwareDocs';
 import type { HoverIconKey } from './hardwareIcons';
 
 export type FeatherTopPinId =
@@ -18,7 +18,7 @@ export type FeatherTopPinId =
 export type FeatherBottomPinId =
 	| 'pin_rst'
 	| 'pin_3v'
-	| 'pin_ar'
+	| 'pin_3v_aux'
 	| 'pin_gnd'
 	| 'pin_a0'
 	| 'pin_a1'
@@ -31,7 +31,7 @@ export type FeatherBottomPinId =
 	| 'pin_mi'
 	| 'pin_rx'
 	| 'pin_tx'
-	| 'pin_d7';
+	| 'pin_pcs';
 
 export type FeatherAccessoryId = 'jst_bat' | 'chg_led';
 
@@ -191,7 +191,7 @@ export const TOP_HEADER_PINS: readonly FeatherPinSpec[] = [
 			{ label: 'RP2350 Pin', value: 'GPIO 7' },
 			{ label: 'Logic Level', value: '3.3 V' },
 			{ label: 'Alt Functions', value: 'PWM · SPI0 · I2C1' },
-			{ label: 'Board Link', value: 'Red LED D7' },
+			{ label: 'Board Link', value: 'Red LED GP7' },
 		],
 		docTopic: 'gpio',
 	},
@@ -372,21 +372,16 @@ export const BOTTOM_HEADER_PINS: readonly FeatherPinSpec[] = [
 		padColor: '#ef4444',
 	},
 	{
-		id: 'pin_ar',
-		label: 'AR',
-		title: 'AR — Analog reference in the simulator',
-		subtitle: 'A0–A3 use a nominal 3.3 V scale. Check the physical board pinout before wiring.',
-		badge: 'ADC · 3.3 V Ref',
-		category: 'adc',
-		summary:
-			adcExample,
-		stats: [
-			{ label: 'Reference', value: '3.3 V Full-Scale' },
-			{ label: 'ADC Scale', value: '0 – 4,095 (12-bit)' },
-			{ label: 'Applies To', value: 'A0, A1, A2, A3' },
-			{ label: 'Layout', value: 'Feather Standard' },
-		],
-		docTopic: 'rp2350',
+		id: 'pin_3v_aux',
+		label: '3V',
+		title: 'Second 3.3 V supply pin',
+		subtitle: 'Connected to the same supply as the adjacent 3V pin',
+		badge: 'Power · 3.3 V',
+		category: 'power',
+		summary: 'This pin supplies 3.3 V to external components. Both power pins share the same regulator.',
+		stats: [{ label: 'Voltage', value: '3.3 V regulated' }, { label: 'Source', value: 'Shared regulator' }],
+		docTopic: 'usb_hstx',
+		padColor: '#ef4444',
 	},
 	{
 		id: 'pin_gnd',
@@ -593,22 +588,15 @@ export const BOTTOM_HEADER_PINS: readonly FeatherPinSpec[] = [
 		docTopic: 'rp2350',
 	},
 	{
-		id: 'pin_d7',
-		label: 'D7',
-		title: 'D7 — Digital Pin & Red LED (GPIO 7)',
-		subtitle: 'Simulator label for the same GPIO 7 signal shown at D13',
-		badge: 'GPIO 7 · LED',
+		id: 'pin_pcs',
+		label: 'PCS',
+		title: 'PCS — Memory chip select (GPIO 8)',
+		subtitle: 'Reserved for optional extra memory',
+		badge: 'GPIO 8 · PCS',
 		category: 'gpio',
-		summary:
-			'Directly wired to GPIO 7 and the onboard red heartbeat LED. Ziggolo’s firmware toggles this pin every sensor poll cycle so you can confirm loop liveness visually or on a logic analyzer.',
-		stats: [
-			{ label: 'RP2350 Pin', value: 'GPIO 7' },
-			{ label: 'Drive Mode', value: '3.3 V Push-Pull' },
-			{ label: 'Board Link', value: 'Red LED D7' },
-			{ label: 'Alt Functions', value: 'PWM · SPI0 · I2C1' },
-		],
-		docTopic: 'gpio',
-		padColor: '#fb7185',
+		summary: 'This signal selects the optional memory chip (PSRAM). Leave it free on boards with PSRAM. The red LED uses GPIO 7 on the opposite header.',
+		stats: [{ label: 'RP2350 Pin', value: 'GPIO 8' }, { label: 'Signal', value: 'PSRAM_CS' }],
+		docTopic: 'rp2350',
 	},
 ];
 
@@ -692,6 +680,7 @@ export function getFeatherPinLiveStatus(
 	switch (id) {
 		case 'pin_usb':
 			return { text: '+5.0 V live from USB-C cable', dotColor: '#10b981' };
+		case 'pin_3v_aux':
 		case 'pin_3v':
 			return { text: '3.3 V regulated rail active (powering MCU & STEMMA)', dotColor: '#10b981' };
 		case 'pin_en':
@@ -724,7 +713,8 @@ export function getFeatherPinLiveStatus(
 						text: `I2C1 active @ 100 kHz · ${snap.i2cFrames} logged frames`,
 						dotColor: id === 'pin_scl' ? '#facc15' : '#38bdf8',
 					};
-		case 'pin_d7':
+		case 'pin_pcs':
+			return { text: 'Reserved for optional PSRAM', dotColor: '#94a3b8' };
 		case 'pin_13':
 			return {
 				text: snap.redLedOn
@@ -732,16 +722,15 @@ export function getFeatherPinLiveStatus(
 					: 'GPIO 7 LOW (0 V) — onboard Red LED OFF',
 				dotColor: snap.redLedOn ? '#ff3b5c' : '#64748b',
 			};
-		case 'pin_tx':
 		case 'pin_rx':
+			return { text: 'UART0 RX — the bundled program only transmits', dotColor: '#94a3b8' };
+		case 'pin_tx':
 			return {
 				text: snap.running
 					? 'UART0 active @ 115200 baud (NDJSON debug mirror)'
 					: 'UART0 idle (CPU paused / bootloader)',
 				dotColor: snap.running ? '#14b8a6' : '#94a3b8',
 			};
-		case 'pin_ar':
-			return { text: '3.3 V ADC reference active for A0–A3', dotColor: '#10b981' };
 		case 'pin_a0':
 		case 'pin_a1':
 		case 'pin_a2':

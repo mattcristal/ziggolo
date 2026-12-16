@@ -40,7 +40,7 @@ describe('featherPinout data', () => {
 		expect(BOTTOM_HEADER_PINS.map((p) => p.label)).toEqual([
 			'RST',
 			'3V',
-			'AR',
+			'3V',
 			'GND',
 			'A0',
 			'A1',
@@ -53,7 +53,7 @@ describe('featherPinout data', () => {
 			'MI',
 			'RX',
 			'TX',
-			'D7',
+			'PCS',
 		]);
 		expect(FEATHER_ACCESSORIES.map((p) => p.id)).toEqual(['jst_bat', 'chg_led']);
 	});
@@ -90,9 +90,9 @@ describe('featherPinout data', () => {
 		expect(getFeatherPinLiveStatus('pin_3v', unpowered).text).toContain('unpowered');
 		expect(getFeatherPinLiveStatus('pin_gnd', unpowered).text).toContain('0 V');
 
-		expect(getFeatherPinLiveStatus('pin_d7', POWERED_RUNNING).text).toContain('HIGH');
+		expect(getFeatherPinLiveStatus('pin_13', POWERED_RUNNING).text).toContain('HIGH');
 		expect(
-			getFeatherPinLiveStatus('pin_d7', { ...POWERED_RUNNING, redLedOn: false }).text
+			getFeatherPinLiveStatus('pin_13', { ...POWERED_RUNNING, redLedOn: false }).text
 		).toContain('LOW');
 
 		expect(getFeatherPinLiveStatus('pin_sda', POWERED_RUNNING).text).toContain('12 logged frames');

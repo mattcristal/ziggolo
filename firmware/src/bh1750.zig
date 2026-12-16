@@ -20,15 +20,16 @@ pub const BH1750 = struct {
 
     pub fn init(i2c: rp2xxx.i2c.I2C, addr: rp2xxx.i2c.Address) !BH1750 {
         const self = BH1750{ .i2c = i2c, .addr = addr };
-        try self.i2c.write_blocking(self.addr, &.{Cmd.power_on}, null);
-        try self.i2c.write_blocking(self.addr, &.{Cmd.cont_high_res}, null);
+        try self.i2c.write_blocking(self.addr, &.{Cmd.power_on}, .from_ms(10));
+        try self.i2c.write_blocking(self.addr, &.{Cmd.cont_high_res}, .from_ms(10));
         return self;
     }
 
     pub fn readLux(self: BH1750) !f32 {
         var buf: [2]u8 = undefined;
-        try self.i2c.read_blocking(self.addr, &buf, null);
+        try self.i2c.read_blocking(self.addr, &buf, .from_ms(10));
         const raw: u16 = (@as(u16, buf[0]) << 8) | buf[1];
-        return @as(f32, @floatFromInt(raw)) / 1.2;
+        const lux = @as(f32, @floatFromInt(raw)) / 1.2;
+        return @round(lux * 10) / 10;
     }
 };
