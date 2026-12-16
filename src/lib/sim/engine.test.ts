@@ -116,6 +116,42 @@ describe('ZiggoloEngine', () => {
 		}
 	});
 
+	test('Blink sessions follow USB LED reports and never carry over to sensor sessions', async () => {
+		let fake = createFakeSerialPort();
+		Object.defineProperty(globalThis, 'navigator', {
+			value: { serial: { requestPort: async () => fake.port } },
+			configurable: true,
+		});
+		const board = new ZiggoloEngine();
+		board.start();
+		const previous = board.latest;
+		await board.connectSerial(true);
+		expect(board.blinkConnected).toBeTrue();
+		expect(board.latest).toBeNull();
+		fake.pushLine('{"led":true,"lux":null}');
+		await flushMicrotasks();
+		expect(board.latest?.program).toBeUndefined();
+		await board.disconnectSerial();
+		expect(board.blinkConnected).toBeFalse();
+		expect(board.latest).toEqual(previous);
+
+		fake = createFakeSerialPort();
+		await board.connectSerial();
+		fake.pushLine('{"led":false,"lux":null,"bh1750_ok":false,"bme280_ok":false}');
+		await flushMicrotasks();
+		expect(board.blinkConnected).toBeFalse();
+		for (const led of [true, false]) {
+			fake.pushLine(JSON.stringify({ program: 'blink', t_ms: led ? 1000 : 1500, led }));
+			await flushMicrotasks();
+			expect(board.blinkConnected).toBeTrue();
+			expect(board.latest?.program).toBe('blink');
+			expect(board.latest?.led).toBe(led);
+		}
+		await board.disconnectSerial();
+		expect(board.blinkConnected).toBeFalse();
+		board.destroy();
+	});
+
 	test('learning suspends only background polling and respects a manual pause', () => {
 		eng.start();
 		eng.setLearningActive(true);

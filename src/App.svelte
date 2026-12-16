@@ -20,6 +20,7 @@
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import WelcomeScreen from '$lib/components/WelcomeScreen.svelte';
 	import LearningWorkspace from '$lib/components/LearningWorkspace.svelte';
+	import BlinkWorkspace from '$lib/components/BlinkWorkspace.svelte';
 	import PlaygroundWorkspace from '$lib/components/PlaygroundWorkspace.svelte';
 	import ReferenceWorkspace from '$lib/components/ReferenceWorkspace.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -149,7 +150,7 @@
 				<HardwareModeControls
 					bind:this={hardwareControls}
 					showSimulationControls={route?.view === 'playground'}
-					onConnected={() => navigateTo('dashboard')}
+					onConnected={() => navigateTo(engine.blinkConnected ? 'code' : 'dashboard')}
 				/>
 				{/if}
 				<ThemeToggle />
@@ -172,7 +173,11 @@
 		{:else if route?.view === 'learn'}
 			{#key route.lesson}<LearningWorkspace initialLesson={route.lesson} />{/key}
 		{:else if route?.view === 'playground'}
-			<PlaygroundWorkspace {route} {navigateTo} />
+			{#if engine.blinkConnected}
+				<BlinkWorkspace />
+			{:else}
+				<PlaygroundWorkspace {route} {navigateTo} />
+			{/if}
 		{:else if route?.view === 'reference'}
 			<ReferenceWorkspace term={route.term} />
 		{/if}

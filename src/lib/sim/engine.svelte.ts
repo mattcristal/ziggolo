@@ -130,6 +130,11 @@ export class ZiggoloEngine {
 	private broadcastChannel: BroadcastChannel | null = null;
 	private serialTransport = new WebSerialTransport();
 	private serialConnectedAt = 0;
+	private blinkSession = $state(false);
+
+	public get blinkConnected(): boolean {
+		return this.serialConnected && this.blinkSession;
+	}
 
 	public get serialConnected(): boolean {
 		return this.sourceMode === 'serial';
@@ -739,7 +744,7 @@ export class ZiggoloEngine {
 
 	// --- Real Hardware Web Serial Bridge (USB-C CDC @ 115200 baud) ---
 
-	public async connectSerial(): Promise<'connected' | 'cancelled' | 'error'> {
+	public async connectSerial(blinkOnly = false): Promise<'connected' | 'cancelled' | 'error'> {
 		if (this.isolated) return 'cancelled';
 		if (this.serialConnected || this.serialConnecting || this.serialDisconnecting || this.destroyed) {
 			return 'cancelled';
@@ -764,6 +769,7 @@ export class ZiggoloEngine {
 					}
 					this.serialReadings = emptyReadings();
 					this.serialConnectedAt = Date.now();
+					this.blinkSession = blinkOnly;
 					this.sourceMode = 'serial';
 					this.appendSerial('sys', 'Real board connected at 115200 baud. Waiting for MicroZig readings.');
 				},
@@ -843,6 +849,10 @@ export class ZiggoloEngine {
 					bh1750_ok: bhOk,
 					bme280_ok: bmeOk,
 				};
+				if (parsed.program === 'blink' && sample.led !== null) {
+					sample.program = 'blink';
+					this.blinkSession = true;
+				}
 				this.pushTelemetry(sample);
 				return;
 			} catch {

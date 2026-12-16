@@ -34,6 +34,7 @@ export interface I2CTransaction {
 }
 
 export interface TelemetrySample {
+  program?: 'blink';
   t_ms: number;
   timestamp: number;
   temp_c: number | null;

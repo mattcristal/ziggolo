@@ -210,7 +210,7 @@
 		<Card.Content class={variant === 'playground' ? 'p-3' : 'p-0'}>
 			<svg
 				viewBox={setup ? (setup.highlight === 'buttons' ? '-48 46 434 216' :
-					setup.light && setup.weather ? '0 46 880 216' : '0 46 662 216') : variant === 'preview' ? '-92 40 972 220' : variant === 'learn' ? '-92 0 972 265' : '-92 0 972 330'}
+					setup.light && setup.weather ? '0 46 880 216' : setup.light || setup.weather ? '0 46 662 216' : '8 46 384 216') : variant === 'preview' ? '-92 40 972 220' : variant === 'learn' ? '-92 0 972 265' : '-92 0 972 330'}
 				class="bench-svg {variant === 'preview' ? 'bench-preview' : ''} block h-auto w-full select-none {variant === 'playground' ? 'rounded-lg border border-border/60' : 'rounded-xl'} {showHotspots
 					? 'hotspots-visible'
 					: ''}"
@@ -359,7 +359,7 @@
 				{hoverHandlers}
 			/>
 
-			{#if setup?.highlight !== 'buttons'}
+			{#if !setup || (setup.highlight !== 'buttons' && (setup.light || setup.weather))}
 			<!-- Cable #1: Feather RP2350 -> BH1750 -->
 			<StemmaCableSvg
 				hoverId="cable1"

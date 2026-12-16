@@ -76,6 +76,17 @@ prek run --all-files
 
 **In the browser**, Flash & Run reads supported settings from the editor and runs a TypeScript model. The sliders, simulated cables, scan, raw inspector, comfort score and light-only lesson belong to that model. It skips conversion waits and uses example calibration values. The blue bootloader light is a screen cue. No drive mounts and no Zig code is compiled.
 
+### Blink with just the Feather
+
+1. Open Ziggolo in desktop Chrome or Edge. Choose **Connect a real board → Board only · Blink LED → Get Blink**. Download `ziggolo-blink.uf2`. You only need the Feather RP2350 and a USB-C data cable.
+2. Installing the file replaces the current program. Back up anything you want to keep. Plug in the Feather, hold Boot, tap Reset and release Boot. Copy the file to the **RP2350** drive.
+3. When the drive disappears, the red LED should switch every half second. Choose **Connect over USB → Choose a USB device** and select the Feather. Its USB name may include “Sensor Hub” even without sensors.
+4. Choose **Open Blink LED** to follow the LED reports. Changing the practice delay affects only the virtual board. Disconnecting restores the simulator. The Feather keeps blinking while powered.
+
+To build [Blink](./firmware/src/blink.zig) yourself, run `zig build -Dblink=true` in `firmware/` with Zig 0.17.1. The output is `zig-out/firmware/ziggolo-blink.uf2`. To regenerate all five website downloads, run `bun scripts/build-board-downloads.ts` from the repository root.
+
+### Connect one or both sensors
+
 **On the Feather**, the RP2350 runs the [dashboard firmware](./firmware/src/main.zig) independently. It measures the room, controls both lights and sends one JSON line per poll. Web Serial reads those lines over USB-C for the dashboard and monitor. The firmware ignores console commands. Browser edits never update the board.
 
 ### Transfer a dashboard experiment

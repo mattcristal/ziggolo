@@ -1,6 +1,6 @@
 // Run from the repository root with Bun and the Zig version in firmware/build.zig.zon.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
-import { firmwareFile, lightAddresses, weatherAddresses } from '../src/lib/data/boardSetup';
+import { blinkFile, firmwareFile, lightAddresses, weatherAddresses } from '../src/lib/data/boardSetup';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -13,6 +13,9 @@ try {
 	const main = join(work, 'src/main.zig');
 	const source = await Bun.file(main).text();
 	mkdirSync('public/firmware', { recursive: true });
+	const blink = Bun.spawn(['zig', 'build', '-Dblink=true'], { cwd: work, stderr: 'inherit' });
+	if (await blink.exited) throw new Error('Blink build failed');
+	cpSync(join(work, 'zig-out/firmware', blinkFile), join('public/firmware', blinkFile));
 	for (const light of lightAddresses) {
 		for (const weather of weatherAddresses) {
 			let code = source;

@@ -7,7 +7,8 @@
 	import { Button, buttonVariants } from './ui/button/index.js';
 	import { engine, ZiggoloEngine } from '$lib/sim/engine.svelte';
 	import { provideEngine } from '$lib/sim/context';
-	import { boardReadings, firmwareFile, lightAddresses, weatherAddresses, steps } from '$lib/data/boardSetup';
+	import BlinkStatus from './BlinkStatus.svelte';
+	import { blinkFile, boardReadings, firmwareFile, lightAddresses, weatherAddresses, steps } from '$lib/data/boardSetup';
 	import HardwareWorkbench from './HardwareWorkbench.svelte';
 
 	let { close, onConnected, restoreFocus }: {
@@ -29,7 +30,11 @@
 	let heading: HTMLElement;
 	let instructions: HTMLDivElement;
 	let now = $state(Date.now());
-	let file = $derived(firmwareFile(light ? bh : '23', weather ? bme : '77'));
+	let boardOnly = $derived(!light && !weather);
+	let blink = $derived(engine.serialConnected ? engine.blinkConnected : boardOnly);
+	let count = $derived(blink ? steps.length - 1 : steps.length);
+	let position = $derived(blink && step > 1 ? step - 1 : step);
+	let file = $derived(boardOnly ? blinkFile : firmwareFile(light ? bh : '23', weather ? bme : '77'));
 	let readings = $derived(boardReadings(engine.latest, now));
 
 	$effect(() => {
@@ -51,7 +56,7 @@
 	async function chooseBoard() {
 		if (!engine.serialSupported || engine.serialConnecting) return;
 		cancelled = false;
-		const result = await engine.connectSerial();
+		const result = await engine.connectSerial(boardOnly);
 		if (result === 'connected') void go(6);
 		cancelled = result === 'cancelled';
 	}
@@ -72,19 +77,19 @@
 			</Dialog.Close>
 		</div>
 		<div class="flex gap-1" aria-hidden="true">
-			{#each steps as _, i}
-				<span class="h-1 flex-1 rounded-full {i < step ? 'bg-amber-500' : 'bg-muted'}"></span>
+			{#each Array(count) as _, i}
+				<span class="h-1 flex-1 rounded-full {i < position ? 'bg-amber-500' : 'bg-muted'}"></span>
 			{/each}
 		</div>
 		<div>
-			<Dialog.Description class="text-xs font-medium text-muted-foreground">Step {step} of {steps.length}</Dialog.Description>
+			<Dialog.Description class="text-xs font-medium text-muted-foreground">Step {position} of {count}</Dialog.Description>
 			<h2 bind:this={heading} tabindex="-1" class="mt-1 text-xl font-bold tracking-tight outline-none sm:text-2xl">
-				<span class="sr-only">Step {step}. </span>{steps[step - 1]}
+				<span class="sr-only">Step {position}. </span>{blink && step === 6 ? 'Check the red LED' : steps[step - 1]}
 			</h2>
 		</div>
 
 		{#if step === 1 || step === 2 || step === 4}
-			<div class="diagram mx-auto rounded-xl bg-[#0c1320] p-2 [--bench-grid:#94a3b81c] [--bench-mat:#0c1320]" class:compact={step === 4} inert>
+			<div class="diagram mx-auto rounded-xl bg-[#0c1320] p-2 [--bench-grid:#94a3b81c] [--bench-mat:#0c1320]" class:compact={step === 4 || boardOnly} inert>
 				<HardwareWorkbench variant="preview" setup={{ light, weather, highlight: step === 1 ? 'kit' : step === 4 ? 'buttons' : second ? 'second' : 'first' }} />
 			</div>
 		{/if}
@@ -95,13 +100,14 @@
 				<p class="text-muted-foreground">Web Serial is unavailable here. You can follow the guide, then switch to a supported desktop browser to connect.</p>
 			{/if}
 			<fieldset class="space-y-1">
-				<legend class="mb-1 font-semibold">Which sensors do you have?</legend>
+				<legend class="mb-1 font-semibold">What are you connecting?</legend>
+				<label class="choice"><input type="checkbox" checked={boardOnly} onchange={(event) => { light = weather = !event.currentTarget.checked; }} /> Board only · Blink LED</label>
 				<label class="choice"><input type="checkbox" bind:checked={light} /> BH1750 light sensor</label>
 				<label class="choice"><input type="checkbox" bind:checked={weather} /> BME280 weather sensor</label>
 			</fieldset>
 			<p aria-live="polite" class="text-muted-foreground">
 				{#if light || weather}You’ll need {light && weather ? 'two STEMMA QT cables' : 'one STEMMA QT cable'} to carry power and readings.
-				{:else}Choose at least one sensor to follow the wiring guide.{/if}
+				{:else}No sensors or extra cables needed. Blink switches the Feather’s red LED on and off.{/if}
 			</p>
 			<Button variant="link" class="h-auto whitespace-normal p-0 text-left" onclick={() => go(5)}>Already installed Ziggolo? Skip to USB</Button>
 		{:else if step === 2}
@@ -114,7 +120,11 @@
 				<p class="text-muted-foreground">Line up the plug with the socket. If it resists, turn it over and try again.</p>
 			{/if}
 		{:else if step === 3}
-			<p>Firmware is the program that runs on your Feather. It reads the sensors and sends measurements over USB. The website’s Flash &amp; Run button only programs the simulator.</p>
+			{#if boardOnly}
+				<p>Blink is the only program for the board by itself. It turns the red light on for half a second and off for half a second. Each change travels over USB so you can follow along here.</p>
+			{:else}
+				<p>Firmware is the program that runs on your Feather. It reads the sensors and sends measurements over USB. The website’s Flash &amp; Run button only programs the simulator.</p>
+			{/if}
 			{#if weather}
 				<label class="font-semibold" for="weather-address">BME280 address</label>
 				<select id="weather-address" bind:value={bme}>
@@ -138,11 +148,13 @@
 					<li>Open a terminal and get the project with Git.
 						<pre>git clone https://github.com/mattcristal/ziggolo.git{'\n'}cd ziggolo/firmware</pre>
 					</li>
-					<li>In <code>src/main.zig</code>, set <code>BH1750_ADDR</code> to 0x{light ? bh : '23'} and <code>BME280_ADDR</code> to 0x{weather ? bme : '77'}. You can also change the polling interval and light and temperature limits.</li>
+					{#if !boardOnly}
+						<li>In <code>src/main.zig</code>, set <code>BH1750_ADDR</code> to 0x{light ? bh : '23'} and <code>BME280_ADDR</code> to 0x{weather ? bme : '77'}. You can also change the polling interval and light and temperature limits.</li>
+					{/if}
 					<li>Run these commands. The first build may download MicroZig.
-						<pre>zig test src/status.zig{'\n'}zig build</pre>
+						<pre>zig test src/status.zig{'\n'}zig build{boardOnly ? ' -Dblink=true' : ''}</pre>
 					</li>
-					<li>Use <code>zig-out/firmware/ziggolo.uf2</code> in the next step. Rebuild and reinstall after changing the code.</li>
+					<li>Use <code>zig-out/firmware/{boardOnly ? blinkFile : 'ziggolo.uf2'}</code> in the next step. Rebuild and reinstall after changing the code.</li>
 				</ol>
 				<a class="underline" href="https://github.com/mattcristal/ziggolo#running-on-real-hardware" target="_blank" rel="noreferrer">Read the hardware reference on GitHub</a>
 			</details>
@@ -156,7 +168,7 @@
 			</ol>
 			<details><summary>No RP2350 drive?</summary>Hold Boot while plugging in USB. Try a different data cable or USB port if the drive still doesn’t appear.</details>
 		{:else if step === 5}
-			<p>Plug in the Feather running Ziggolo. When the red light blinks, choose <strong>Feather RP2350 Sensor Hub</strong> or the serial port that appeared when you plugged it in. Confirm in your browser.</p>
+			<p>Plug in the Feather running Ziggolo. When the red light blinks, choose <strong>Feather RP2350 Sensor Hub</strong> or the serial port that appeared when you plugged it in. Confirm in your browser.{#if boardOnly} Blink uses this same USB name without sensors.{/if}</p>
 			<p class="text-muted-foreground">Your virtual board pauses while connected. Disconnect to resume your simulation.</p>
 			<details><summary>Can’t find the board?</summary>Use a data cable. If the RP2350 drive is visible, finish installing the firmware first. Close any other tab or app using the port.</details>
 			<div role="status">
@@ -172,6 +184,8 @@
 			</div>
 		{:else if !engine.serialConnected}
 			<p role="alert">The board disconnected. Check the USB cable and choose the board again.</p>
+		{:else if blink}
+			<BlinkStatus />
 		{:else}
 			<p role="status">
 				{#if !readings || readings.stale}
@@ -202,16 +216,18 @@
 		{:else if step === 6 && engine.serialConnected}
 			<Button variant="ghost" disabled={engine.serialDisconnecting} onclick={async () => { await engine.disconnectSerial(); await go(5); }}>Disconnect</Button>
 		{:else}
-			<Button variant="ghost" disabled={engine.serialConnecting} onclick={() => go(second ? 2 : step - 1, step === 3 && light && weather)}>Back</Button>
+			<Button variant="ghost" disabled={engine.serialConnecting} onclick={() => go(boardOnly && step === 3 ? 1 : second ? 2 : step - 1, step === 3 && light && weather)}>Back</Button>
 		{/if}
 		{#if step === 6 && engine.serialConnected}
-			<Button class="ziggolo-primary min-h-11" onclick={() => { close(); onConnected(); }}>Open Sensor Readings</Button>
+			<Button class="ziggolo-primary min-h-11" onclick={() => { close(); onConnected(); }}>{blink ? 'Open Blink LED' : 'Open Sensor Readings'}</Button>
 		{:else if step >= 5}
 			<Button class="ziggolo-primary min-h-11" disabled={!engine.serialSupported || engine.serialConnecting} onclick={chooseBoard}><UsbIcon /> {engine.serialConnecting ? 'Connecting…' : 'Choose a USB device'}</Button>
+		{:else if step === 1 && boardOnly}
+			<Button class="ziggolo-primary min-h-11" onclick={() => go(3)}>Get Blink</Button>
 		{:else if step === 2 && light && weather && !second}
 			<Button class="ziggolo-primary min-h-11" onclick={() => go(2, true)}>Next cable</Button>
 		{:else}
-			<Button variant={step === 3 ? 'outline' : 'default'} class={step === 3 ? 'min-h-11' : 'ziggolo-primary min-h-11'} disabled={!light && !weather} onclick={() => go(step + 1)}>
+			<Button variant={step === 3 ? 'outline' : 'default'} class={step === 3 ? 'min-h-11' : 'ziggolo-primary min-h-11'} onclick={() => go(step + 1)}>
 				{['', 'Start wiring', 'Get firmware', 'I have the file', 'Connect over USB'][step]}
 			</Button>
 		{/if}

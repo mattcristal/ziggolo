@@ -5,6 +5,8 @@ export const steps = [
 	'Install the program', 'Connect over USB', 'Check your first readings'
 ];
 
+export const blinkFile = 'ziggolo-blink.uf2';
+
 export const lightAddresses = ['23', '5c'] as const;
 export const weatherAddresses = ['77', '76'] as const;
 

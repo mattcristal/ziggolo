@@ -71,7 +71,11 @@
 				class="z-40 w-80 max-w-[calc(100vw-1.5rem)] space-y-3 rounded-xl border border-border bg-popover p-4 text-sm text-popover-foreground shadow-lg"
 			>
 				{#if engine.serialConnected}
-					<p>You’re receiving data from your USB board. Open Sensor Readings for measurements or Messages for the serial console.</p>
+					{#if engine.blinkConnected}
+						<p>Board only · <a href="#code" class="underline" onclick={() => popoverOpen = false}>Open Blink LED</a> to follow the red light over USB.</p>
+					{:else}
+						<p>You’re receiving data from your USB board. Open Sensor Readings for measurements or Messages for the serial console.</p>
+					{/if}
 					<p class="text-muted-foreground">The virtual board is paused while you’re connected. Disconnect to pick up where you left off.</p>
 				{:else}
 					<p>You're using a virtual board and sensors. Everything runs in your browser. No physical hardware is required.</p>

@@ -9,12 +9,13 @@ pub fn build(b: *std.Build) void {
     const mz_dep = b.dependency("microzig", .{});
     const mb = MicroBuild.init(b, mz_dep) orelse return;
 
+    const blink = b.option(bool, "blink", "Build the board-only Blink program") orelse false;
     const firmware = mb.add_firmware(.{
-        .name = "ziggolo",
+        .name = if (blink) "ziggolo-blink" else "ziggolo",
         // Adafruit Feather RP2350 uses the Raspberry Pi RP2350 (Cortex-M33, 8 MB flash).
         .target = mb.ports.rp2xxx.boards.adafruit.feather_rp2350,
         .optimize = .ReleaseSmall,
-        .root_source_file = b.path("src/main.zig"),
+        .root_source_file = b.path(if (blink) "src/blink.zig" else "src/main.zig"),
     });
 
     // Produces zig-out/firmware/ziggolo.uf2 (drag-and-drop onto RP2350 USB drive)

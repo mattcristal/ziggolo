@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { boardReadings, firmwareFile, lightAddresses, weatherAddresses } from './boardSetup';
+import { blinkFile, boardReadings, firmwareFile, lightAddresses, weatherAddresses } from './boardSetup';
 import type { TelemetrySample } from '$lib/sim/types';
 
 const sample: TelemetrySample = {
@@ -34,4 +34,11 @@ test('every selectable address pair has a distinct, complete UF2 download', () =
 		}
 	}
 	expect(files.size).toBe(4);
+});
+
+test('the board-only download is a separate UF2 with Blink serial output', () => {
+	const bytes = readFileSync(new URL('../../../public/firmware/' + blinkFile, import.meta.url));
+	expect(bytes.readUInt32LE(0)).toBe(0x0a324655);
+	expect(bytes.readUInt32LE(bytes.length - 4)).toBe(0x0ab16f30);
+	expect(bytes.includes('"program":"blink"')).toBeTrue();
 });
