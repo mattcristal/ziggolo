@@ -10,11 +10,12 @@
 	import { colors, zig } from './zig';
 	import type { FirmwareIssue, Setting, SourceRange } from '../../sim/firmwareParser';
 
-	let { value, settings = [], initial, issue, fontSize, onedit, online, onrun, onhistory, operation }: {
+	let { value, settings = [], initial, issue, fontSize, onedit, online, onrun, onhistory, operation, label = 'Recorded MicroZig source' }: {
 		value: string;
 		initial?: SourceRange;
 		settings?: Setting[];
 		operation?: SourceRange;
+		label?: string;
 		issue?: FirmwareIssue;
 		fontSize: number;
 		onedit?: (code: string) => void;
@@ -42,8 +43,14 @@
 		const extensions: Extension[] = [
 			wrapping.of(wrap()),
 			zig, colors, lineNumbers(), replay ? [
+				EditorView.domEventHandlers({
+					click(event, view) {
+						const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+						if (pos != null) online?.(view.state.doc.lineAt(pos).number);
+					}
+				}),
 				EditorState.readOnly.of(true), EditorView.editable.of(false),
-				EditorView.contentAttributes.of({ 'aria-label': 'Recorded MicroZig source', tabindex: '0' }), ranges
+				EditorView.contentAttributes.of({ 'aria-label': label, tabindex: '0' }), ranges
 			] : [
 				highlightActiveLine(), highlightActiveLineGutter(),
 				EditorState.tabSize.of(4), indentUnit.of('    '), bracketMatching(), history(), drawSelection(),

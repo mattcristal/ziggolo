@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { coding } from '$lib/learning/coding.svelte';
 	import MemoryDialog from './MemoryDialog.svelte';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Check from '@lucide/svelte/icons/check';
@@ -108,7 +109,7 @@
 		<h2 class="text-lg font-semibold">What you’ve learned</h2>
 		<p class="text-sm">{stats.milestones.join(' · ')}</p>
 		{#if progress.coding.length}
-			<a href="#code" class="block text-sm underline underline-offset-4">Guided coding · {progress.coding.length}/5 challenges completed</a>
+			<a href="#code" onclick={() => coding.mode = 'guided'} class="block text-sm underline underline-offset-4">Guided coding · {progress.coding.length}/5 challenges completed</a>
 		{/if}
 		{#if stats.concepts.length}
 			<details class="text-sm">

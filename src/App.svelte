@@ -47,7 +47,7 @@
 
 	$effect(() => {
 		const guided = route?.view === 'learn' ||
-			(route?.view === 'playground' && route.page === 'code' && coding.mode === 'guided');
+			(route?.view === 'playground' && route.page === 'code' && coding.mode !== 'full');
 		untrack(() => engine.setLearningActive(guided));
 	});
 

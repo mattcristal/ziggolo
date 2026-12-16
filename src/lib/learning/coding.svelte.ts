@@ -86,7 +86,7 @@ export function roomMatches(cycle: CycleRecording, room: number) {
 // A separate virtual board keeps drafts, wiring and physical sessions independent.
 export class CodingSession {
 	board = new ZiggoloEngine(true);
-	mode = $state<'guided' | 'full'>('guided');
+	mode = $state<'blink' | 'guided' | 'full'>('blink');
 	index = $state(0);
 	drafts = $state(challenges.map((_, i) => starter(i)));
 	room = $state(0);
@@ -103,7 +103,7 @@ export class CodingSession {
 		try {
 			const saved = JSON.parse(localStorage.getItem('ziggolo:guided-editor:v1') ?? 'null');
 			if (!saved) return;
-			if (saved.mode === 'full') this.mode = 'full';
+			if (saved.mode === 'full' || saved.mode === 'guided') this.mode = saved.mode;
 			if (Number.isInteger(saved.index) && challenges[saved.index]) this.index = saved.index;
 			for (const [i, draft] of this.drafts.entries()) {
 				for (const field of challenges[i].fields) {

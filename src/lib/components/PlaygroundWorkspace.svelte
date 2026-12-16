@@ -74,7 +74,7 @@
 				<Button class="sm:hidden" size="sm" variant="outline" aria-expanded={showCodeHelp}
 					onclick={() => showCodeHelp = !showCodeHelp}>{showCodeHelp ? 'Hide tips' : 'Help & tips'}</Button>
 			{/if}
-			{#if !engine.serialConnected}
+			{#if !engine.serialConnected && !(activePage === 'code' && coding.mode === 'blink')}
 				<div class={compact ? 'contents max-sm:hidden' : 'contents'}>
 					<HowItWorks engine={activePage === 'code' && coding.mode === 'guided' ? coding.board : engine} />
 					<label class="flex max-w-full flex-wrap items-center gap-2 text-sm text-muted-foreground">Learning tips

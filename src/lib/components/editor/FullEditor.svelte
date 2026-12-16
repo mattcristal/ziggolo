@@ -5,7 +5,7 @@
 	import Redo from '@lucide/svelte/icons/redo-2';
 	import Search from '@lucide/svelte/icons/search';
 	import Sliders from '@lucide/svelte/icons/sliders-horizontal';
-	import { explainLine, settingsInfo } from '../../learning/editor';
+	import { explainLine, settingsInfo, templateGuides } from '../../learning/editor';
 	import { useEngine } from '../../sim/context';
 	import { FIRMWARE_EXAMPLES } from '../../sim/presets';
 	import { fixedSetting, inspectFirmware, type Setting, type SourceRange, type SymbolName } from '../../sim/firmwareParser';
@@ -127,6 +127,13 @@
 		<Button class="ml-auto max-sm:h-8 max-sm:px-2 max-sm:text-xs bg-orange-400 font-semibold text-slate-950 hover:bg-orange-300" size="lg" {disabled}
 			onclick={run} title="Apply to the virtual board (Ctrl or Cmd + Enter)"><Play class="fill-current" />Flash &amp; Run</Button>
 	</div>
+	{#if !lesson}
+		{@const guide = templateGuides[example.mode]}
+		<div class="border-b bg-muted/20 px-3 py-2 text-sm leading-relaxed">
+			<p><strong>{guide.title}</strong> · {guide.intro}</p>
+			{#if !engine.serialConnected}<p class="text-muted-foreground">{guide.tryIt}</p>{/if}
+		</div>
+	{/if}
 	{#if options}
 		<div class="space-y-2 border-b bg-muted/30 p-3 text-xs">
 			<div class="flex flex-wrap items-center gap-3">

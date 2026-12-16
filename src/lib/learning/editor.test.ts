@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { explainCycle, explainLine } from './editor';
+import { FIRMWARE_EXAMPLES } from '../sim/presets';
+import { explainCycle, explainLine, templateGuides } from './editor';
 import { ZiggoloEngine } from '../sim/engine.svelte';
 
 test('line help distinguishes instructions, comments and fixed scoring rules', () => {
@@ -24,4 +25,15 @@ test('the board explanation uses the recorded result even with an unrun edit', (
 	} finally {
 		board.destroy();
 	}
+});
+
+test('each simulator template offers a project and a first experiment', () => {
+	for (const example of FIRMWARE_EXAMPLES) {
+		const guide = templateGuides[example.mode];
+		expect(guide.title).toBeTruthy();
+		expect(guide.intro).toBeTruthy();
+		expect(guide.tryIt).toBeTruthy();
+	}
+	expect(templateGuides.dashboard.intro).toContain('telemetry');
+	expect(templateGuides.dashboard.intro).toContain('JSON');
 });

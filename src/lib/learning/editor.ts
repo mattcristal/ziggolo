@@ -2,6 +2,29 @@ import type { SymbolName } from '../sim/firmwareParser';
 import type { CycleRecording } from '../sim/virtualBus';
 import type { ParsedFirmwareConfig } from '../sim/types';
 
+export const templateGuides = {
+	dashboard: {
+		title: 'Make a night light',
+		intro: 'The board reads the room and changes the light color. It sends readings (telemetry) as labeled values in a format called JSON.',
+		tryIt: 'Set the darkness limit above the room’s brightness. Run it and look for purple unless the heat warning is on.'
+	},
+	scan: {
+		title: 'Find connected sensors',
+		intro: 'The board calls out numbers called addresses. Each sensor on the shared wires (I2C) replies to its own number.',
+		tryIt: 'Run the scan, then unplug a virtual sensor on My Board. Which address disappears?'
+	},
+	comfort: {
+		title: 'Check room comfort',
+		intro: 'The simulator combines light, temperature and humidity into a score out of 100. The light changes color with the score.',
+		tryIt: 'Run it and compare the score in a bright office and a warm room.'
+	},
+	raw: {
+		title: 'Look inside a sensor',
+		intro: 'Sensors store numbers in small spaces called registers. The board reads groups of eight bits (bytes) before converting them to measurements.',
+		tryIt: 'Run it and change the temperature. Look for changes in the bytes in the I2C monitor.'
+	}
+} satisfies Record<ParsedFirmwareConfig['mode'], { title: string; intro: string; tryIt: string }>;
+
 export const settingsInfo = {
 	LUX_DARK_THRESHOLD: { title: 'Darkness limit', unit: 'lux', key: 'luxDarkThreshold',
 		description: 'Below this brightness the LED turns purple. Try 700 lux in the office.' },
