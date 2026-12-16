@@ -66,7 +66,7 @@
 			{#each chapters as group, i}
 				{@const Icon = icons[i]}
 				{@const done = group.items.filter(item => status(progress, item) === 'Completed').length}
-				<li class="relative pb-3 last:pb-0 [&:not(:last-child)]:before:absolute before:top-10 before:-bottom-3 before:left-5 before:border-l-2 before:border-muted">
+				<li class="relative pb-3 last:pb-0 before:absolute before:top-10 before:-bottom-3 before:left-5 before:border-l-2 before:border-muted last:before:hidden">
 					<details open={current === group} class="group">
 						<summary class="relative flex cursor-pointer list-none items-start gap-3 rounded-xl py-2 pr-2 hover:bg-muted/60 [&::-webkit-details-marker]:hidden">
 							<span class="grid size-10 shrink-0 place-items-center rounded-xl {done === group.items.length ? 'bg-emerald-100 text-emerald-800' : current === group ? 'bg-amber-400 text-slate-950' : 'bg-muted'}">
