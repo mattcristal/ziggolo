@@ -2,7 +2,10 @@
 	import HowItWorks from '$lib/components/HowItWorks.svelte';
 	import type { Component } from 'svelte';
 	import { Dialog } from 'bits-ui';
-	import { docsDialog } from '$lib/stores/docsDialog.svelte';
+	import { discoveries } from '$lib/learning/hardware';
+	import HardwareExperiment from './guides/HardwareExperiment.svelte';
+	import Flask from '@lucide/svelte/icons/flask-conical';
+	import { docsDialog, type HardwareTab } from '$lib/stores/docsDialog.svelte';
 	import { HARDWARE_DOC_MAP, type HardwareDocTopicId } from '$lib/data/hardwareDocs';
 	import { HARDWARE_TOPIC_ICONS } from '$lib/data/hardwareIcons';
 	import { Badge } from '$lib/components/ui/badge/index.js';
@@ -26,6 +29,8 @@
 		usb_hstx: () => import('$lib/components/guides/UsbHstxGuide.svelte')
 	};
 
+	let body: HTMLDivElement;
+	let discovery = $derived(discoveries[docsDialog.activeTopic]);
 	let doc = $derived(HARDWARE_DOC_MAP[docsDialog.activeTopic]);
 	let DocIcon = $derived(HARDWARE_TOPIC_ICONS[docsDialog.activeTopic].icon);
 	let guidePromise = $derived(GUIDE_LOADERS[docsDialog.activeTopic]());
@@ -46,10 +51,10 @@
 					target.focus();
 				}
 			}}
-			class="fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100%-1.5rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-background text-foreground shadow-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
+			class="fixed top-1/2 left-1/2 z-50 flex max-h-[94dvh] w-[calc(100%-1.5rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-background text-foreground shadow-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
 		>
 			<!-- Header -->
-			<div class="flex items-start justify-between gap-3 border-b border-border bg-muted/25 px-5 py-4">
+			<div class="flex items-start justify-between gap-3 border-b border-border bg-muted/25 px-3 py-3 sm:px-5 sm:py-4">
 				<div class="flex items-start gap-3">
 					<span
 						class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border {doc.accentClass}"
@@ -72,7 +77,7 @@
 				</div>
 
 				<Dialog.Close
-					class="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+					class="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 					aria-label="Close documentation dialog"
 				>
 					<XIcon class="size-4" />
@@ -80,16 +85,20 @@
 			</div>
 
 			<!-- Scrollable Body with Inner Tabs -->
-			<div class="flex-1 overflow-y-auto px-5 py-4">
+			<div bind:this={body} class="flex-1 overflow-y-auto px-3 py-4 sm:px-5">
 				<Tabs.Root
 					value={docsDialog.activeTab}
-					onValueChange={(v) => (docsDialog.activeTab = v as 'overview' | 'specs' | 'wiring')}
+					onValueChange={(v) => (docsDialog.activeTab = v as HardwareTab)}
 					class="flex flex-col gap-4"
 				>
-					<Tabs.List class="h-9 w-fit bg-muted/70 p-1 max-sm:w-full max-sm:h-auto! max-sm:[&>button]:whitespace-normal max-sm:[&>button]:px-1 max-sm:[&_svg]:hidden">
+					<Tabs.List class="h-9 w-fit bg-muted/70 p-1 max-sm:grid max-sm:grid-cols-2 max-sm:w-full max-sm:h-auto! max-sm:[&>button]:min-h-10 max-sm:[&>button]:whitespace-normal max-sm:[&>button]:px-1 max-sm:[&_svg]:hidden">
 						<Tabs.Trigger value="overview" class="gap-1.5 px-3 text-xs font-semibold">
 							<BookOpenIcon class="size-3.5" />
-							<span>Overview</span>
+							<span>Discover</span>
+						</Tabs.Trigger>
+						<Tabs.Trigger value="explore" data-value="explore" class="gap-1.5 px-3 text-xs font-semibold">
+							<Flask class="size-3.5" />
+							<span>Explore</span>
 						</Tabs.Trigger>
 						<Tabs.Trigger value="specs" class="gap-1.5 px-3 text-xs font-semibold">
 							<LayersIcon class="size-3.5" />
@@ -103,6 +112,23 @@
 
 					<!-- TAB 1: OVERVIEW (Lazy-loaded interactive guide) -->
 					<Tabs.Content value="overview" class="mt-0 flex flex-col gap-4">
+						{#if docsDialog.pin}
+							<div class="rounded-xl bg-muted/60 p-4 text-sm">
+								<h3 class="font-semibold">{docsDialog.pin.title}</h3>
+								<p class="mt-1">{docsDialog.pin.summary}</p>
+								<p class="mt-2 text-xs text-muted-foreground">{docsDialog.pin.stats.map(s => s.label + ' · ' + s.value).join(' / ')}</p>
+							</div>
+						{/if}
+						<section class="max-w-prose space-y-3 text-sm leading-relaxed">
+							<h3 class="text-xl font-semibold">{discovery.name}</h3>
+							<p>{discovery.purpose}</p>
+							<p><strong>What can go wrong?</strong> {discovery.failure}</p>
+							<p>{discovery.task}</p>
+							<Button class="ziggolo-primary min-h-11" onclick={() => {
+								docsDialog.activeTab = 'explore';
+								body.querySelector<HTMLElement>('[role=tab][data-value=explore]')?.focus();
+							}}>Try the experiment</Button>
+						</section>
 						{#await guidePromise}
 							<div class="flex min-h-[200px] items-center justify-center text-xs text-muted-foreground">
 								Loading hardware guide...
@@ -110,6 +136,10 @@
 						{:then { default: GuideComponent }}
 							<GuideComponent />
 						{/await}
+					</Tabs.Content>
+
+					<Tabs.Content value="explore" class="mt-0">
+						{#key docsDialog.activeTopic}<HardwareExperiment topic={docsDialog.activeTopic} />{/key}
 					</Tabs.Content>
 
 					<!-- TAB 2: SPECS & REGISTERS -->
@@ -169,7 +199,7 @@
 				</Tabs.Root>
 
 				<!-- Interactive Tip Banner -->
-				{#if doc.tip}
+				{#if doc.tip && docsDialog.activeTab !== 'explore'}
 					<div
 						class="mt-4 flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200"
 					>
@@ -180,10 +210,10 @@
 			</div>
 
 			<!-- Footer -->
-			<div class="flex items-center justify-between border-t border-border bg-muted/30 px-5 py-2.5">
-				<HowItWorks engine={docsDialog.engine} topic={docsDialog.activeTopic === 'rp2350' ? 'processor' : docsDialog.activeTopic === 'bme280' ? 'weather' : docsDialog.activeTopic === 'i2c' ? 'bus' : 'light'} />
+			<div class="flex items-center justify-between border-t border-border bg-muted/30 px-5 py-2.5 {docsDialog.activeTab === 'explore' ? 'max-sm:hidden' : ''}">
+				{#if docsDialog.activeTab !== 'explore'}<HowItWorks engine={docsDialog.engine} topic={discovery.topic} />{/if}
 				<span class="hidden text-[11px] text-muted-foreground sm:inline">
-					Select any chip or port in My Board to open its reference.
+					Choose a part on the board to explore it.
 				</span>
 				<Button variant="outline" size="sm" onclick={() => docsDialog.close()}>
 					Close

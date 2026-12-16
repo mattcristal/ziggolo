@@ -11,9 +11,11 @@
 	import { datasheet } from '$lib/data/hardwareDocs';
 	import { parts, tour, type PartId } from '$lib/data/rp2350';
 	import GlossaryTerm from '../GlossaryTerm.svelte';
+	import PartExperiment from './PartExperiment.svelte';
 	import ChipMap from './ChipMap.svelte';
 
 	let { engine }: { engine?: ZiggoloEngine } = $props();
+	let experiment = $state(false);
 	let detailed = $state(false);
 	let selected = $state<PartId>('core0');
 	let touring = $state(false);
@@ -34,6 +36,7 @@
 
 	async function start() {
 		detailed = false;
+		experiment = false;
 		touring = true;
 		select(tour[0]);
 		await tick();
@@ -51,7 +54,7 @@
 
 <Dialog.Root onOpenChange={(open) => {
 	if (open) {
-		detailed = touring = false;
+		experiment = detailed = touring = false;
 		selected = 'core0';
 	}
 }}>
@@ -95,7 +98,7 @@
 					<figure>
 						<ChipMap {selected} {select} {detailed} />
 						<figcaption class="mt-2 text-center text-xs text-muted-foreground">
-							Simplified model. Orange marks connections. No live activity is shown.
+							Orange highlights the selected part and its connections. Experiments use simplified models.
 						</figcaption>
 					</figure>
 					<section class="min-w-0 text-sm leading-relaxed md:pt-2">
@@ -125,6 +128,10 @@
 							</div>
 						</div>
 						{#key selected}
+							<details class="mb-3 rounded-xl bg-muted/50 px-3 py-2" bind:open={experiment}>
+								<summary class="cursor-pointer py-1 font-semibold text-amber-800 dark:text-amber-300">Try {part.label}</summary>
+								{#if experiment}<PartExperiment id={selected} />{/if}
+							</details>
 							<details open={detailed} class="border-t py-2">
 								<summary class="cursor-pointer py-1 font-medium">Technical details</summary>
 								<p class="text-muted-foreground">{part.detail}</p>

@@ -2,7 +2,7 @@
 	import { useEngine } from '$lib/sim/context';
 	const engine = useEngine();
 	import type { HardwareDocTopicId } from '$lib/data/hardwareDocs';
-	import { BOTTOM_HEADER_PINS, TOP_HEADER_PINS } from '$lib/data/featherPinout';
+	import { BOTTOM_HEADER_PINS, TOP_HEADER_PINS, FEATHER_PIN_MAP, type FeatherPinSpec } from '$lib/data/featherPinout';
 	import type { WorkbenchHoverId } from '$lib/components/HardwareHoverCard.svelte';
 	import { activateOnKey } from './cableGeometry';
 
@@ -13,7 +13,7 @@
 		bootselRipple: { key: number; pressed: boolean } | null;
 		resetBurst: { key: number; bootloader: boolean } | null;
 		runBurst: { key: number; running: boolean } | null;
-		openDoc: (topic: HardwareDocTopicId) => void;
+		openDoc: (topic: HardwareDocTopicId, pin?: FeatherPinSpec) => void;
 		hoverHandlers: (id: WorkbenchHoverId) => Record<string, unknown>;
 	}
 
@@ -74,8 +74,8 @@
 			role="button"
 			tabindex="0"
 			aria-label="{pin.title} — inspect pin details"
-			onclick={() => openDoc(pin.docTopic)}
-			onkeydown={(e) => activateOnKey(e, () => openDoc(pin.docTopic))}
+			onclick={() => openDoc(pin.docTopic, pin)}
+			onkeydown={(e) => activateOnKey(e, () => openDoc(pin.docTopic, pin))}
 			{...hoverHandlers(pin.id)}
 		>
 			<rect x={px - 10} y="4" width="20" height="31" rx="4" class="pin-hit" />
@@ -93,8 +93,8 @@
 			role="button"
 			tabindex="0"
 			aria-label="{pin.title} — inspect pin details"
-			onclick={() => openDoc(pin.docTopic)}
-			onkeydown={(e) => activateOnKey(e, () => openDoc(pin.docTopic))}
+			onclick={() => openDoc(pin.docTopic, pin)}
+			onkeydown={(e) => activateOnKey(e, () => openDoc(pin.docTopic, pin))}
 			{...hoverHandlers(pin.id)}
 		>
 			<rect x={px - 9} y="160" width="18" height="31" rx="4" class="pin-hit" />
@@ -137,8 +137,8 @@
 		role="button"
 		tabindex="0"
 		aria-label="JST-PH 2-Pin LiPo Battery Port — open power and battery documentation"
-		onclick={() => openDoc('usb_hstx')}
-		onkeydown={(e) => activateOnKey(e, () => openDoc('usb_hstx'))}
+		onclick={() => openDoc('usb_hstx', FEATHER_PIN_MAP.jst_bat)}
+		onkeydown={(e) => activateOnKey(e, () => openDoc('usb_hstx', FEATHER_PIN_MAP.jst_bat))}
 		{...hoverHandlers('jst_bat')}
 	>
 		<rect x="3" y="31" width="33" height="30" rx="4" class="pin-hit" />
@@ -152,8 +152,8 @@
 		role="button"
 		tabindex="0"
 		aria-label="CHG LiPo Battery Charger LED — open power and battery documentation"
-		onclick={() => openDoc('usb_hstx')}
-		onkeydown={(e) => activateOnKey(e, () => openDoc('usb_hstx'))}
+		onclick={() => openDoc('usb_hstx', FEATHER_PIN_MAP.chg_led)}
+		onkeydown={(e) => activateOnKey(e, () => openDoc('usb_hstx', FEATHER_PIN_MAP.chg_led))}
 		{...hoverHandlers('chg_led')}
 	>
 		<rect x="36" y="38" width="18" height="24" rx="4" class="pin-hit" />

@@ -1,8 +1,8 @@
-import { VirtualI2CBoard, type CycleRecording } from '../sim/virtualBus';
+import { VirtualI2CBoard, type CycleRecording, type SampledEnvironment } from '../sim/virtualBus';
 import type { PartId } from '../data/rp2350';
 import { rgbToHex } from '../sim/metrics';
 
-export type Topic = 'light' | 'weather' | 'bus' | 'processor';
+export type Topic = 'system' | 'light' | 'weather' | 'bus' | 'processor';
 export interface Stage {
 	part?: PartId;
 	focus: Topic | 'room' | 'led' | 'board';
@@ -13,12 +13,16 @@ export interface Stage {
 }
 
 export function trySettings(base: CycleRecording, lux: number, threshold: number, tempC = base.result.sampled.tempC, wiring = base.wiring): CycleRecording {
+	return trialCycle(base, { lux, tempC }, threshold, wiring);
+}
+
+export function trialCycle(base: CycleRecording, changes: Partial<SampledEnvironment>, threshold = base.config.luxDarkThreshold, wiring = base.wiring): CycleRecording {
 	const { lightOnly, result } = base;
 	const config = { ...base.config, luxDarkThreshold: threshold };
 	// Hold the other sampled inputs still, including any noise already captured.
 	const trial = new VirtualI2CBoard().runCycle({
 		config, wiring, lightOnly, currentRedLedOn: !result.redLedOn,
-		env: { ...result.sampled, lux, tempC, noiseEnabled: false, dynamicWave: false },
+		env: { ...result.sampled, ...changes, noiseEnabled: false, dynamicWave: false },
 		uptimeMs: 0, nowMs: Date.now()
 	});
 	return { config, wiring, lightOnly, result: trial };
@@ -41,6 +45,7 @@ export function roomValue(n: number) {
 
 export function explain(cycle: CycleRecording, topic: Topic, originalLux = cycle.result.sampled.lux): Stage[] {
 	if (topic === 'processor') return processorReplay(cycle).steps;
+	if (topic === 'system') return signalJourney(cycle);
 	const { config, result, wiring, lightOnly } = cycle;
 	const { sample, sampled, decision, transactions } = result;
 	const steps: Stage[] = [];
@@ -137,6 +142,32 @@ export function explain(cycle: CycleRecording, topic: Topic, originalLux = cycle
 	}
 	add('led', ledColor(cycle).name + ' LED', 'The board sends the program’s color to the multicolor LED, called a NeoPixel. The sensor supplies information. The program makes the choice.');
 	return steps;
+}
+
+// Combine the recorded sensor exchange with the teaching model of the chip.
+function signalJourney(cycle: CycleRecording): Stage[] {
+	const { sample, decision, sampled } = cycle.result;
+	const exchange = explain(cycle, 'bus').filter(step => step.focus !== 'processor' && step.focus !== 'led');
+	if (decision.rule !== 'scan') {
+		exchange.unshift({ focus: 'room', title: 'Measure the room',
+			caption: 'The room has ' + roomValue(sampled.lux) + ' lux of light. The air is ' + roomValue(sampled.tempC) +
+				' °C with ' + roomValue(sampled.humPct) + '% humidity and ' + roomValue(sampled.pressHpa) +
+				' hPa of pressure. Which readings will reach the board?' });
+	}
+	const { steps } = processorReplay(cycle);
+	const [memory, compare, choose, output, repeat] = steps.slice(2);
+	if (sample) {
+		const values = [
+			sample.lux != null && sample.lux + ' lux',
+			sample.temp_c != null && sample.temp_c + ' °C',
+			sample.hum_pct != null && sample.hum_pct + '% humidity',
+			sample.press_hpa != null && sample.press_hpa + ' hPa'
+		].filter(Boolean);
+		memory.caption = values.length
+			? 'Imagine working memory holding ' + values.join(', ') + '. A new check replaces these values.'
+			: 'Both readings are missing. The program can remember that a sensor did not answer. A missing reading is different from zero.';
+	}
+	return [...exchange, memory, compare, choose, { ...output, part: undefined, title: ledColor(cycle).name + ' LED' }, repeat];
 }
 
 export function processorReplay(cycle: CycleRecording) {

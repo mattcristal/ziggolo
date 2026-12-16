@@ -7,6 +7,8 @@
 	import { rgbToHex } from '$lib/sim/metrics';
 	import { docsDialog } from '$lib/stores/docsDialog.svelte';
 	import { onboarding } from '$lib/stores/onboarding.svelte';
+	import { discoveries } from '$lib/learning/hardware';
+	import type { FeatherPinSpec } from '$lib/data/featherPinout';
 	import type { HardwareDocTopicId } from '$lib/data/hardwareDocs';
 	import type { OnboardingStepId } from '$lib/data/onboardingSteps';
 	import type { WorkbenchHoverId } from '$lib/components/HardwareHoverCard.svelte';
@@ -105,9 +107,12 @@
 		};
 	}
 
-	function openDoc(topic: HardwareDocTopicId) {
+	const topics = Object.keys(discoveries) as HardwareDocTopicId[];
+
+	function openDoc(topic: HardwareDocTopicId, pin?: FeatherPinSpec) {
 		wb.clearHover();
-		docsDialog.open(topic, 'overview', null, engine);
+		const trigger = document.activeElement;
+		docsDialog.open(topic, 'overview', trigger instanceof HTMLElement || trigger instanceof SVGElement ? trigger : null, engine, pin);
 	}
 
 	$effect(() => {
@@ -618,6 +623,15 @@
 
 	<!-- Accessible & Touch-Friendly Bench Quick Controls -->
 	{#if variant === 'playground'}
+	<details class="border-t px-4 py-2 text-sm">
+		<summary class="w-fit cursor-pointer py-2 font-semibold">Explore the hardware</summary>
+		<div class="grid grid-cols-2 gap-2 pb-2 sm:grid-cols-3">
+			{#each topics as topic}
+				<Button variant="outline" class="h-auto min-h-11 whitespace-normal" aria-haspopup="dialog"
+					onclick={() => openDoc(topic)}>{discoveries[topic].name}</Button>
+			{/each}
+		</div>
+	</details>
 	<div
 		class="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/25 px-3.5 py-2.5"
 	>

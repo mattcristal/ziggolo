@@ -119,10 +119,10 @@ export function chapterFor(lesson: Lesson) {
 
 // Open the explanation that matches the experiment the learner just ran.
 export const replayTopics: Partial<Record<string, Topic>> = {
-	light: 'light', weather: 'weather', bus: 'bus', 'weather-station': 'weather',
+	light: 'light', weather: 'weather', bus: 'bus', 'weather-station': 'system',
 	instruction: 'processor', communication: 'light', decision: 'processor',
 	'night-light': 'light', 'smart-night-light': 'processor', program: 'processor',
-	'temperature-warning': 'weather', data: 'weather', repair: 'bus', room: 'processor', monitor: 'processor',
+	'temperature-warning': 'weather', data: 'weather', repair: 'bus', room: 'system', monitor: 'system',
 };
 
 export const discoveries: Record<string, [string, string]> = {

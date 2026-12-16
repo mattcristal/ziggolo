@@ -8,15 +8,17 @@
 	import { Button } from '../ui/button';
 	import ChipMap from '../guides/ChipMap.svelte';
 	import { parts } from '$lib/data/rp2350';
-	import { address, processorReplay, explain, ledColor, roomValue, trySettings, type Topic } from '$lib/learning/howItWorks';
-	import type { CycleRecording } from '$lib/sim/virtualBus';
+	import { address, processorReplay, explain, ledColor, roomValue, trialCycle, type Topic } from '$lib/learning/howItWorks';
+	import type { CycleRecording, SampledEnvironment } from '$lib/sim/virtualBus';
 	import { formatHexBytes } from '$lib/sim/metrics';
 	import { GUIDED_LIGHT_PRESETS, LIGHT_SLIDER_MAX, luxToSlider, sliderToLux } from '$lib/data/lightEnvironment';
+	import MeasurementGrid from './MeasurementGrid.svelte';
 	import SignalScene from './SignalScene.svelte';
 
 	let { base, initialTopic, guided = false, index = $bindable(0) }: { guided?: boolean; index?: number; base: CycleRecording; initialTopic: Topic } = $props();
 	let topic = $state(untrack(() => initialTopic));
 	let cycle = $state.raw(untrack(() => base));
+	let system = $derived(topic === 'system');
 	let processor = $derived(topic === 'processor');
 	let replay = $derived(processor ? processorReplay(cycle) : null);
 	let steps = $derived(replay?.steps ?? explain(cycle, topic, base.result.sampled.lux));
@@ -32,7 +34,7 @@
 	let led = $derived(ledColor(cycle));
 	let topics = $derived(scan
 		? [['bus', 'Shared wires'], ['processor', 'Processor']] as const
-		: [['light', 'Light'], ['weather', 'Weather'], ['bus', 'Shared wires'], ['processor', 'Processor']] as const);
+		: [['system', 'Whole system'], ['light', 'Light'], ['weather', 'Weather'], ['bus', 'Shared wires'], ['processor', 'Processor']] as const);
 	let prediction = $state('');
 	let temperature = $derived(cycle.result.sampled.tempC);
 	let comfort = $derived(!cycle.lightOnly && cycle.config.mode === 'comfort');
@@ -44,15 +46,16 @@
 		index = i;
 	}
 
-	function change(lux: number, limit: number, temp = temperature) {
+	function change(lux: number, limit: number, changes: Partial<SampledEnvironment> = {}) {
 		if (!Number.isFinite(limit) || limit < 0 || limit > 65535) return;
 		seek(0);
 		prediction = '';
 		const wiring = { ...base.wiring };
+		if (connection === 'both') Object.assign(wiring, { cable1Connected: true, cable2Connected: true });
 		if (connection === 'unplug') wiring.cable1Connected = false;
 		if (connection === 'weather') wiring.cable2Connected = false;
 		if (connection === 'address') wiring.bh1750AddrHigh = !base.wiring.bh1750AddrHigh;
-		cycle = trySettings(base, lux, limit, temp, wiring);
+		cycle = trialCycle(base, { ...cycle.result.sampled, lux, ...changes }, limit, wiring);
 	}
 
 	$effect(() => {
@@ -87,10 +90,10 @@
 <div class="grid items-start gap-5 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
 	<div class="min-w-0 scroll-mt-4" bind:this={scene}>
 		{#if part}
-			<div inert aria-hidden="true" class="rounded-xl bg-[#0a1629]">
+			<div inert aria-hidden="true" class="rounded-xl bg-[#0a1629] {system ? 'flex aspect-[704/436] justify-center [&>svg]:h-full' : ''}">
 				{#key steps[index]}
 					<ChipMap selected={part} detailed={false} replay={{
-						led: replay && index >= 5 ? led.hex : undefined,
+						led: (replay && index >= 5) || (system && part === 'timers') ? led.hex : undefined,
 						reply: replay && index === 1 ? replay.hasReply : undefined
 					}} />
 				{/key}
@@ -152,6 +155,11 @@
 				</div>
 			</section>
 		{/if}
+		{#if system && !scan}
+			<div class="mb-4 rounded-xl bg-[#141c2b] p-4 text-sm text-white">
+				<MeasurementGrid sample={cycle.result.sample} />
+			</div>
+		{/if}
 		<h3 class="mb-2 font-semibold">{processor ? 'Program steps' : 'Follow the signal'}</h3>
 		<ol class="relative space-y-0.5 before:absolute before:inset-y-5 before:left-5 before:border-l">
 			{#each steps as step, i}
@@ -195,33 +203,43 @@
 							onchange={e => e.currentTarget.value = String(threshold)} />
 					</label>
 				{/if}
-				{#if processor && !cycle.lightOnly}
+				{#if (processor || system || topic === 'weather' || topic === 'bus') && !cycle.lightOnly}
 					<label class="grow font-medium">Temperature · {roomValue(temperature)} °C
 						<input type="range" min="-40" max="85" step="0.1" class="block h-8 w-full accent-orange-600"
-							value={temperature} oninput={e => change(room, threshold, e.currentTarget.valueAsNumber)} />
+							value={temperature} oninput={e => change(room, threshold, { tempC: e.currentTarget.valueAsNumber })} />
 					</label>
+					{#each [['humPct', 'Humidity', '%', 0, 100], ['pressHpa', 'Pressure', 'hPa', 300, 1100]] as [key, name, unit, min, max]}
+						{@const field = key as 'humPct' | 'pressHpa'}
+						<label class="grow font-medium">{name} · {roomValue(cycle.result.sampled[field])} {unit}
+							<input type="range" {min} {max} class="block h-8 w-full accent-orange-600" value={cycle.result.sampled[field]}
+								oninput={e => change(room, threshold, { [field]: e.currentTarget.valueAsNumber })} />
+						</label>
+					{/each}
 				{/if}
 			{/if}
-			{#if processor}
-				<label class="flex flex-wrap items-center gap-2 font-medium">Connection
-					<select class="h-9 max-w-full rounded-md border bg-background px-2" value={connection}
-						onchange={e => { connection = e.currentTarget.value; change(room, threshold); }}>
-						<option value="recorded">As recorded</option>
-						<option value="unplug">Unplug both sensors</option>
-						<option value="weather">Unplug weather sensor</option>
-						{#if !scan}<option value="address">Flip light address switch</option>{/if}
-					</select>
-				</label>
-				<Button variant="outline" onclick={() => { index = 0; playing = true; scene.scrollIntoView({ block: 'start' }); }}>Run again</Button>
-			{/if}
+			<label class="flex flex-wrap items-center gap-2 font-medium">Connection
+				<select class="h-9 max-w-full rounded-md border bg-background px-2" value={connection}
+					onchange={e => { connection = e.currentTarget.value; change(room, threshold); }}>
+					<option value="recorded">As recorded</option>
+					<option value="both">Connect both cables</option>
+					<option value="unplug">Unplug both sensors</option>
+					<option value="weather">Unplug weather sensor</option>
+					{#if !scan}<option value="address">Flip light address switch</option>{/if}
+				</select>
+			</label>
+			<Button variant="outline" onclick={() => { index = 0; playing = true; scene.scrollIntoView({ block: 'start' }); }}>Run again</Button>
 		</div>
 		{#if cycle !== base && !processor && !scan}
 			<p class="mt-2 font-semibold" aria-live="polite">Recorded LED · {ledColor(base).name} → Trial LED · {led.name}</p>
 			<p class="mt-1">
-				{#if ['dark', 'default'].includes(cycle.result.decision.rule) && cycle.result.sample?.lux != null}
-					{steps.at(-3)?.title}
+				{#if system}
+					{steps.at(-3)?.caption} {steps.at(-1)?.caption}
+				{:else}
+					{#if ['dark', 'default'].includes(cycle.result.decision.rule) && cycle.result.sample?.lux != null}
+						{steps.at(-3)?.title}
+					{/if}
+					{steps.at(-2)?.title}. {steps.at(-2)?.caption}
 				{/if}
-				{steps.at(-2)?.title}. {steps.at(-2)?.caption}
 			</p>
 		{/if}
 	</section>

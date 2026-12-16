@@ -85,7 +85,7 @@
 			{#if topic === 'weather'}
 				<Thermometer /> Room air
 			{:else}
-				<Sun /> Room light
+				<Sun /> {topic === 'system' ? 'Room conditions' : 'Room light'}
 			{/if}
 		</div>
 	{:else if transfer}

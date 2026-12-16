@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { docsDialog } from '$lib/stores/docsDialog.svelte';
+	import { discoveries as hardware, lessonParts } from '$lib/learning/hardware';
 	import CoreDialog from "../learning/CoreDialog.svelte";
 	import ZigSyntax from './ZigSyntax.svelte';
 	import { settingParts } from '$lib/learning/zigSyntax';
@@ -32,6 +34,7 @@
 	untrack(() => prepare(engine, lesson, entry));
 	onDestroy(() => engine.destroy());
 	let step = $derived(lesson.steps[entry.index]);
+	let component = $derived(lessonParts[lesson.id]);
 	let topic = $derived(replayTopics[lesson.id]);
 	let next = $derived(workshopNext === undefined ? journey[journey.indexOf(lesson) + 1] : journey.find(l => l.id === workshopNext));
 	let nextId = $derived(workshopNext ?? next?.id ?? '');
@@ -92,6 +95,11 @@
 			{#if meetBoard}<KitPreview />{/if}
 		</div>
 		{#if step.phase === 'Learn'}
+			{#if component}
+				{@const part = component}
+				<Button variant="outline" aria-haspopup="dialog" class="mb-3 min-h-11 max-w-full whitespace-normal"
+					onclick={event => docsDialog.open(part, 'overview', event.currentTarget, engine)}>Explore · {hardware[part].name}</Button>
+			{/if}
 			{#if lesson.example}<p class="mb-4 max-w-prose text-muted-foreground">{lesson.example}</p>{/if}
 			{#if lesson.id === 'program'}
 				<div class="max-w-2xl space-y-3">

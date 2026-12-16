@@ -76,7 +76,8 @@
 			{/if}
 			{#if !engine.serialConnected && !(activePage === 'code' && coding.mode === 'blink')}
 				<div class={compact ? 'contents max-sm:hidden' : 'contents'}>
-					<HowItWorks engine={activePage === 'code' && coding.mode === 'guided' ? coding.board : engine} />
+					<HowItWorks topic={activePage === 'workbench' || activePage === 'environment' || activePage === 'dashboard' ? 'system' : 'light'}
+						label={activePage === 'workbench' ? 'Follow the signal' : 'How it works'} engine={activePage === 'code' && coding.mode === 'guided' ? coding.board : engine} />
 					<label class="flex max-w-full flex-wrap items-center gap-2 text-sm text-muted-foreground">Learning tips
 						<select class="max-w-full rounded-md border bg-background px-2 py-1.5 text-foreground" bind:value={level}>
 							<option value="all">All</option>
