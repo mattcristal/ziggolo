@@ -15,9 +15,10 @@
 	import { initialLab } from '$lib/learning/labs';
 	import { chapter, smartLight } from '$lib/learning/microcontroller';
 	import { canAdvance } from '$lib/learning/evaluation';
-	import { journey, discoveries } from '$lib/learning/journey';
+	import { chapterFor, journey, discoveries, replayTopics } from '$lib/learning/journey';
 	import { Button } from '../ui/button';
 	import ContextFeedback from './ContextFeedback.svelte';
+	import NightLightTrace from './NightLightTrace.svelte';
 	import ExperimentPanel from './ExperimentPanel.svelte';
 
 	let { lesson, entry = $bindable(), workshopNext, openLesson }: {
@@ -31,6 +32,7 @@
 	untrack(() => prepare(engine, lesson, entry));
 	onDestroy(() => engine.destroy());
 	let step = $derived(lesson.steps[entry.index]);
+	let topic = $derived(replayTopics[lesson.id]);
 	let next = $derived(workshopNext === undefined ? journey[journey.indexOf(lesson) + 1] : journey.find(l => l.id === workshopNext));
 	let nextId = $derived(workshopNext ?? next?.id ?? '');
 	let choice = $state<number>();
@@ -80,7 +82,7 @@
 	</ol>
 {/if}
 {#key entry.index}
-	<h2 bind:this={heading} tabindex="-1" id="guided-setup-title" class="scroll-mt-4 text-xl font-semibold outline-none">{lesson.project ? step ? 'Test ' + (entry.index+1) : 'Project complete' : step?.phase ?? 'Lesson complete'}</h2>
+	<h2 bind:this={heading} tabindex="-1" id="guided-setup-title" class="scroll-mt-24 text-xl font-semibold outline-none">{lesson.project ? step ? 'Test ' + (entry.index+1) : 'Project complete' : step?.phase ?? 'Lesson complete'}</h2>
 	{#if step}
 		{@const meetBoard = lesson.id === 'board' && step.phase === 'Learn'}
 		<div class={meetBoard ? 'mt-3 grid items-center gap-3 lg:grid-cols-[0.85fr_1.15fr] lg:gap-10' : ''}>
@@ -101,6 +103,13 @@
 			{#if lesson.id === "cores"}<div class="mt-2"><CoreDialog /></div>{/if}
 		{/if}
 		<ExperimentPanel {step} bind:outcome inside={chapter.includes(lesson) || lesson === smartLight} />
+		{#if lesson.id === 'night-light' && engine.latestCycle && engine.latestCycle.result.sample?.lux != null && step.goal !== 'lamp'}
+			<NightLightTrace cycle={engine.latestCycle} challenge={step.goal === 'dark'} />
+		{:else if topic && engine.latestCycle && (step.phase === 'Observe' || step.goal || step.panel === 'trace')}
+			<div class="my-3">
+				<HowItWorks label="Show me what happened" {topic} />
+			</div>
+		{/if}
 		{#if step.question}
 			<div class="my-4 grid max-w-xl gap-2">
 				{#each step.question.choices as label, i}
@@ -127,6 +136,9 @@
 			<p>{discoveries[lesson.id][1]}</p>
 			{#if lesson.project}<p><strong>Try next</strong> · {lesson.project.extension}</p>{/if}
 		</div>
+		{#if workshopNext === undefined && (!next || chapterFor(next) !== chapterFor(lesson))}
+			<p class="mb-3 font-semibold">{next ? 'Up next · ' + chapterFor(next).title : 'Try your monitor with a real board'}</p>
+		{/if}
 		<div class="flex flex-wrap gap-2">
 			{#if workshopNext === 'live'}
 				<Button class="ziggolo-primary min-h-11" href="#workshop/live">Build with real sensors</Button>
@@ -137,6 +149,7 @@
 			{:else}
 				<Button class="ziggolo-primary" href="#learn">Review your progress</Button>
 			{/if}
+			{#if lesson.id === 'monitor'}<Button variant="outline" href="#workshop/live">Connect real sensors</Button>{/if}
 			<Button variant="outline" onclick={() => openLesson(lesson.id, true)}>Replay</Button>
 			<Button variant="ghost" href="#workbench">Explore in Playground</Button>
 		</div>
@@ -149,7 +162,7 @@
 			<summary class="w-fit cursor-pointer font-medium">Dig deeper</summary>
 			{#if lesson.id === 'board'}<div class="mt-4"><ChipExplorer /></div>{/if}
 			<div class="mt-6 mb-4">
-				<HowItWorks topic={lesson.id === 'weather' ? 'weather' : ['bus', 'repair'].includes(lesson.id) ? 'bus' : 'light'} />
+				<HowItWorks {topic} />
 			</div>
 		</details>
 	{/if}

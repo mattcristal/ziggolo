@@ -36,6 +36,10 @@ function valid(c: Checkpoint, lesson: Lesson, index: number) {
 	if (lesson === smartLight) {
 		if (index >= 2 && !roomLimits.includes(config.luxDarkThreshold)) return false;
 		if (index >= 3 && !intervals.includes(config.pollIntervalMs)) return false;
+	} else if (lesson.id === 'blink-light') {
+		if (!intervals.includes(config.pollIntervalMs)) return false;
+	} else if (lesson.id === 'weather-station') {
+		if (!c.power || !c.light || !c.weather) return false;
 	} else if (lesson.project) {
 		if (!c.light || (lesson.id !== 'night-light' && !c.weather)) return false;
 		if (lesson.id === 'temperature-warning' ? !warningLimits.includes(config.tempWarnC)

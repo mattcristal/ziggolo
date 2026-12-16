@@ -4,7 +4,7 @@ export const phases = ['Learn', 'Predict', 'Experiment', 'Observe', 'Understand'
 export type Phase = typeof phases[number];
 export type Goal = 'power' | 'dark' | 'bright' | 'pressure' | 'tropical' | 'messages'
 	| 'edit' | 'office' | 'rise' | 'missing' | 'repair' | 'configure' | 'night' | 'heat'
-	| 'lamp' | 'daylight' | 'warning' | 'normal' | 'hot' | 'inspect';
+	| 'station' | 'lamp' | 'daylight' | 'warning' | 'normal' | 'hot' | 'inspect';
 export type Panel = 'timing' | 'trace' | 'lamp' | 'thermometer' | 'board' | 'light' | 'weather' | 'bus' | 'editor' | 'chart' | 'room' | 'dashboard';
 export interface Question {
 	choices: string[];

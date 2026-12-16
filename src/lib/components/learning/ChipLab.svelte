@@ -68,8 +68,15 @@
 				</Button>
 			{/if}
 		{:else}
-			{#if lab === 'interval'}
-				<p>Program checks every <strong>{ms} ms</strong> · {8000 / ms} checks in 8 seconds</p>
+			{#if lab === 'interval' || lab === 'blink'}
+				{#if lab === 'blink'}
+					<div class="flex items-center gap-3 rounded-xl bg-[#141c2b] p-5 text-white">
+						<span class="size-6 rounded-full {e.redLedOn ? 'bg-red-500 shadow-[0_0_20px_#ef4444]' : 'bg-slate-600'}"></span>
+						Red LED · {e.redLedOn ? 'On' : 'Off'} · {8000 / ms} switches in 8 seconds
+					</div>
+				{:else}
+					<p>Program checks every <strong>{ms} ms</strong> · {8000 / ms} checks in 8 seconds</p>
+				{/if}
 				<div class="flex flex-wrap gap-2">
 					{#each intervals as value}
 						<Button variant="outline" aria-pressed={ms === value} onclick={() => setIntervalMs(e, value)}>{value} ms</Button>

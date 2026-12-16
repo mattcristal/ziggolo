@@ -3,30 +3,33 @@
 	import MemoryDialog from './MemoryDialog.svelte';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Check from '@lucide/svelte/icons/check';
-	import Moon from '@lucide/svelte/icons/moon';
-	import Thermometer from '@lucide/svelte/icons/thermometer';
-	import House from '@lucide/svelte/icons/house';
-	import { lessons } from '$lib/learning/lessons';
+	import Board from '@lucide/svelte/icons/circuit-board';
+	import CloudSun from '@lucide/svelte/icons/cloud-sun';
+	import Cpu from '@lucide/svelte/icons/cpu';
 	import Lamp from '@lucide/svelte/icons/lamp';
-	import { chapter, chapterTitle, smartLight } from '$lib/learning/microcontroller';
-	import { allLessons, allProjects as projects } from '$lib/learning/journey';
+	import Code from '@lucide/svelte/icons/code';
+	import House from '@lucide/svelte/icons/house';
+	import Chevron from '@lucide/svelte/icons/chevron-down';
+	import KitPreview from '../KitPreview.svelte';
+	import { chapters, chapterFor, allLessons, allProjects as projects } from '$lib/learning/journey';
 	import { overview, status, type Progress } from '$lib/learning/progress';
 	import { Button } from '../ui/button';
 
 	let { progress, reset }: { progress: Progress; reset: () => void } = $props();
 	let stats = $derived(overview(progress));
 	let next = $derived(stats.next);
-	const icons = [Moon, Thermometer, House, Lamp];
+	const icons = [Board, CloudSun, Cpu, Lamp, Code, House];
+	let current = $derived(next && chapterFor(next));
 </script>
 
 <header class="grid items-center gap-7 rounded-3xl bg-[#141c2b] p-6 text-slate-50 sm:p-9 lg:grid-cols-[1.4fr_1fr]">
 	<div>
 		<h1 data-view-heading tabindex="-1" class="max-w-[22ch] text-3xl font-bold tracking-tight text-balance outline-none sm:text-4xl">
-			{stats.returning ? 'Welcome back!' : 'Ready to discover how electronics work?'}
+			{stats.returning ? 'Welcome back!' : 'Learn electronics by doing'}
 		</h1>
 		{#if next}
 			{@const index = progress.entries[next.id]?.index ?? 0}
-			<p class="mt-5 text-sm font-medium text-amber-400">{#if chapter.includes(next)}{chapterTitle} · {/if}{next.project ? 'Project' : 'Lesson'} {next.project ? projects.indexOf(next)+1 : (chapter.includes(next) ? chapter : lessons).indexOf(next)+1} · Step {index+1} of {next.steps.length}</p>
+			<p class="mt-5 text-sm font-medium text-amber-400">{#if current}Chapter {chapters.indexOf(current)+1} · {current.title}{/if} · Step {index+1} of {next.steps.length}</p>
 			<h2 class="mt-1 text-xl font-semibold">{next.title}</h2>
 			<p class="mt-1 text-sm leading-relaxed text-slate-300">{next.project ? next.steps[index].text : next.description}</p>
 			<Button class="ziggolo-primary mt-5 min-h-11 px-5" href={'#learn/' + next.id}>
@@ -54,54 +57,56 @@
 	</div>
 </header>
 
-<div class="mt-9 grid gap-10 lg:grid-cols-[1.4fr_1fr]">
+<div class="mt-9 grid items-start gap-8 lg:grid-cols-[1.5fr_1fr]">
 	<section>
 		<h2 class="text-2xl font-semibold tracking-tight">Your learning path</h2>
-		<p class="mt-1 mb-4 text-sm text-muted-foreground">Follow the steps in order or jump to any lesson.</p>
-		{#snippet path(items: typeof lessons)}
-			<ol>
-				{#each items as lesson, i}
-					{@const state = status(progress, lesson)}
-					<li>
-						<a href={'#learn/' + lesson.id} class="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-muted sm:px-4 {next === lesson ? 'bg-amber-500/10' : ''}">
-							<span class="grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold {state === 'Completed' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : next === lesson ? 'bg-amber-500 text-zinc-950' : 'bg-muted'}">
-								{#if state === 'Completed'}<Check class="size-4" />{:else}{i+1}{/if}
-							</span>
-							<span class="grow font-medium">{lesson.title}</span>
-							<span class="text-xs text-muted-foreground sm:shrink-0">{state}</span>
-						</a>
-					</li>
-				{/each}
-			</ol>
-		{/snippet}
-		{@render path(lessons)}
-		<div class="mt-4"><MemoryDialog /></div>
-		<details class="mt-6 border-t pt-5" open={!!next && (chapter.includes(next) || next === smartLight)}>
-			<summary class="cursor-pointer text-xl font-semibold">{chapterTitle}</summary>
-			<p class="my-3 text-sm text-muted-foreground">Eight short lessons · Follow a reading through memory, a processor and the LED.</p>
-			{@render path(chapter)}
-			<a href={'#learn/' + smartLight.id} class="block rounded-xl p-3 font-medium hover:bg-muted">Final project · {smartLight.title}</a>
-		</details>
-	</section>
-	<section>
-		<h2 class="text-2xl font-semibold tracking-tight">Final projects</h2>
-		<p class="mt-1 text-sm text-muted-foreground">Put your skills to work whenever you’re ready.</p>
-		<ul class="mt-3 divide-y">
-			{#each projects as project, i}
+		<p class="mt-1 mb-5 text-sm text-muted-foreground">Follow the chapters in order or jump to any activity.</p>
+		<ol>
+			{#each chapters as group, i}
 				{@const Icon = icons[i]}
-				<li>
-					<a href={'#learn/' + project.id} class="flex items-start gap-3 rounded-lg px-2 py-5 hover:bg-muted">
-						<Icon class="mt-0.5 size-5 shrink-0 text-amber-700 dark:text-amber-400" />
-						<div>
-							<h3 class="font-semibold">{project.title}</h3>
-							<p class="mt-1 text-sm leading-relaxed text-muted-foreground">{project.description}</p>
-							<p class="mt-2 text-xs font-medium">{status(progress,project)} · {project.minutes} min</p>
-						</div>
-					</a>
+				{@const done = group.items.filter(item => status(progress, item) === 'Completed').length}
+				<li class="relative pb-3 last:pb-0 [&:not(:last-child)]:before:absolute before:top-10 before:-bottom-3 before:left-5 before:border-l-2 before:border-muted">
+					<details open={current === group} class="group">
+						<summary class="relative flex cursor-pointer list-none items-start gap-3 rounded-xl py-2 pr-2 hover:bg-muted/60 [&::-webkit-details-marker]:hidden">
+							<span class="grid size-10 shrink-0 place-items-center rounded-xl {done === group.items.length ? 'bg-emerald-100 text-emerald-800' : current === group ? 'bg-amber-400 text-slate-950' : 'bg-muted'}">
+								{#if done === group.items.length}<Check aria-label="Completed" />{:else}<Icon class="size-5" />{/if}
+							</span>
+							<span class="grow">
+								<span class="text-xs font-medium text-muted-foreground">Chapter {i+1} · {group.minutes} min · {done}/{group.items.length} complete</span>
+								<strong class="mt-0.5 block text-lg leading-snug">{group.title}</strong>
+								<span class="mt-1 block text-sm leading-relaxed text-muted-foreground">{group.outcome}</span>
+							</span>
+							<Chevron class="mt-2 size-5 shrink-0 group-open:rotate-180" />
+						</summary>
+						<ol class="my-2 ml-8 space-y-1 sm:ml-12">
+							{#each group.items as item}
+								{@const state = status(progress, item)}
+								<li>
+									<a href={'#learn/' + item.id} aria-current={next === item ? 'step' : undefined}
+										class="flex items-center justify-between gap-2 rounded-xl p-3 text-sm hover:bg-muted aria-current:bg-amber-500/10">
+										<span><span class="block font-semibold">{item.title}</span>
+											<span class="text-xs text-muted-foreground">{item.project ? 'Project' : 'Lesson'} · {item.minutes} min · {state}</span>
+											{#if item.project}<span class="mt-1 block text-muted-foreground">{item.description}</span>{/if}
+										</span>
+										{#if state === 'Completed'}<Check class="size-4 shrink-0 text-emerald-600" />{:else if next === item}<ArrowRight class="size-5 shrink-0 text-amber-700 dark:text-amber-400" />{/if}
+									</a>
+								</li>
+							{/each}
+						</ol>
+					</details>
 				</li>
 			{/each}
-		</ul>
+		</ol>
 	</section>
+	<aside class="min-w-0 space-y-5">
+		<KitPreview />
+		<h2 class="text-lg font-semibold">Try a quick experiment</h2>
+		<div class="flex flex-wrap gap-2">
+			<Button variant="outline" href="#learn/night-light">Automatic night light</Button>
+			<MemoryDialog />
+			<Button variant="outline" href="#code" onclick={() => coding.mode = 'guided'}>Guided coding</Button>
+		</div>
+	</aside>
 </div>
 
 {#if stats.milestones.length || stats.concepts.length || progress.coding.length}

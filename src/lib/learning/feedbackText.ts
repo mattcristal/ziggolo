@@ -72,6 +72,7 @@ export function achieved(goal: Goal, c: ParsedFirmwareConfig) {
 		dark: lightRule(c.luxDarkThreshold, true).text,
 		bright: lightRule(c.luxDarkThreshold, false).text,
 		pressure: 'The air pushes less on the sensor. Its pressure reading dropped below 1000 hPa.',
+		station: 'The station now reports low pressure, warm air and high humidity together.',
 		tropical: 'The weather sensor detected both warmth and high humidity. Together they describe a greenhouse.',
 		messages: 'Both sensors replied on the same wires. Their addresses tell the board which reading came from each one.',
 		edit: `The program now uses ${c.luxDarkThreshold} lux. The office is still bright enough for green.`,

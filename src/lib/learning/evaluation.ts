@@ -35,7 +35,9 @@ export function canAdvance(step: Step, e: ZiggoloEngine, choice?: number, outcom
 				(e.env.tempC >= 18 && e.env.tempC <= 21 && Math.abs(e.env.tempC - s.temp_c) < 0.1));
 		}
 		case 'pressure': return e.env.pressHpa < 1000 && s.press_hpa < 1000;
-		case 'tropical': return e.env.tempC >= 30 && e.env.humPct >= 70 && s.temp_c >= 29.95 && s.hum_pct >= 69.9;
+		case 'station':
+		case 'tropical': return (step.goal !== 'station' || (e.env.pressHpa < 1000 && s.press_hpa < 1000)) &&
+			e.env.tempC >= 30 && e.env.humPct >= 70 && s.temp_c >= 29.95 && s.hum_pct >= 69.9;
 		case 'messages': return s.lux < 300 && s.temp_c > 26 && e.env.lux < 300 && e.env.tempC > 26 &&
 			[0x23, 0x76].every(address => e.i2cLog.some(t => t.address === address && t.ack && t.rxBytes.length));
 		case 'edit': return loaded && threshold === 200 && s.neopixel === '#10d694';

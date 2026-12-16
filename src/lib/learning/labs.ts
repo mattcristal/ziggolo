@@ -3,7 +3,7 @@ import { intervals, observedInterval, roomLimits } from './activities';
 import { explain } from './howItWorks';
 import type { Counter } from './memory';
 
-export type Lab = 'pause' | 'processor' | 'signal' | 'memory' | 'interval' | 'equal' | 'below'
+export type Lab = 'blink' | 'pause' | 'processor' | 'signal' | 'memory' | 'interval' | 'equal' | 'below'
 	| 'cores' | 'helpers' | 'store' | 'limit' | 'nightfall';
 
 export function initialLab() {
@@ -36,6 +36,8 @@ export function verified(lab: Lab, e: ZiggoloEngine, state: Outcome) {
 	if (!e.usbConnected || e.latest?.source !== 'virtual') return false;
 	if (lab === 'pause') return !e.running && e.firmwareStatus === 'paused' && e.history.some(s => s.led !== e.latest?.led);
 	const cycle = e.latestCycle;
+	if (lab === 'blink') return !!cycle && intervals.includes(cycle.config.pollIntervalMs) &&
+		observedInterval(e, cycle.config.pollIntervalMs) && e.history.some(s => s.led !== e.latest?.led);
 	const { lux, neopixel } = e.latest;
 	if (!cycle || !e.running || e.hasUnflashedChanges || !e.latest.bh1750_ok || lux === null ||
 		!cycle.result.transactions.some(t => t.address === 0x23 && t.ack && t.rxBytes.length === 2)) return false;

@@ -185,3 +185,17 @@ test('processor follows raw, comfort and scan recordings even when weather is di
 		}
 	}
 });
+
+test('light replay links a reply to memory, comparison and output without inventing missing values', () => {
+	const cycle = start().latestCycle!;
+	const steps = explain(cycle, 'light');
+	const reply = steps.findIndex(step => step.transfer?.direction === 'reply');
+	expect(steps[reply + 1]).toMatchObject({ part: 'sram', title: 'Remember 25 lux' });
+	expect(steps[reply + 2].part).toBe('core0');
+	expect(steps.at(-1)?.focus).toBe('led');
+	const unplugged = trySettings(cycle, 25, 80, 20, { ...cycle.wiring, cable1Connected: false });
+	expect(explain(unplugged, 'light').some(step => step.part === 'sram')).toBeFalse();
+	expect(ledColor(trySettings(cycle, 250, 150)).name).toBe('Green');
+	expect(ledColor(trySettings(cycle, 250, 400)).name).toBe('Purple');
+	expect(cycle.config.luxDarkThreshold).toBe(80);
+});

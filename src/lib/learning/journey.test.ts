@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
 import { ZiggoloEngine } from '../sim/engine.svelte';
 import { resolveRoute } from '../stores/navigation';
-import { configureRoom, configureWarning } from './activities';
-import { journey, projects } from './journey';
+import { configureRoom, configureWarning, setIntervalMs } from './activities';
+import { allLessons, allProjects, chapterFor, chapters, journey, projects } from './journey';
+import { initialLab } from './labs';
 import { advance, overview, prepare, restore, select, status } from './progress';
 
 test('version one migration, skipped steps, last activity, restart and reset', () => {
@@ -14,9 +15,10 @@ test('version one migration, skipped steps, last activity, restart and reset', (
 	expect(overview(p)).toMatchObject({ lessons: 1, activities: 6, built: 0, challenges: 1 });
 	expect(overview(p).last?.id).toBe('board');
 	expect(overview(p).next?.id).toBe('weather');
-	expect(status(p, journey[1])).toBe('Skipped');
-	select(p, journey[1]);
-	expect(status(p, journey[1])).toBe('In progress');
+	const light = journey.find(l => l.id === 'light')!;
+	expect(status(p, light)).toBe('Skipped');
+	select(p, light);
+	expect(status(p, light)).toBe('In progress');
 	select(p, journey[0], true);
 	expect(overview(p).activities).toBe(0);
 	expect(overview(restore(JSON.stringify(restore()), 4, true)).returning).toBeFalse();
@@ -57,7 +59,7 @@ test('each project needs a running board, configured limits, verified measuremen
 	}
 	expect(overview(p)).toMatchObject({ built: 3, lessons: 0, activities: 10 });
 	expect(overview(p).milestones).toContain('First project completed');
-	expect(overview(p).next?.id).toBe('processor');
+	expect(overview(p).next?.id).toBe('board');
 });
 
 test('invalid project checkpoints are discarded without losing other completions', () => {
@@ -71,4 +73,71 @@ test('invalid project checkpoints are discarded without losing other completions
 	expect(all.activities).toBe(all.total);
 	expect(all.next).toBeUndefined();
 	expect(all.concepts.length).toBe(journey.length);
+});
+
+test('the six chapters cover every activity once and resume across chapter boundaries', () => {
+	expect(chapters).toHaveLength(6);
+	const ids = journey.map(item => item.id);
+	expect(new Set(ids).size).toBe(ids.length);
+	expect(ids.sort()).toEqual([...allLessons, ...allProjects].map(item => item.id).sort());
+	const p = restore();
+	for (const group of chapters) {
+		for (const item of group.items) {
+			expect(chapterFor(item)).toBe(group);
+			expect(resolveRoute('#learn/' + item.id)).toEqual({ view: 'learn', lesson: item.id });
+			expect(overview(restore(JSON.stringify(p))).next).toBe(item);
+			select(p, item);
+			p.entries[item.id].index = item.steps.length;
+		}
+	}
+	expect(overview(p).next).toBeUndefined();
+});
+
+test('blinking light records a real timing change and resumes at the reflection', async () => {
+	const blink = journey.find(item => item.id === 'blink-light')!;
+	const p = restore();
+	select(p, blink);
+	const e = new ZiggoloEngine(true);
+	try {
+		prepare(e, blink);
+		const entry = p.entries[blink.id];
+		const state = initialLab();
+		expect(advance(entry, blink, e, undefined, state)).toBeFalse();
+		setIntervalMs(e, 400);
+		await Bun.sleep(950);
+		expect(advance(entry, blink, e, undefined, state)).toBeTrue();
+		const resumed = restore(JSON.stringify(p)).entries[blink.id];
+		expect(resumed.index).toBe(1);
+		expect(advance(resumed, blink, e, 0)).toBeFalse();
+		expect(advance(resumed, blink, e, 1)).toBeTrue();
+	} finally {
+		e.destroy();
+	}
+});
+
+test('weather station requires all three readings together after resuming', () => {
+	const item = journey.find(item => item.id === 'weather-station')!;
+	const p = restore();
+	select(p, item);
+	const e = new ZiggoloEngine(true);
+	try {
+		prepare(e, item);
+		e.toggleCable1();
+		e.toggleCable2();
+		e.env.pressHpa = 980;
+		e.sampleEnvironment();
+		expect(advance(p.entries[item.id], item, e)).toBeTrue();
+		const entry = restore(JSON.stringify(p)).entries[item.id];
+		prepare(e, item, entry);
+		expect(e.env.pressHpa).toBe(980);
+		Object.assign(e.env, { pressHpa: 1010, tempC: 31, humPct: 75 });
+		e.sampleEnvironment();
+		expect(advance(entry, item, e)).toBeFalse();
+		e.env.pressHpa = 980;
+		e.sampleEnvironment();
+		expect(advance(entry, item, e)).toBeTrue();
+		expect(advance(entry, item, e, 1)).toBeTrue();
+	} finally {
+		e.destroy();
+	}
 });

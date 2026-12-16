@@ -94,6 +94,10 @@ export function explain(cycle: CycleRecording, topic: Topic, originalLux = cycle
 		if (topic !== 'weather') read('light', config.bh1750Addr, VirtualI2CBoard.getBH1750Address(wiring), lux === null ? null : lux + ' lux');
 		if (topic !== 'light') read('weather', config.bme280Addr, VirtualI2CBoard.getBME280Address(wiring),
 			temp_c === null ? null : temp_c + ' °C, ' + hum_pct + '% humidity and ' + press_hpa + ' hPa');
+		if (topic === 'light' && lux !== null && config.mode === 'dashboard') {
+			steps.push({ focus: 'processor', part: 'sram', title: 'Remember ' + lux + ' lux',
+				caption: 'Imagine a space in working memory called brightness. It holds this reading until the next check replaces it. The chip map illustrates the idea.' });
+		}
 		const limit = config.luxDarkThreshold;
 		switch (decision.rule) {
 			case 'missing':
@@ -124,6 +128,11 @@ export function explain(cycle: CycleRecording, topic: Topic, originalLux = cycle
 					add('processor', decision.rule === 'dark' ? 'Yes · Below the threshold' : 'No · At or above the threshold',
 						decision.rule === 'dark' ? 'The program chooses its dark-room color.' : 'The program chooses its usual color. Even an exact match counts as a no.');
 				}
+		}
+	}
+	if (topic === 'light' && config.mode === 'dashboard') {
+		for (const step of steps) {
+			if (step.focus === 'processor' && !step.part) step.part = 'core0';
 		}
 	}
 	add('led', ledColor(cycle).name + ' LED', 'The board sends the program’s color to the multicolor LED, called a NeoPixel. The sensor supplies information. The program makes the choice.');

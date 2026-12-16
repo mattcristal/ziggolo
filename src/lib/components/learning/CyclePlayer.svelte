@@ -83,14 +83,15 @@
 	<h3 class="text-xl font-bold tracking-tight">Follow a decision</h3>
 	<p class="mb-3 text-sm text-muted-foreground">The simulator supplies the readings and LED result. The chip map illustrates how a program could use memory and a processor. It doesn’t trace individual Arm or RISC-V instructions.</p>
 {/if}
+<p class="mb-3 text-xs text-muted-foreground">This replay slows down one check. The highlights show the order of events.</p>
 <div class="grid items-start gap-5 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
 	<div class="min-w-0 scroll-mt-4" bind:this={scene}>
-		{#if replay && part}
+		{#if part}
 			<div inert aria-hidden="true" class="rounded-xl bg-[#0a1629]">
 				{#key steps[index]}
 					<ChipMap selected={part} detailed={false} replay={{
-						led: index >= 5 ? led.hex : undefined,
-						reply: index === 1 ? replay.hasReply : undefined
+						led: replay && index >= 5 ? led.hex : undefined,
+						reply: replay && index === 1 ? replay.hasReply : undefined
 					}} />
 				{/key}
 			</div>
