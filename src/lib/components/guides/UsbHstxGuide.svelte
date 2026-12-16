@@ -122,7 +122,7 @@
 			</div>
 			<p class="text-xs leading-relaxed text-muted-foreground">
 				The bundled firmware sends one JSON message per line over USB. Choose <strong>Connect a real board</strong>
-				in a browser with Web Serial support and select the board. The firmware also sends a copy through UART0 at 115200 baud.
+				in a browser with Web Serial support and select the board. The board also sends a copy on UART0 TX (GPIO 0) at 115200 baud. The bundled program ignores console commands. Flash &amp; Run changes only the virtual board.
 			</p>
 		</div>
 

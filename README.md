@@ -74,23 +74,31 @@ prek run --all-files
 
 ## Running on Real Hardware
 
-The [`firmware/`](./firmware) directory contains a MicroZig project targeting the Adafruit Feather RP2350 (Zig `0.17.1+`, MicroZig `0.17.46`). It reads both sensors over `I2C1` and streams NDJSON over native USB-CDC (also mirrored on `UART0` `GP0`/`GP1` at `115200` baud).
+**In the browser**, Flash & Run reads supported settings from the editor and runs a TypeScript model. The sliders, simulated cables, scan, raw inspector, comfort score and light-only lesson belong to that model. It skips conversion waits and uses example calibration values. The blue bootloader light is a screen cue. No drive mounts and no Zig code is compiled.
 
-```bash
-cd firmware
-zig build
-```
+**On the Feather**, the RP2350 runs the [dashboard firmware](./firmware/src/main.zig) independently. It measures the room, controls both lights and sends one JSON line per poll. Web Serial reads those lines over USB-C for the dashboard and monitor. The firmware ignores console commands. Browser edits never update the board.
 
-To update the pinned MicroZig dependency in [`firmware/build.zig.zon`](./firmware/build.zig.zon):
+### Transfer a dashboard experiment
 
-```bash
-cd firmware
-zig fetch --save=microzig https://github.com/ZigEmbeddedGroup/microzig/releases/download/0.17.46/microzig.tar.gz
-```
+1. Connect the Feather to the BH1750 and then the BME280 with STEMMA QT cables. Both share I²C1 at 100 kHz on GP2 (data) and GP3 (clock). Either sensor can work alone.
+2. Copy your dashboard settings into the five constants in [main.zig](./firmware/src/main.zig). Match the addresses to the physical jumpers. BH1750 uses `0x23` or `0x5C` with ADDR high. Ziggolo uses `0x76` with SDO low. An [Adafruit BME280](https://learn.adafruit.com/adafruit-bme280-humidity-barometric-pressure-temperature-sensor-breakout/pinouts) ships at **`0x77`**. For that board, set `BME280_ADDR` to `0x77` and match the virtual SDO switch and editor setting.
+3. On your computer, use Zig 0.17.1. The [manifest](./firmware/build.zig.zon) pins MicroZig 0.17.46. The first build may download dependencies.
 
-1. Hold **BOOTSEL**, tap **RESET**, and release **BOOTSEL** to mount the RP2350 USB drive.
-2. Copy `firmware/zig-out/firmware/ziggolo.uf2` onto the drive.
-3. Open Ziggolo in a Web Serial browser (Chrome, Edge, or Brave) and click **Connect a real board**. In the dialog, click **Choose a USB device** and select your board.
+   ```bash
+   cd firmware
+   zig test src/status.zig
+   zig build
+   ```
+
+4. Installing a UF2 replaces the current program. When ready, connect a USB data cable, hold BOOTSEL, tap RESET and release BOOTSEL. Copy `zig-out/firmware/ziggolo.uf2` from the firmware directory to the **RP2350** drive. The drive disappears as the board restarts. Serial telemetry pauses in the bootloader.
+5. Open Ziggolo over HTTPS or localhost in desktop Chrome or Edge. Click **Connect a real board**, then **Choose a USB device**. Select the restarted board. Disconnect to resume simulation. Rebuild and reinstall after changing constants.
+
+### Check the physical board
+
+- Check that the red LED switches every 800 ms by default, even with missing sensors. Two polls make one full blink. Use GP7 (`PIN_LED`, D13 in the [Feather pinout](https://learn.adafruit.com/adafruit-feather-rp2350/pinouts)). GP21 (`PIN_NEOPIXEL`) receives 24 bits in green, red, blue order from PIO0 at 800 kbit/s. The JSON color uses red, green, blue order.
+- Below 28 °C, cover the light sensor to get indigo below 80 lux (`#6c63ff`). At 80 lux or above expect green (`#10d694`). Set the warning threshold below room temperature and rebuild to check red (`#ff4444`) even in darkness.
+- Disconnect the weather sensor and check that its fields become `null` while light still controls the color. With both absent expect pink (`#f43f5e`) and both flags false. Restore the sensors and check for automatic recovery. For a wiring change with power removed, check readings again after restarting.
+- Compare USB lines with the optional UART0 mirror on GP0 TX at 115200 baud (GP1 is RX). Check that timestamps advance by about 800 ms in steady operation. The BH1750 measures continuously and the firmware waits 180 ms for its first value. The BME280 uses factory calibration and 62.5 ms standby between measurements. Startup and reconnect can shift the first timestamp. Polling faster than a conversion can repeat a reading.
 
 Example telemetry frame emitted per poll cycle (disconnected sensors report `null` and recover automatically when replugged):
 

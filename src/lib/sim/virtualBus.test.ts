@@ -64,7 +64,7 @@ describe('VirtualI2CBoard', () => {
 		expect(res2.redLedOn).toBe(false);
 	});
 
-	it('triggers NACK errors and red NeoPixel when Cable #1 is unplugged', () => {
+	it('triggers NACK errors and pink NeoPixel when Cable #1 is unplugged', () => {
 		const board = new VirtualI2CBoard();
 		const res = board.runCycle({
 			config: defaultConfig,
@@ -384,5 +384,38 @@ describe('VirtualI2CBoard', () => {
 			dynamicWave: false,
 		});
 		expect(clampedHigh).toEqual({ tempC: 85, humPct: 100, pressHpa: 1100, lux: 65535 });
+	});
+});
+
+describe('bundled dashboard rules', () => {
+	it.each([
+		[80, 27, '#10d694'],
+		[0, 28, '#ff4444'],
+		[79, 27, '#6c63ff'],
+	] as const)('reports %s lux at %s °C as %s', (lux, tempC, color) => {
+		const result = new VirtualI2CBoard().runCycle({
+			config: defaultConfig, wiring: defaultWiring, env: { ...defaultEnv, lux, tempC },
+			uptimeMs: 800, nowMs: 800, currentRedLedOn: true,
+		});
+		expect(JSON.parse(result.serialEvents.at(-1)!.text)).toEqual({
+			t_ms: 800, temp_c: result.sample?.temp_c, hum_pct: result.sample?.hum_pct,
+			press_hpa: result.sample?.press_hpa, lux: result.sample?.lux, led: false,
+			neopixel: color, bh1750_ok: true, bme280_ok: true,
+		});
+	});
+
+	it('keeps measuring light when the weather sensor is absent at boot', () => {
+		const board = new VirtualI2CBoard();
+		const cycle = (connected: boolean) => board.runCycle({
+			config: defaultConfig, wiring: { ...defaultWiring, cable2Connected: connected },
+			env: { ...defaultEnv, lux: 0 }, uptimeMs: 800, nowMs: 800, currentRedLedOn: false,
+		});
+		cycle(false);
+		const partial = cycle(false);
+		expect(partial.transactions.filter(t => t.address === 0x23).map(t => t.direction)).toEqual(['R']);
+		expect(JSON.parse(partial.serialEvents.at(-1)!.text)).toMatchObject({
+			temp_c: null, lux: 0, bh1750_ok: true, bme280_ok: false, neopixel: '#6c63ff',
+		});
+		expect(cycle(true).sample?.bme280_ok).toBe(true);
 	});
 });

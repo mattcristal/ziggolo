@@ -56,19 +56,16 @@ export interface VirtualCycleResult {
 export class VirtualI2CBoard {
 	private bh1750 = new BH1750Emulator();
 	private bme280 = new BME280Emulator();
-	private initializedSensors = false;
 	private wavePhase = 0;
 
 	public resetAll(): void {
 		this.bh1750.reset();
 		this.bme280.reset();
-		this.initializedSensors = false;
 	}
 
 	public onCable1Disconnected(): void {
 		this.bh1750.reset();
 		this.bme280.reset();
-		this.initializedSensors = false;
 	}
 
 	public onCable2Disconnected(): void {
@@ -255,7 +252,7 @@ export class VirtualI2CBoard {
 					: 'NONE (check STEMMA QT cables)';
 			serialEvents.push({
 				level: 'info',
-				text: `[I2C1 Scan 0x08..0x77] Found ${found.length} device(s): ${summary}`,
+				text: `[I2C1 Scan 4 sensor addresses] Found ${found.length} device(s): ${summary}`,
 			});
 
 			return {
@@ -275,22 +272,15 @@ export class VirtualI2CBoard {
 		// Standard sensor polling modes: dashboard | comfort | raw
 		let redLedOn = !currentRedLedOn;
 
-		// Ensure sensor initialization
-		let bhOkInit = true;
-		let bmeOkInit = true;
-		if (!this.initializedSensors || !this.bh1750.poweredOn) {
-			const a1 = i2cWrite(config.bh1750Addr, [0x01], 'BH1750 Power On');
-			const a2 = a1 && i2cWrite(config.bh1750Addr, [0x10], 'BH1750 Cont H-Res (1 lx)');
-			bhOkInit = a2;
+		// Each device recovers independently. A missing neighbor must not
+		// restart a healthy sensor's continuous measurements.
+		if (!this.bh1750.poweredOn && i2cWrite(config.bh1750Addr, [0x01], 'BH1750 Power On')) {
+			i2cWrite(config.bh1750Addr, [0x10], 'BH1750 Cont H-Res (1 lx)');
 		}
-		if (!this.initializedSensors || this.bme280.ctrlMeas === 0x00) {
-			const b0 = i2cWrite(config.bme280Addr, [0xf5, 0x20], 'BME280 config (sleep mode)');
-			const b1 = b0 && i2cWrite(config.bme280Addr, [0xf2, 0x01], 'BME280 ctrl_hum = 1x');
-			const b2 = b1 && i2cWrite(config.bme280Addr, [0xf4, 0x27], 'BME280 ctrl_meas = Normal');
-			bmeOkInit = b2;
-		}
-		if (bhOkInit && bmeOkInit) {
-			this.initializedSensors = true;
+		if (this.bme280.ctrlMeas === 0x00 &&
+			i2cWrite(config.bme280Addr, [0xf5, 0x20], 'BME280 config (sleep mode)') &&
+			i2cWrite(config.bme280Addr, [0xf2, 0x01], 'BME280 ctrl_hum = 1x')) {
+			i2cWrite(config.bme280Addr, [0xf4, 0x27], 'BME280 ctrl_meas = Normal');
 		}
 
 		let chipIdHex = 'NACK';
@@ -316,6 +306,9 @@ export class VirtualI2CBoard {
 			'BME280 Burst Read 0xF7..0xFE (8B)'
 		);
 		const bme = bmeBytes ? BME280Emulator.decodeBurst(bmeBytes) : null;
+
+		if (!lightBytes) this.bh1750.reset();
+		if (!bmeBytes) this.bme280.reset();
 
 		let lastI2CError: string | null = null;
 		if (!lightBytes && !bmeBytes) {

@@ -141,11 +141,12 @@ i2c1.apply(.{ .clock_config = rp2xxx.clock_config, .baud_rate = 100_000 });`
 		codeTitle: 'Decode 2-byte BH1750 lux frame (MicroZig)',
 		codeSnippet: `// MicroZig (firmware/src/bh1750.zig)
 const addr: rp2xxx.i2c.Address = @fromBackingInt(0x23);
-try i2c1.write_blocking(addr, &.{0x01}, null); // Power On
-try i2c1.write_blocking(addr, &.{0x10}, null); // Continuous High-Res (1 lx)
+try i2c1.write_blocking(addr, &.{0x01}, .from_ms(10)); // Power On
+try i2c1.write_blocking(addr, &.{0x10}, .from_ms(10)); // Continuous High-Res (1 lx)
 
+// Allow 180 ms for the first reading while servicing USB.
 var buf: [2]u8 = undefined;
-try i2c1.read_blocking(addr, &buf, null);
+try i2c1.read_blocking(addr, &buf, .from_ms(10));
 const raw: u16 = (@as(u16, buf[0]) << 8) | buf[1];
 const lux: f32 = @as(f32, @floatFromInt(raw)) / 1.2;`,
 		tip: 'Try dragging the Ambient Light slider in the Environment tab or clicking the 0x23 jumper on the BH1750 PCB.'
@@ -202,17 +203,17 @@ const lux: f32 = @as(f32, @floatFromInt(raw)) / 1.2;`,
 		codeSnippet: `// MicroZig (firmware/src/bme280.zig)
 const addr: rp2xxx.i2c.Address = @fromBackingInt(0x76);
 var id: [1]u8 = undefined;
-try i2c1.write_then_read_blocking(addr, &.{0xD0}, &id, null);
+try i2c1.write_then_read_blocking(addr, &.{0xD0}, &id, .from_ms(10));
 if (id[0] != 0x60) return error.UnexpectedChipId;
 
 // Write config (0xF5) in sleep mode, then ctrl_hum (0xF2), then ctrl_meas (0xF4)
-try i2c1.write_blocking(addr, &.{ 0xF5, 0x20 }, null);
-try i2c1.write_blocking(addr, &.{ 0xF2, 0x01 }, null);
-try i2c1.write_blocking(addr, &.{ 0xF4, 0x27 }, null);
+try i2c1.write_blocking(addr, &.{ 0xF5, 0x20 }, .from_ms(10));
+try i2c1.write_blocking(addr, &.{ 0xF2, 0x01 }, .from_ms(10));
+try i2c1.write_blocking(addr, &.{ 0xF4, 0x27 }, .from_ms(10));
 
 // Wait for the first conversion while servicing USB.
 var raw: [8]u8 = undefined;
-try i2c1.write_then_read_blocking(addr, &.{0xF7}, &raw, null);`,
+try i2c1.write_then_read_blocking(addr, &.{0xF7}, &raw, .from_ms(10));`,
 		tip: 'Try the "Espresso Steam" or "Storm Front" preset to watch BME280 humidity, dew point, and pressure react!'
 	},
 	{
@@ -258,7 +259,7 @@ try i2c1.write_then_read_blocking(addr, &.{0xF7}, &raw, null);`,
 		wiringNotes: [
 			'Click Cable #1 on the Virtual Bench to cut power and data to BOTH sensors and observe NACKs in the I2C1 Bus monitor.',
 			'Click Cable #2 to drop only the BME280 while BH1750 continues streaming lux.',
-			'Select "I2C Bus Scanner" in the Code Editor tab to probe addresses 0x08..0x77 live.'
+			'Select "I2C Bus Scanner" in the Code Editor tab to probe the four supported sensor addresses.'
 		],
 		codeTitle: 'Standard I2C Transaction Anatomy',
 		codeSnippet: `[START] -> [7-bit Addr + R/W] -> [ACK] -> [Register / Data Byte(s)] -> [ACK] -> [STOP]
