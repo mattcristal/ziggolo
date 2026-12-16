@@ -10,11 +10,12 @@
 	import { colors, zig } from './zig';
 	import type { FirmwareIssue, Setting, SourceRange } from '../../sim/firmwareParser';
 
-	let { value, settings = [], initial, issue, fontSize, onedit, online, onrun, onhistory, operation, label = 'Recorded MicroZig source' }: {
+	let { value, settings = [], initial, issue, fontSize, onedit, online, onrun, onhistory, operation, followOperation = true, label = 'Recorded MicroZig source' }: {
 		value: string;
 		initial?: SourceRange;
 		settings?: Setting[];
 		operation?: SourceRange;
+		followOperation?: boolean;
 		label?: string;
 		issue?: FirmwareIssue;
 		fontSize: number;
@@ -77,6 +78,7 @@
 		const observer = new ResizeObserver(([entry]) => {
 			const width = entry.contentRect.width;
 			if (operation && width) {
+				if (!followOperation) return;
 				editor.dispatch({ effects: EditorView.scrollIntoView(operation.from, { y: 'center' }) });
 				return;
 			}
@@ -95,10 +97,11 @@
 		if (!view) return;
 		if (operation) {
 			const { from, to } = operation;
-			view.dispatch({ effects: [
-				mark.of(Decoration.set([Decoration.line({ class: 'cm-operation' }).range(view.state.doc.lineAt(from).from)])),
-				EditorView.scrollIntoView(EditorSelection.range(from, to), { y: 'center' })
-			] });
+			const line = Decoration.line({ class: 'cm-operation' }).range(view.state.doc.lineAt(from).from);
+			const highlight = mark.of(Decoration.set([line]));
+			view.dispatch({ effects: followOperation
+				? [highlight, EditorView.scrollIntoView(EditorSelection.range(from, to), { y: 'center' })]
+				: highlight });
 			return;
 		}
 		const marks = settings.filter(s => s.to > s.from).map(s =>

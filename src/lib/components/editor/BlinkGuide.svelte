@@ -15,6 +15,8 @@
 	let shortcut = $state(false);
 	let index = $state(0);
 	let running = $state(false);
+	// Only manual steps should move the code, including after a pause.
+	let followOperation = $state(false);
 	let program = $derived(blinkProgram(delay, shortcut));
 	let step = $derived(program.steps[index]);
 
@@ -24,11 +26,13 @@
 	function select(i: number) {
 		if (i < 0 || i >= program.steps.length) return;
 		running = false;
+		followOperation = true;
 		index = i;
 		if (i <= program.loopStart || i === program.steps.length - 1) secondPass = false;
 		board.redLedOn = secondPass ? !step.on : step.on;
 	}
 	function toggleRun() {
+		followOperation = false;
 		running = !running;
 		if (running) {
 			secondPass = false;
@@ -54,14 +58,14 @@
 		<p class="text-sm text-muted-foreground">Turn the light on, wait, turn it off and wait again. Run the loop or select a line to explore it.</p>
 	</div>
 	<CopyButton label="Copy Zig" size="sm" text={() => program.source} />
-	<Button class="bg-orange-400 font-semibold text-slate-950 hover:bg-orange-300" onclick={toggleRun}>
+	<Button class="w-32 bg-orange-400 font-semibold text-slate-950 hover:bg-orange-300" onclick={toggleRun}>
 		{#if running}<Pause />Pause{:else}<Play />Run blink{/if}
 	</Button>
 </div>
 <div class="guide">
 	<div class="min-w-0 h-[clamp(10rem,28dvh,16rem)] lg:h-[clamp(30rem,60dvh,39rem)]">
 		{#key program}
-			<SourceEditor value={program.source} operation={step} fontSize={14} label="Blink LED MicroZig source"
+			<SourceEditor value={program.source} operation={step} {followOperation} fontSize={14} label="Blink LED MicroZig source"
 				online={line => select(program.steps.findIndex(s => s.line === line))} />
 		{/key}
 	</div>
@@ -70,7 +74,7 @@
 			<div class="w-32 max-w-[50%] lg:w-64 lg:max-w-full">
 				<BoardGraphic color="#202331" />
 			</div>
-			<div class="flex items-center gap-2 text-sm font-medium">
+			<div class="flex w-28 items-center gap-2 text-sm font-medium">
 				<span class="size-3 rounded-full {board.redLedOn ? 'bg-red-500 shadow-[0_0_10px_#ef4444]' : 'bg-slate-500'}"></span>
 				Red LED {board.redLedOn ? 'on' : 'off'}
 			</div>
