@@ -224,7 +224,7 @@
 	<!-- Bonus Derived Metrics Pill Strip -->
 	<div class="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-3 text-xs">
 		<SparklesIcon class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-		<span class="font-semibold text-foreground">Bonus math superpowers:</span>
+		<span class="font-semibold text-foreground">Calculated measurements</span>
 		<span class="text-muted-foreground">Combine T + RH + Pressure to calculate</span>
 		<Badge variant="outline" class="bg-card text-[11px]">Dew Point</Badge>
 		<Badge variant="outline" class="bg-card text-[11px]">Room Comfort Score</Badge>

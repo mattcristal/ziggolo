@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rpDetails, adcExample, datasheet, featherPinouts, hstxNote, rpStats } from '$lib/data/hardwareDocs';
 	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 
@@ -6,8 +7,6 @@
 	import MemoryStickIcon from '@lucide/svelte/icons/memory-stick';
 	import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
 	import BlocksIcon from '@lucide/svelte/icons/blocks';
-	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
-	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import ZapIcon from '@lucide/svelte/icons/zap';
 	import CableIcon from '@lucide/svelte/icons/cable';
 	import RocketIcon from '@lucide/svelte/icons/rocket';
@@ -15,10 +14,13 @@
 	import GaugeIcon from '@lucide/svelte/icons/gauge';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
-	import UsbIcon from '@lucide/svelte/icons/usb';
-	import BotIcon from '@lucide/svelte/icons/bot';
-	import Gamepad2Icon from '@lucide/svelte/icons/gamepad-2';
-	import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
+
+	const cards = [
+		{ ...rpStats.cores, Icon: CpuIcon },
+		{ ...rpStats.sram, Icon: MemoryStickIcon },
+		{ ...rpStats.flash, Icon: HardDriveIcon },
+		{ ...rpStats.pio, Icon: BlocksIcon }
+	];
 
 	interface PeripheralItem {
 		name: string;
@@ -34,10 +36,9 @@
 	const PERIPHERALS: PeripheralItem[] = [
 		{
 			name: 'GPIO Pins',
-			spec: '26+ pins',
-			nickname: 'Digital On/Off Switches',
-			explain:
-				'General-Purpose Input/Output pins can turn parts ON (3.3 V) or OFF (0 V), or feel when someone presses a button.',
+			spec: '30 or 48 on chip',
+			nickname: 'Read or set a digital signal',
+			explain: 'A general-purpose input can detect a button press. An output can switch the red LED on or off.',
 			examples: ['Blinking LEDs', 'Arcade buttons', 'Door alarms'],
 			iconBg: 'border-amber-500/35 bg-amber-500/15 text-amber-700 dark:text-amber-300',
 			badgeClass: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
@@ -45,10 +46,9 @@
 		},
 		{
 			name: 'I2C',
-			spec: '2× buses',
-			nickname: '2-Wire Sensor Party Line',
-			explain:
-				'Lets lots of smart sensors share just 2 wires (Data + Clock). Every sensor has its own address—just like house numbers on a street!',
+			spec: '2 controllers',
+			nickname: 'Share two signal wires',
+			explain: 'The Feather uses one wire for data and one for timing. Each sensor on the same bus needs a distinct address.',
 			examples: ['Light sensor (BH1750)', 'Weather sensor (BME280)', 'Mini OLED screens'],
 			iconBg: 'border-sky-500/35 bg-sky-500/15 text-sky-700 dark:text-sky-300',
 			badgeClass: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
@@ -56,10 +56,9 @@
 		},
 		{
 			name: 'SPI',
-			spec: '2× buses',
-			nickname: 'Super-Fast Data Highway',
-			explain:
-				'Uses 4 wires to blast big chunks of data way faster than I2C—perfect when colorful screens or memory cards cannot wait.',
+			spec: '2 controllers',
+			nickname: 'Transfer data with a clock',
+			explain: 'A clock sets the pace for sending bits. A separate select signal usually chooses which device responds.',
 			examples: ['Color game displays', 'MicroSD card readers', 'Wi-Fi & radio chips'],
 			iconBg: 'border-violet-500/35 bg-violet-500/15 text-violet-700 dark:text-violet-300',
 			badgeClass: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300',
@@ -68,9 +67,8 @@
 		{
 			name: 'UART',
 			spec: '2× serial ports',
-			nickname: 'Walkie-Talkie Chat Line',
-			explain:
-				'Sends messages back and forth one character at a time—one wire to talk (TX) and one wire to listen (RX).',
+			nickname: 'Send and receive serial data',
+			explain: 'One pin sends bits (TX) and another receives them (RX). Both devices need matching timing settings.',
 			examples: ['GPS trackers', 'Bluetooth modules', 'Live chat with a laptop'],
 			iconBg: 'border-teal-500/35 bg-teal-500/15 text-teal-700 dark:text-teal-300',
 			badgeClass: 'border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300',
@@ -78,10 +76,9 @@
 		},
 		{
 			name: '12-bit ADC',
-			spec: '500,000 samples/sec',
-			nickname: 'In-Between Value Meter',
-			explain:
-				'Buttons are only ON or OFF, but the real world has smooth in-betweens! ADC measures voltage from 0 to 4,095—half a million times a second.',
+			spec: 'Up to 500,000 samples/s total',
+			nickname: 'Convert voltage to a number',
+			explain: adcExample,
 			examples: ['Gamepad joysticks', 'Volume knobs', 'Plant soil & sound sensors'],
 			iconBg: 'border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
 			badgeClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
@@ -90,9 +87,8 @@
 		{
 			name: 'PWM',
 			spec: '24 channels',
-			nickname: 'Rapid-Blink Dimmer & Motor Driver',
-			explain:
-				'Flips a pin ON and OFF thousands of times every second. Stay ON longer for a brighter LED or a faster-spinning robot wheel!',
+			nickname: 'Adjust the width of pulses',
+			explain: 'Pulse-width modulation switches an output on and off repeatedly. Keeping it on for more of each cycle makes an LED appear brighter.',
 			examples: ['Smooth glowing LEDs', 'Robot servo arms', 'Retro chiptune buzzers'],
 			iconBg: 'border-rose-500/35 bg-rose-500/15 text-rose-700 dark:text-rose-300',
 			badgeClass: 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300',
@@ -101,9 +97,8 @@
 		{
 			name: 'HSTX',
 			spec: 'High-Speed Output',
-			nickname: 'Turbo Video Blaster',
-			explain:
-				'A special express lane built into RP2350 that shoots crisp pixel signals straight to a real monitor—without slowing down the CPU!',
+			nickname: 'Send display signals',
+			explain: hstxNote,
 			examples: ['Retro pixel-art games on a monitor', 'Big live sensor dashboards over DVI'],
 			iconBg: 'border-orange-500/35 bg-orange-500/15 text-orange-700 dark:text-orange-300',
 			badgeClass: 'border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-300',
@@ -113,54 +108,31 @@
 </script>
 
 <div class="flex flex-col gap-5">
-	<!-- ================================================================== -->
-	<!-- 1. HERO VISUAL BANNER: MEET THE TINY SUPER-BRAIN                   -->
-	<!-- ================================================================== -->
 	<div
 		class="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-card to-sky-500/10 p-5"
 	>
 		<div class="grid grid-cols-1 items-center gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.95fr)]">
 			<div class="space-y-3">
-				<div class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-					<BotIcon class="size-3.5" />
-					<span>A Tiny Robot Brain on One Chip</span>
-				</div>
-
-				<h3 class="text-base font-bold tracking-tight text-foreground sm:text-lg">
-					What is a Microcontroller?
-				</h3>
-
-				<p class="text-sm leading-relaxed text-muted-foreground">
-					Imagine shrinking a super-fast computer down to the size of your
-					<strong class="font-semibold text-foreground">fingernail</strong>! Unlike a laptop that
-					waits for Windows or macOS to load, the <strong class="font-semibold text-foreground"><GlossaryTerm term="rp2350" label="RP2350" /></strong>
-					wakes up in a blink and runs your code directly—talking straight to LEDs, buttons,
-					motors, screens, and sensors.
+				<h3 class="text-base font-bold">What makes the red light blink?</h3>
+				<p class="text-sm leading-relaxed">
+					The Feather is the board. The <GlossaryTerm term="rp2350" /> is the chip on it.
+					Inside the chip, a processor (<GlossaryTerm term="cpu" />) follows instructions.
+					The chip also has working memory and circuits that talk to devices.
+					Together these parts form a <GlossaryTerm term="microcontroller" label="microcontroller" />.
 				</p>
-
-				<div class="flex flex-wrap gap-2 pt-1">
-					<Badge variant="outline" class="gap-1 border-emerald-500/35 bg-emerald-500/10 text-[11px] text-emerald-700 dark:text-emerald-300">
-						<ZapIcon class="size-3" />
-						<span>Boots in milliseconds</span>
-					</Badge>
-					<Badge variant="outline" class="gap-1 border-sky-500/35 bg-sky-500/10 text-[11px] text-sky-700 dark:text-sky-300">
-						<Gamepad2Icon class="size-3" />
-						<span>Built for real-time gadgets</span>
-					</Badge>
-					<Badge variant="outline" class="gap-1 border-amber-500/35 bg-amber-500/10 text-[11px] text-amber-700 dark:text-amber-300">
-						<LightbulbIcon class="size-3" />
-						<span>Safe 3.3 V logic</span>
-					</Badge>
-				</div>
+				<p class="text-sm leading-relaxed">
+					The program stored on the board is called <GlossaryTerm term="firmware" label="firmware" />.
+					In the bundled program, each pass through the sensor loop switches pin GPIO 7
+					between high and low. The board connects that pin to the red LED, so the light blinks.
+				</p>
 			</div>
-
 			<!-- Illustrated RP2350 Silicon Diagram -->
 			<div class="rounded-xl border border-border/80 bg-zinc-950/95 p-3 shadow-inner">
 				<svg
 					viewBox="0 0 320 185"
 					class="block h-auto w-full select-none"
 					role="img"
-					aria-label="Diagram of the RP2350 chip connecting two CPU cores, memory, and PIO helpers to sensors, LEDs, motors, and screens"
+					aria-label="Diagram of the RP2350 chip connecting two CPU cores, memory, and PIO blocks to sensors, knobs, outputs and screens"
 				>
 					<defs>
 						<linearGradient id="rp-chip-grad" x1="0" y1="0" x2="1" y2="1">
@@ -194,7 +166,7 @@
 
 					<g transform="translate(250, 22)">
 						<rect width="62" height="38" rx="8" fill="#4c0519" fill-opacity="0.55" stroke="#fb7185" stroke-width="1.2" />
-						<text x="31" y="18" text-anchor="middle" fill="#fecdd3" font-size="9" font-weight="700" font-family="var(--font-sans)">Motors</text>
+						<text x="31" y="18" text-anchor="middle" fill="#fecdd3" font-size="9" font-weight="700" font-family="var(--font-sans)">Outputs</text>
 						<text x="31" y="30" text-anchor="middle" fill="#fda4af" font-size="7.5" font-family="var(--font-mono)">PWM · LED</text>
 					</g>
 
@@ -219,118 +191,59 @@
 					<!-- Two CPU Cores inside -->
 					<rect x="109" y="61" width="47" height="32" rx="5" fill="#f59e0b" fill-opacity="0.2" stroke="#f59e0b" stroke-width="1.1" />
 					<text x="132.5" y="75" text-anchor="middle" fill="#fef3c7" font-size="8.5" font-weight="700" font-family="var(--font-mono)">CORE 0</text>
-					<text x="132.5" y="86" text-anchor="middle" fill="#fcd34d" font-size="7" font-family="var(--font-mono)">150 MHz</text>
+					<text x="132.5" y="86" text-anchor="middle" fill="#fcd34d" font-size="7" font-family="var(--font-mono)">≤150 MHz</text>
 
 					<rect x="164" y="61" width="47" height="32" rx="5" fill="#38bdf8" fill-opacity="0.2" stroke="#38bdf8" stroke-width="1.1" />
 					<text x="187.5" y="75" text-anchor="middle" fill="#e0f2fe" font-size="8.5" font-weight="700" font-family="var(--font-mono)">CORE 1</text>
-					<text x="187.5" y="86" text-anchor="middle" fill="#7dd3fc" font-size="7" font-family="var(--font-mono)">150 MHz</text>
+					<text x="187.5" y="86" text-anchor="middle" fill="#7dd3fc" font-size="7" font-family="var(--font-mono)">≤150 MHz</text>
 
 					<!-- SRAM & PIO inside -->
 					<rect x="109" y="100" width="47" height="37" rx="5" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-width="1" />
 					<text x="132.5" y="116" text-anchor="middle" fill="#a7f3d0" font-size="8" font-weight="700" font-family="var(--font-mono)">520 KB</text>
-					<text x="132.5" y="128" text-anchor="middle" fill="#6ee7b7" font-size="7" font-family="var(--font-sans)">Fast RAM</text>
+					<text x="132.5" y="128" text-anchor="middle" fill="#6ee7b7" font-size="7" font-family="var(--font-sans)">SRAM</text>
 
 					<rect x="164" y="100" width="47" height="37" rx="5" fill="#a855f7" fill-opacity="0.18" stroke="#a855f7" stroke-width="1" />
-					<text x="187.5" y="116" text-anchor="middle" fill="#e9d5ff" font-size="8" font-weight="700" font-family="var(--font-mono)">12× PIO</text>
-					<text x="187.5" y="128" text-anchor="middle" fill="#d8b4fe" font-size="7" font-family="var(--font-sans)">Helpers</text>
+					<text x="187.5" y="116" text-anchor="middle" fill="#e9d5ff" font-size="8" font-weight="700" font-family="var(--font-mono)">3 blocks</text>
+					<text x="187.5" y="128" text-anchor="middle" fill="#d8b4fe" font-size="7" font-family="var(--font-sans)">PIO · 4 each</text>
 				</svg>
 			</div>
 		</div>
 	</div>
+	<section class="space-y-2 rounded-xl bg-muted/50 p-4 text-sm">
+		<h3 class="font-semibold">Try it on the virtual Feather</h3>
+		<p>Watch the red LED in My Board, then pause the simulation. The LED holds its last state because the loop has stopped switching the pin.</p>
+		<p class="text-muted-foreground">Ziggolo models the sensor loop using supported settings from the editor. It does not execute RP2350 instructions or measure clock cycles. Flash &amp; Run changes the virtual board only.</p>
+	</section>
 
-	<!-- ================================================================== -->
-	<!-- 2. FOUR BIG NUMBERS (KID-FRIENDLY ANALOGY CARDS)                   -->
-	<!-- ================================================================== -->
-	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-		<div class="flex flex-col gap-2 rounded-xl border border-border bg-card p-3.5">
-			<div class="flex items-center justify-between">
-				<span class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">CPU Cores</span>
-				<span class="flex size-7 items-center justify-center rounded-lg border border-amber-500/35 bg-amber-500/15 text-amber-700 dark:text-amber-300">
-					<CpuIcon class="size-4" />
-				</span>
+	<div class="grid gap-3 sm:grid-cols-2">
+		{#each cards as card (card.label)}
+			<div class="space-y-1 rounded-xl border p-4">
+				<h4 class="flex items-center gap-2 text-sm font-semibold">
+					<card.Icon class="size-4 text-amber-600 dark:text-amber-400" />
+					{card.label} · {card.value}
+				</h4>
+				<p class="text-sm text-muted-foreground">{card.hint}</p>
 			</div>
-			<div class="font-mono text-base font-bold text-foreground">Dual 150 MHz</div>
-			<p class="text-xs leading-snug text-muted-foreground">
-				Two brains doing <strong class="font-semibold text-foreground">150 million</strong> tiny steps every second!
-			</p>
-		</div>
-
-		<div class="flex flex-col gap-2 rounded-xl border border-border bg-card p-3.5">
-			<div class="flex items-center justify-between">
-				<span class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">On-Chip SRAM</span>
-				<span class="flex size-7 items-center justify-center rounded-lg border border-sky-500/35 bg-sky-500/15 text-sky-700 dark:text-sky-300">
-					<MemoryStickIcon class="size-4" />
-				</span>
-			</div>
-			<div class="font-mono text-base font-bold text-foreground">520 KB</div>
-			<p class="text-xs leading-snug text-muted-foreground">
-				A super-fast <strong class="font-semibold text-foreground">scratchpad desk</strong> for live sensor numbers.
-			</p>
-		</div>
-
-		<div class="flex flex-col gap-2 rounded-xl border border-border bg-card p-3.5">
-			<div class="flex items-center justify-between">
-				<span class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">External Flash</span>
-				<span class="flex size-7 items-center justify-center rounded-lg border border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-					<HardDriveIcon class="size-4" />
-				</span>
-			</div>
-			<div class="font-mono text-base font-bold text-foreground">4–8 MB</div>
-			<p class="text-xs leading-snug text-muted-foreground">
-				A <strong class="font-semibold text-foreground">backpack</strong> that remembers your program even when unplugged.
-			</p>
-		</div>
-
-		<div class="flex flex-col gap-2 rounded-xl border border-border bg-card p-3.5">
-			<div class="flex items-center justify-between">
-				<span class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">PIO Blocks</span>
-				<span class="flex size-7 items-center justify-center rounded-lg border border-purple-500/35 bg-purple-500/15 text-purple-700 dark:text-purple-300">
-					<BlocksIcon class="size-4" />
-				</span>
-			</div>
-			<div class="font-mono text-base font-bold text-foreground">12 Mini-Helpers</div>
-			<p class="text-xs leading-snug text-muted-foreground">
-				Tiny sidekicks that drive <strong class="font-semibold text-foreground">NeoPixels &amp; custom signals</strong> by themselves.
-			</p>
-		</div>
+		{/each}
 	</div>
-
-	<!-- ================================================================== -->
-	<!-- 3. TWO BRAINS IN ONE CHIP: ARM VS. WHAT IS RISC-V?                 -->
-	<!-- ================================================================== -->
-	<div class="rounded-2xl border border-border bg-muted/25 p-4 sm:p-5">
-		<div class="flex flex-wrap items-center justify-between gap-2 pb-3.5">
-			<div class="flex items-center gap-2.5">
-				<span class="flex size-8 items-center justify-center rounded-lg border border-amber-500/35 bg-amber-500/15 text-amber-700 dark:text-amber-300">
-					<SparklesIcon class="size-4" />
-				</span>
-				<div>
-					<h3 class="text-sm font-bold tracking-tight text-foreground sm:text-base">
-						Two Secret Languages Inside One Chip: ARM vs. RISC-V
-					</h3>
-					<p class="text-xs text-muted-foreground">
-						Every CPU speaks an instruction language—RP2350 lets you pick between two!
-					</p>
-				</div>
-			</div>
-			<Badge variant="outline" class="border-amber-500/35 bg-amber-500/10 font-mono text-[10px] text-amber-700 dark:text-amber-300">
-				Switchable at Boot
-			</Badge>
-		</div>
-
+	<details class="space-y-3 rounded-xl border p-4 text-sm">
+		<summary class="cursor-pointer font-semibold">How the two cores start</summary>
+		<p>Each <GlossaryTerm term="core" label="processor core" /> can follow its own instructions.
+			{rpDetails.startup.detail} The bundled sensor program leaves Core 1 waiting in a low-power state.</p>
+		<p>Each core position can use one of two processor designs. Each design understands a different set of instructions, so the firmware must match. These are the two usual configurations.</p>
 		<!-- Visual Switch Illustration -->
 		<div class="mb-4 rounded-xl border border-border/70 bg-zinc-950/90 px-3 py-2.5">
 			<svg
 				viewBox="0 0 560 92"
 				class="block h-auto w-full select-none"
 				role="img"
-				aria-label="Illustration showing RP2350 choosing between ARM Cortex-M33 cores and open-source Hazard3 RISC-V cores"
+				aria-label="Illustration showing RP2350 choosing between Arm Cortex-M33 cores and open-source Hazard3 RISC-V cores"
 			>
 				<!-- Left: ARM Box -->
 				<rect x="10" y="12" width="185" height="68" rx="10" fill="#0c4a6e" fill-opacity="0.45" stroke="#38bdf8" stroke-width="1.4" />
-				<text x="102" y="34" text-anchor="middle" fill="#e0f2fe" font-size="11.5" font-weight="700" font-family="var(--font-sans)">ARM Cortex-M33 (×2)</text>
-				<text x="102" y="51" text-anchor="middle" fill="#7dd3fc" font-size="9.5" font-family="var(--font-sans)">Industry Pro · Fast Math</text>
-				<text x="102" y="66" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-family="var(--font-mono)">Same family as smartphones</text>
+				<text x="102" y="34" text-anchor="middle" fill="#e0f2fe" font-size="11.5" font-weight="700" font-family="var(--font-sans)">Arm Cortex-M33 (×2)</text>
+				<text x="102" y="51" text-anchor="middle" fill="#7dd3fc" font-size="9.5" font-family="var(--font-sans)">Armv8-M Mainline</text>
+				<text x="102" y="66" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-family="var(--font-mono)">Floating-point hardware</text>
 
 				<!-- Middle Switch Pill -->
 				<line x1="196" y1="46" x2="232" y2="46" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" />
@@ -343,65 +256,27 @@
 				<!-- Right: RISC-V Box -->
 				<rect x="365" y="12" width="185" height="68" rx="10" fill="#451a03" fill-opacity="0.55" stroke="#f59e0b" stroke-width="1.4" />
 				<text x="457" y="34" text-anchor="middle" fill="#fef3c7" font-size="11.5" font-weight="700" font-family="var(--font-sans)">Hazard3 RISC-V (×2)</text>
-				<text x="457" y="51" text-anchor="middle" fill="#fcd34d" font-size="9.5" font-family="var(--font-sans)">Free &amp; Open-Source Blueprint</text>
+				<text x="457" y="51" text-anchor="middle" fill="#fcd34d" font-size="9.5" font-family="var(--font-sans)">Open-source core</text>
 				<text x="457" y="66" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-family="var(--font-mono)">Pronounced "risk-five"</text>
 			</svg>
 		</div>
-
-		<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-			<!-- ARM Explanation -->
-			<div class="flex flex-col gap-2 rounded-xl border border-sky-500/25 bg-card p-4">
-				<div class="flex items-center gap-2">
-					<span class="flex size-7 items-center justify-center rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-300">
-						<ShieldCheckIcon class="size-4" />
-					</span>
-					<h4 class="text-sm font-bold text-foreground">What is ARM Cortex-M33?</h4>
-				</div>
-				<p class="text-xs leading-relaxed text-muted-foreground">
-					Think of <strong class="font-semibold text-foreground">ARM</strong> as the popular
-					all-star engine used inside billions of phones, smartwatches, and robots. It has built-in
-					superpowers for <strong class="font-semibold text-foreground">speedy decimal math</strong>
-					(great for sensors &amp; audio) and locks to keep your firmware safe.
-				</p>
-			</div>
-
-			<!-- RISC-V Explanation -->
-			<div class="flex flex-col gap-2 rounded-xl border border-amber-500/30 bg-card p-4">
-				<div class="flex items-center gap-2">
-					<span class="flex size-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300">
-						<BlocksIcon class="size-4" />
-					</span>
-					<h4 class="text-sm font-bold text-foreground">What is RISC-V? ("risk-five")</h4>
-				</div>
-				<p class="text-xs leading-relaxed text-muted-foreground">
-					Normally, big companies own a chip’s instruction language and charge money to use it.
-					<strong class="font-semibold text-foreground">RISC-V</strong> is like
-					<strong class="font-semibold text-foreground">open-source LEGO bricks for computer brains</strong>:
-					anyone—students, makers, or startups—can read how it works, build their own CPU, and experiment
-					for free!
-				</p>
-			</div>
+		<p>At startup the boot ROM can read the firmware’s architecture marker and reset both cores to switch architectures. Hardware also allows a separate choice per core at reset. Mixing Arm and RISC-V requires two program images. At most two cores run at once. The Cortex-M33 includes hardware for floating-point math and supports TrustZone to separate secure and non-secure code. Hazard3 implements the open RISC-V instruction set.</p>
+		<div class="flex flex-wrap gap-3">
+			<a class="underline" href={datasheet + '#page=309'} target="_blank" rel="noreferrer">Datasheet §3.9 · Architecture selection</a>
+			<a class="underline" href={datasheet + '#page=345'} target="_blank" rel="noreferrer">§5.3 · Starting Core 1</a>
 		</div>
-	</div>
+	</details>
 
-	<!-- ================================================================== -->
-	<!-- 4. RICH EDGE I/O PERIPHERALS — SIMPLE GUIDE + SAMPLE USES          -->
-	<!-- ================================================================== -->
-	<div class="space-y-3">
-		<div class="flex flex-wrap items-center justify-between gap-2">
-			<div>
-				<h3 class="text-sm font-bold tracking-tight text-foreground sm:text-base">
-					Edge I/O Superpowers (What All Those Pins Actually Do!)
-				</h3>
-				<p class="text-xs text-muted-foreground">
-					The metal pins around the chip are its eyes, ears, and hands. Here is each skill in plain English:
-				</p>
-			</div>
-			<Badge variant="outline" class="font-mono text-[10px]">
-				26+ Multifunction Pins
-			</Badge>
+	<details class="space-y-3 rounded-xl border p-4 text-sm">
+		<summary class="cursor-pointer font-semibold">Pins and built-in circuits</summary>
+		<p>A circuit that handles a job for the processor is called a <GlossaryTerm term="peripheral" label="peripheral" />.
+			{rpDetails.pins.detail} On boards with extra PSRAM memory, GPIO 8 selects that memory and must stay reserved.</p>
+		<p>For example, the Feather connects A0 to GPIO 26 for voltage measurements. The BH1750 and BME280 send digital readings over I2C instead.</p>
+		<div class="flex flex-wrap gap-3">
+			<a class="underline" href={featherPinouts} target="_blank" rel="noreferrer">Adafruit Feather pinouts</a>
+			<a class="underline" href={datasheet + '#page=791'} target="_blank" rel="noreferrer">Datasheet §11 · PIO</a>
+			<a class="underline" href={datasheet + '#page=963'} target="_blank" rel="noreferrer">§12.4 · ADC</a>
 		</div>
-
 		<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 			{#each PERIPHERALS as p (p.kind)}
 				<div
@@ -411,7 +286,7 @@
 				>
 					<div class="space-y-2.5">
 						<!-- Card Title Row -->
-						<div class="flex items-start justify-between gap-3">
+						<div class="flex flex-wrap items-start justify-between gap-3">
 							<div class="flex items-center gap-2.5">
 								<span
 									class="flex size-10 shrink-0 items-center justify-center rounded-xl border {p.iconBg}"
@@ -444,7 +319,6 @@
 									</div>
 								</div>
 							</div>
-
 							<!-- Mini visual waveform/wire cue -->
 							{#if p.kind === 'adc'}
 								<svg viewBox="0 0 64 26" class="h-6 w-16 shrink-0 opacity-85" aria-hidden="true">
@@ -465,13 +339,11 @@
 								</svg>
 							{/if}
 						</div>
-
 						<!-- Plain-English explanation -->
 						<p class="text-xs leading-relaxed text-muted-foreground">
 							{p.explain}
 						</p>
 					</div>
-
 					<!-- Sample uses pills -->
 					<div class="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2.5">
 						<span class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -488,49 +360,16 @@
 				</div>
 			{/each}
 		</div>
-	</div>
-
-	<!-- ================================================================== -->
-	<!-- 5. EASY USB UF2 FLASHING STRIP                                     -->
-	<!-- ================================================================== -->
-	<div class="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4">
-		<div class="mb-3 flex items-center gap-2">
-			<UsbIcon class="size-4 text-emerald-600 dark:text-emerald-400" />
-			<h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-				Unbrickable USB-C Flashing (3 Easy Steps)
-			</h4>
-		</div>
-
-		<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-			<div class="flex items-start gap-2.5 rounded-xl border border-border/70 bg-card/85 p-3">
-				<span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-amber-500/20 font-mono text-xs font-bold text-amber-700 dark:text-amber-300">
-					1
-				</span>
-				<div class="text-xs">
-					<div class="font-semibold text-foreground">Hold BOOTSEL + Tap RESET</div>
-					<div class="mt-0.5 text-[11px] text-muted-foreground">Wakes up the built-in boot helper</div>
-				</div>
-			</div>
-
-			<div class="flex items-start gap-2.5 rounded-xl border border-border/70 bg-card/85 p-3">
-				<span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-sky-500/20 font-mono text-xs font-bold text-sky-700 dark:text-sky-300">
-					2
-				</span>
-				<div class="text-xs">
-					<div class="font-semibold text-foreground">Appears like a USB Drive</div>
-					<div class="mt-0.5 text-[11px] text-muted-foreground">Shows up as <code class="font-mono">RP2350</code>—no cables or tools needed</div>
-				</div>
-			</div>
-
-			<div class="flex items-start gap-2.5 rounded-xl border border-border/70 bg-card/85 p-3">
-				<span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
-					3
-				</span>
-				<div class="text-xs">
-					<div class="font-semibold text-foreground">Drag &amp; Drop .uf2 File</div>
-					<div class="mt-0.5 text-[11px] text-muted-foreground">Reboots right into your code—impossible to brick!</div>
-				</div>
-			</div>
-		</div>
-	</div>
+	</details>
+	<details class="space-y-3 rounded-xl border p-4 text-sm">
+		<summary class="cursor-pointer font-semibold">Recover firmware on a physical Feather</summary>
+		<p>{rpDetails.recovery.detail}</p>
+		<ol class="list-decimal space-y-2 pl-5">
+			<li>Connect the Feather to a computer with a USB data cable.</li>
+			<li>Hold BOOTSEL, press and release RESET, then release BOOTSEL. Look for the RP2350 drive.</li>
+			<li>Copy a compatible Feather RP2350 <code>.uf2</code> file to the drive. This replaces the installed program. After a successful update the board restarts.</li>
+		</ol>
+		<p>In Ziggolo, BOOTSEL and RESET only simulate this mode. No drive appears on your computer.</p>
+		<a class="underline" href={datasheet + '#page=365'} target="_blank" rel="noreferrer">Datasheet §5.5 · USB mass storage</a>
+	</details>
 </div>

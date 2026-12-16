@@ -16,6 +16,72 @@ interface Entry {
 }
 
 const entries = {
+	cpu: {
+		name: 'CPU', category: 'Hardware', aliases: ['central processing unit', 'processor'],
+		definition: 'The part of a computer that follows instructions and performs calculations.',
+		example: 'The CPU compares a light reading with a limit.',
+		related: ['core', 'instruction', 'microcontroller'], guide: 'rp2350'
+	},
+	core: {
+		name: 'Processor core', category: 'Hardware', aliases: ['CPU core', 'core'],
+		definition: 'A unit inside a processor that can run its own sequence of instructions.',
+		example: 'Core 0 can read a sensor while Core 1 updates a display if the program starts both.',
+		related: ['cpu', 'instruction'], guide: 'rp2350'
+	},
+	instruction: {
+		name: 'Instruction', category: 'Programming', aliases: ['machine instruction'],
+		definition: 'One operation a processor can carry out, such as adding two numbers.',
+		example: 'A single line of Zig can turn into several machine instructions.',
+		related: ['cpu', 'cycle', 'program'], guide: 'rp2350'
+	},
+	cycle: {
+		name: 'Clock cycle', category: 'Hardware', aliases: ['clock tick'],
+		definition: 'One beat of the repeating signal that sets the pace of a circuit.',
+		example: 'A processor may need several clock cycles to finish a division.',
+		related: ['instruction', 'cpu'], guide: 'rp2350'
+	},
+	ram: {
+		name: 'RAM', category: 'Hardware', aliases: ['random access memory'],
+		definition: 'Working memory where a running program can quickly read and change data.',
+		example: 'A program can keep its last ten temperature readings in RAM.',
+		related: ['sram', 'flash'], guide: 'rp2350'
+	},
+	sram: {
+		name: 'SRAM', category: 'Hardware', aliases: ['static random access memory'],
+		definition: 'A type of RAM that holds each bit without periodic refresh while power stays on.',
+		example: 'The RP2350 can keep a message in SRAM while it prepares to send it over USB.',
+		related: ['ram', 'rp2350'], guide: 'rp2350'
+	},
+	flash: {
+		name: 'Flash memory', category: 'Hardware', aliases: ['flash', 'QSPI flash'],
+		definition: 'Storage that keeps data without power and can be erased and rewritten in blocks.',
+		example: 'Unplug the Feather and the program stays in its flash chip.',
+		related: ['ram', 'firmware', 'flashing'], guide: 'rp2350'
+	},
+	peripheral: {
+		name: 'Peripheral', category: 'Hardware', aliases: ['peripherals'],
+		definition: 'Hardware that handles a specific task for a processor, such as sending data.',
+		example: 'The I2C peripheral generates clock pulses for the sensors.',
+		related: ['cpu', 'register', 'i2c'], guide: 'rp2350'
+	},
+	bootloader: {
+		name: 'Bootloader', category: 'Programming', aliases: ['USB bootloader'],
+		definition: 'A small program that helps load or start other software on a device.',
+		example: 'The Feather can use the USB bootloader in the RP2350 to install new firmware.',
+		related: ['firmware', 'flash', 'flashing'], guide: 'rp2350'
+	},
+	pio: {
+		name: 'PIO', category: 'Hardware', aliases: ['programmable input/output', 'programmable I/O'],
+		definition: 'Hardware that runs short programs to read or change pins at precise times.',
+		example: 'A PIO state machine can send the timed pulses a NeoPixel needs.',
+		related: ['gpio', 'peripheral', 'neopixel'], guide: 'rp2350'
+	},
+	dma: {
+		name: 'DMA', category: 'Hardware', aliases: ['direct memory access'],
+		definition: 'Hardware that moves data between memory and devices or within memory after a processor sets up the transfer.',
+		example: 'DMA can feed pixel data from RAM to a display interface while the CPU prepares the next image.',
+		related: ['ram', 'peripheral', 'cpu'], guide: 'rp2350'
+	},
 	microcontroller: {
 		name: 'Microcontroller', category: 'Hardware', aliases: ['MCU'],
 		definition: 'A tiny computer on a chip with memory and connections for controlling devices.',
@@ -23,7 +89,7 @@ const entries = {
 		related: ['microprocessor', 'rp2350', 'board'], lesson: 'board', guide: 'rp2350'
 	},
 	microprocessor: {
-		name: 'Microprocessor', category: 'Hardware', aliases: ['MPU', 'processor'],
+		name: 'Microprocessor', category: 'Hardware', aliases: ['MPU'],
 		definition: 'A chip that carries out instructions and does calculations.',
 		example: 'A laptop’s processor calculates where to draw each window on screen.',
 		detail: 'A microcontroller combines a processor with memory and hardware for talking to devices. A standalone microprocessor often relies on separate chips for these jobs.',
@@ -106,7 +172,7 @@ const entries = {
 		name: 'Firmware', category: 'Programming', aliases: [],
 		definition: 'Software stored on a device that tells its hardware how to work.',
 		example: 'A thermostat’s firmware checks the temperature and decides when to heat the room.',
-		related: ['flashing', 'program'], lesson: 'program', guide: 'usb_hstx'
+		related: ['flashing', 'program', 'bootloader', 'flash'], lesson: 'program', guide: 'usb_hstx'
 	},
 	program: {
 		name: 'Program', category: 'Programming', aliases: ['computer program'],
@@ -139,7 +205,7 @@ const entries = {
 		related: ['constant', 'lux'], lesson: 'light'
 	},
 	flashing: {
-		name: 'Flashing', category: 'Programming', aliases: ['flash', 'Flash & Run'],
+		name: 'Flashing', category: 'Programming', aliases: ['Flash & Run'],
 		definition: 'Writing a program to memory that keeps it even when the power goes off.',
 		example: 'After you flash a new light program, the board runs it the next time it starts.',
 		detail: 'Flash & Run in the simulator applies supported settings to the virtual board. It leaves a connected physical board unchanged.',
@@ -223,7 +289,7 @@ const entries = {
 		name: 'Register', category: 'Communication', aliases: ['registers'],
 		definition: 'A small storage location inside a chip that holds a setting, a reading or a status value.',
 		example: 'The board can read the BME280’s ID register to check which chip is connected.',
-		related: ['address', 'byte'], guide: 'bme280'
+		related: ['address', 'byte', 'peripheral'], guide: 'bme280'
 	},
 	byte: {
 		name: 'Byte', category: 'Communication', aliases: ['bytes', '8 bits'],
@@ -260,7 +326,7 @@ const entries = {
 		name: 'RP2350', category: 'Hardware', aliases: ['Raspberry Pi RP2350'],
 		definition: 'The microcontroller from Raspberry Pi that runs the program on your Feather board.',
 		example: 'The RP2350 compares the light reading with a limit and picks an LED color.',
-		related: ['microcontroller', 'gpio'], guide: 'rp2350', lesson: 'board'
+		related: ['microcontroller', 'cpu', 'sram', 'gpio'], guide: 'rp2350', lesson: 'board'
 	},
 	bh1750: {
 		name: 'BH1750', category: 'Hardware', aliases: ['light sensor', 'BH1750FVI'],

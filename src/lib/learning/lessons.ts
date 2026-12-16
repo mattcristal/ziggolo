@@ -23,13 +23,13 @@ function lesson(id: string, title: string, minutes: number, setup: Setup, object
 
 export const lessons = [
 	lesson('board', 'Meet your board', 2, { ...unplugged, power: false }, ['Power a board', 'Spot a running program'], [
-		learn('A tiny computer called a microcontroller follows instructions called a program. In a washing machine, it starts the motor. On this board, it blinks a small red light called an LED.', { microcontroller: 'microcontroller', program: 'program', led: 'LED' }),
-		predict('Can the chip run its program without power?', ['Yes, the instructions are stored', 'No, the chip needs energy'], 1, 'The chip remembers the program without power. Following the instructions takes energy.'),
+		learn('The Feather is a board. On it, a chip called the RP2350 follows a set of instructions called a program. This kind of chip is a microcontroller. Here its program blinks a red light called an LED.', { rp2350: 'RP2350', microcontroller: 'microcontroller', program: 'program', led: 'LED' }),
+		predict('Can the chip run its program without power?', ['Yes, the instructions are stored', 'No, the chip needs energy'], 1, 'A separate flash memory chip on the Feather keeps the program without power. Following the instructions takes energy.'),
 		experiment('Connect USB power and watch the little lights on the board.', 'board', 'power', 'Select the loose USB cable on the left or use Turn on the board.', { usb: 'USB', power: 'power' }),
-		observe('Watch the small red LED blink. The colored LED stays lit even with no sensors attached.', 'board'),
+		observe('Watch the small red LED blink. The simulator also shows a color when both sensors are missing.', 'board'),
 		explain('The USB cable supplies power. The chip runs the same instructions over and over. Each time, it switches the red light on or off.'),
 		ask('Which sign shows that this program keeps repeating?', ['The red light blinks', 'The cable stays plugged in'], 0, 'A cable can supply power even when a program is paused. Look for an action that repeats.', 'board'),
-	], 'You started a microcontroller and used a blinking light to check that its program was running.', 'light'),
+	], 'You powered a virtual Feather and used a blinking light to check that its program was running.', 'light'),
 	lesson('light', 'Discover light', 3, unplugged, ['Measure light', 'Control an LED'], [
 		learn('A sensor turns a change in the world into a reading. This one measures how much light reaches it in units called lux. A sunny desk gets more lux than a bedside table at night.', { sensor: 'sensor', lux: 'lux' }),
 		predict('What will happen to the reading if you close the blinds?', ['It will rise', 'It will fall'], 1, 'Blinds block some of the light reaching the sensor. Less light means fewer lux.'),

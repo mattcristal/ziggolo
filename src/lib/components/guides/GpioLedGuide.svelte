@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pixelNote } from '$lib/data/hardwareDocs';
 	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 
@@ -15,7 +16,7 @@
 			label: 'Comfy Room',
 			rgb: 'RGB(16, 214, 148)',
 			hex: '#10d694',
-			meaning: 'Nice temp & good desk light'
+			meaning: 'No heat or low-light alert'
 		},
 		{
 			label: 'Dark Room',
@@ -33,7 +34,7 @@
 			label: 'UF2 Bootloader',
 			rgb: 'RGB(0, 140, 255)',
 			hex: '#008cff',
-			meaning: 'Ready for drag-and-drop .uf2'
+			meaning: 'Virtual update mode only'
 		}
 	] as const;
 
@@ -61,15 +62,13 @@
 				</div>
 
 				<h3 class="text-base font-bold tracking-tight text-foreground sm:text-lg">
-					Two Tiny Lights That Show What Your Code Is Thinking!
+					How does the program control each light?
 				</h3>
 
 				<p class="text-sm leading-relaxed text-muted-foreground">
-					When your board is running on its own without a screen, built-in lights act like
-					<strong class="font-semibold text-foreground">glowing emoji faces</strong>! The Feather RP2350
-					gives you a simple <strong class="font-semibold text-foreground">Red Blinking LED</strong>
-					(GPIO 7) and a color-changing <strong class="font-semibold text-foreground">RGB <GlossaryTerm term="neopixel" label="NeoPixel" /></strong>
-					(GPIO 21) that can shine in <strong class="font-semibold text-foreground">16.7 million colors</strong>!
+					The red LED on GPIO 7 responds to a high or low signal.
+					The <GlossaryTerm term="neopixel" /> on GPIO 21 needs a sequence of pulses
+					that specifies how much red, green and blue to mix.
 				</p>
 
 				<div class="flex flex-wrap gap-2 pt-1">
@@ -134,12 +133,12 @@
 				</span>
 				<div>
 					<h4 class="text-sm font-bold text-foreground">Red LED (GPIO 7) — The Heartbeat</h4>
-					<div class="text-xs font-medium text-muted-foreground">Instant proof your loop is alive</div>
+					<div class="text-xs font-medium text-muted-foreground">One change per loop</div>
 				</div>
 			</div>
 			<p class="text-xs leading-relaxed text-muted-foreground">
-				Every time the Feather reads your sensors, it flips <code class="font-mono font-semibold text-foreground">GP7</code>
-				like a heartbeat. If the red dot stops blinking, you know right away that your code paused or got stuck—even without a computer!
+				The bundled program switches GPIO 7 at the start of each pass through its loop.
+				Two passes make one full blink. The light can blink even if a sensor fails to respond.
 			</p>
 			<div class="flex flex-wrap gap-1.5 pt-1">
 				<Badge variant="outline" class="font-mono text-[10px]">Digital Push-Pull</Badge>
@@ -154,22 +153,20 @@
 				</span>
 				<div>
 					<h4 class="text-sm font-bold text-foreground">NeoPixel (GPIO 21) — Color Mixer</h4>
-					<div class="text-xs font-medium text-muted-foreground">Driven by RP2350's PIO mini-helpers</div>
+					<div class="text-xs font-medium text-muted-foreground">Timed pulses carry color data</div>
 				</div>
 			</div>
 			<p class="text-xs leading-relaxed text-muted-foreground">
-				Send three numbers from <strong class="font-semibold text-foreground">0 to 255</strong> for
-				Red, Green, and Blue down a single super-fast wire (<code class="font-mono">800 kHz</code>).
-				RP2350's <strong class="font-semibold text-foreground">PIO state machine</strong> handles the lightning-fast timing automatically!
+				{pixelNote} A separate driver could use <GlossaryTerm term="pio" /> to generate those pulses.
 			</p>
 			<div class="flex flex-wrap gap-1.5 pt-1">
 				<Badge variant="outline" class="gap-1 font-mono text-[10px]">
 					<BlocksIcon class="size-3" />
-					<span>Zero CPU jitter</span>
+					<span>8 bits per color</span>
 				</Badge>
 				<Badge variant="outline" class="gap-1 font-mono text-[10px]">
 					<LightbulbIcon class="size-3" />
-					<span>Tip: 20% brightness saves eyes!</span>
+					<span>0–255 per channel</span>
 				</Badge>
 			</div>
 		</div>
@@ -178,7 +175,7 @@
 	<!-- 3. ZIGGOLO'S LIVE COLOR LANGUAGE -->
 	<div class="rounded-2xl border border-border bg-muted/25 p-4">
 		<h3 class="mb-3 text-sm font-bold tracking-tight text-foreground">
-			What Do the NeoPixel Colors Mean in Ziggolo?
+			Color examples in the dashboard simulation
 		</h3>
 		<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
 			{#each STATUS_COLORS as c}

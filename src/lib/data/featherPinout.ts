@@ -1,4 +1,4 @@
-import type { HardwareDocTopicId } from './hardwareDocs';
+import { adcExample, type HardwareDocTopicId } from './hardwareDocs';
 import type { HoverIconKey } from './hardwareIcons';
 
 export type FeatherTopPinId =
@@ -203,7 +203,7 @@ export const TOP_HEADER_PINS: readonly FeatherPinSpec[] = [
 		badge: 'GPIO 4 · D12',
 		category: 'gpio',
 		summary:
-			'Multifunction 3.3 V digital input/output pin. Because RP2350 GP12–GP19 are dedicated to the 22-pin HSTX video port, Adafruit routes header pin 12 to GPIO 4 (PWM 2A, SPI0 MISO, UART0 TX, I2C0 SDA).',
+			'Multifunction 3.3 V digital input/output pin. Because RP2350 GP12–GP19 connect to the 22-pin HSTX video port, Adafruit routes header pin 12 to GPIO 4 (PWM 2A, SPI0 MISO, UART1 TX, I2C0 SDA).',
 		stats: [
 			{ label: 'RP2350 Pin', value: 'GPIO 4' },
 			{ label: 'Logic Level', value: '3.3 V' },
@@ -374,12 +374,12 @@ export const BOTTOM_HEADER_PINS: readonly FeatherPinSpec[] = [
 	{
 		id: 'pin_ar',
 		label: 'AR',
-		title: 'AR — Analog Reference (AREF)',
-		subtitle: 'Standard Feather analog reference position (3.3 V full-scale)',
+		title: 'AR — Analog reference in the simulator',
+		subtitle: 'A0–A3 use a nominal 3.3 V scale. Check the physical board pinout before wiring.',
 		badge: 'ADC · 3.3 V Ref',
 		category: 'adc',
 		summary:
-			'Standard Feather AREF pin position representing the upper reference voltage for analog measurements on A0–A3. On Feather RP2350, the 12-bit ADC measures 0–3.3 V full-scale (0–4095 counts).',
+			adcExample,
 		stats: [
 			{ label: 'Reference', value: '3.3 V Full-Scale' },
 			{ label: 'ADC Scale', value: '0 – 4,095 (12-bit)' },
@@ -596,7 +596,7 @@ export const BOTTOM_HEADER_PINS: readonly FeatherPinSpec[] = [
 		id: 'pin_d7',
 		label: 'D7',
 		title: 'D7 — Digital Pin & Red LED (GPIO 7)',
-		subtitle: 'Header breakout tied to the onboard red user heartbeat LED',
+		subtitle: 'Simulator label for the same GPIO 7 signal shown at D13',
 		badge: 'GPIO 7 · LED',
 		category: 'gpio',
 		summary:
@@ -713,7 +713,7 @@ export function getFeatherPinLiveStatus(
 					? 'HIGH — RP2350 booted into UF2 Bootloader mode'
 					: snap.running
 						? 'HIGH — RP2350 running normally'
-						: 'HIGH — RP2350 CPU paused',
+						: 'HIGH — Simulation paused',
 				dotColor: snap.bootloaderMode ? '#38bdf8' : snap.running ? '#10b981' : '#94a3b8',
 			};
 		case 'pin_scl':

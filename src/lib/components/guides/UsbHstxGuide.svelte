@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { hstxNote } from '$lib/data/hardwareDocs';
 	import GlossaryTerm from '$lib/components/GlossaryTerm.svelte';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 
@@ -32,24 +33,22 @@
 				</div>
 
 				<h3 class="text-base font-bold tracking-tight text-foreground sm:text-lg">
-					Two Big Ports on Opposite Ends of the Board!
+					What can you connect to the Feather?
 				</h3>
 
 				<p class="text-sm leading-relaxed text-muted-foreground">
-					On the left edge sits a familiar <strong class="font-semibold text-foreground"><GlossaryTerm term="usb" label="USB-C" /> port</strong>
-					that powers the board, uploads your code, and streams live sensor data straight into your web browser.
-					On the other side is RP2350's brand-new <strong class="font-semibold text-foreground">22-pin HSTX port</strong>—a
-					turbo express lane that can draw crisp video directly onto a real monitor!
+					The <GlossaryTerm term="usb" label="USB-C" /> port supplies power. With a data cable you can also install firmware or read sensor messages.
+					The 22-pin connector on the back of the board can carry video signals.
 				</p>
 
 				<div class="flex flex-wrap gap-2 pt-1">
 					<Badge variant="outline" class="gap-1 border-sky-500/35 bg-sky-500/10 text-[11px] text-sky-700 dark:text-sky-300">
 						<UsbIcon class="size-3" />
-						<span>Web Serial (zero drivers!)</span>
+						<span>Web Serial</span>
 					</Badge>
 					<Badge variant="outline" class="gap-1 border-purple-500/35 bg-purple-500/10 text-[11px] text-purple-700 dark:text-purple-300">
 						<TvIcon class="size-3" />
-						<span>Direct DVI video output</span>
+						<span>DVI with adapter</span>
 					</Badge>
 				</div>
 			</div>
@@ -117,15 +116,13 @@
 					<UsbIcon class="size-5" />
 				</span>
 				<div>
-					<h4 class="text-sm font-bold text-foreground">USB-C = Power + Flash + Live Chat</h4>
+					<h4 class="text-sm font-bold text-foreground">Read the sensor messages</h4>
 					<div class="text-xs text-muted-foreground">One reversible cable does it all</div>
 				</div>
 			</div>
 			<p class="text-xs leading-relaxed text-muted-foreground">
-				Your board prints tidy <strong class="font-semibold text-foreground">JSON lines</strong>
-				(<code class="font-mono text-foreground">{`{"temp_c":23.4,"lux":640}`}</code>) at
-				<code class="font-mono">115200</code> baud over USB. Click <strong class="font-semibold text-foreground">Connect a real board</strong>
-				in the header, then choose your USB device to see live readings in the Sensor Readings.
+				The bundled firmware sends one JSON message per line over USB. Choose <strong>Connect a real board</strong>
+				in a browser with Web Serial support and select the board. The firmware also sends a copy through UART0 at 115200 baud.
 			</p>
 		</div>
 
@@ -136,13 +133,11 @@
 				</span>
 				<div>
 					<h4 class="text-sm font-bold text-foreground">What Is HSTX? (22-Pin Ribbon Port)</h4>
-					<div class="text-xs text-muted-foreground">High-Speed Serial Transmit on GP12–GP19</div>
+					<div class="text-xs text-muted-foreground">High-Speed Transmit on GP12–GP19</div>
 				</div>
 			</div>
 			<p class="text-xs leading-relaxed text-muted-foreground">
-				<strong class="font-semibold text-foreground">HSTX</strong> is a brand-new hardware engine
-				only on RP2350! It uses <strong class="font-semibold text-foreground">4 high-speed wire pairs</strong>
-				+ auto-delivery (DMA) to beam crisp DVI video straight to a monitor while leaving both CPU cores free for your game or app!
+				{hstxNote}
 			</p>
 		</div>
 

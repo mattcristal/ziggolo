@@ -452,7 +452,7 @@ export class ZiggoloEngine {
 			this.neoPixel = { r: 0, g: 140, b: 255 };
 			this.appendSerial(
 				'sys',
-				'RP2350 Bootrom active: Mounted mass-storage drive "RP2350" (UF2 Bootloader). Release BOOTSEL & click Flash & Run.'
+				'Simulated RP2350 USB bootloader active. No drive is mounted. Release BOOTSEL and click Flash & Run.'
 			);
 			return;
 		}
@@ -487,12 +487,12 @@ export class ZiggoloEngine {
 		if (this.running) {
 			this.firmwareStatus = 'running';
 			this.startLoop();
-			this.appendSerial('sys', 'RP2350 CPU resumed.');
+			this.appendSerial('sys', 'RP2350 simulation resumed.');
 		} else {
 			this.firmwareStatus = 'paused';
 			this.lastLightExperimentReading = null;
 			this.stopLoop();
-			this.appendSerial('sys', 'RP2350 CPU halted.');
+			this.appendSerial('sys', 'RP2350 simulation paused.');
 		}
 	}
 
@@ -604,7 +604,7 @@ export class ZiggoloEngine {
 
 		this.appendSerial(
 			'info',
-			`[MicroZig RP2350] Booted Adafruit Feather RP2350 @ 150 MHz | I2C1 (GP2=SDA, GP3=SCL @ 100 kHz) | Mode: ${this.parsedConfig.mode}`
+			`[Simulation] Booted Adafruit Feather RP2350 | I2C1 (GP2=SDA, GP3=SCL @ 100 kHz) | Mode: ${this.parsedConfig.mode}`
 		);
 
 		this.runVirtualCycle();

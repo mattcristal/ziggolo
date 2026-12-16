@@ -249,6 +249,7 @@ describe('ZiggoloEngine', () => {
 		expect(eng.bootloaderMode).toBe(true);
 		expect(eng.running).toBe(false);
 		expect(eng.firmwareStatus).toBe('bootloader');
+		expect(eng.serialLines.at(-1)?.text).toContain('Simulated RP2350 USB bootloader');
 		expect(eng.neoPixel).toEqual({ r: 0, g: 140, b: 255 });
 
 		// enterBootloader is a no-op if already in bootloader mode

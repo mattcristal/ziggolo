@@ -57,3 +57,25 @@ test('each lesson highlights only the terms selected by its author', () => {
 		}
 	}
 });
+
+test('processor terms have searchable names and distinct storage and programming entries', () => {
+	for (const [id, query] of Object.entries({
+		cpu: 'central processing unit', core: 'processor core', instruction: 'instruction',
+		cycle: 'clock cycle', ram: 'RAM', sram: 'SRAM', flash: 'flash memory',
+		peripheral: 'peripheral', register: 'register', firmware: 'firmware',
+		bootloader: 'bootloader', pio: 'programmable I/O', dma: 'direct memory access'
+	})) {
+		if (!isTermId(id)) throw new Error(id);
+		expect(searchTerms(query)).toContain(id);
+	}
+	expect(searchTerms('Flash & Run')).toContain('flashing');
+});
+
+test('the processor reference assigns working memory and storage to the right hardware', () => {
+	const chip = HARDWARE_DOC_TOPICS.find(topic => topic.id === 'rp2350')!;
+	expect(chip.stats).toEqual(expect.arrayContaining([
+		expect.objectContaining({ label: 'On-chip SRAM', value: '520 KB' }),
+		expect.objectContaining({ label: 'Feather flash', value: '8 MB' }),
+		expect.objectContaining({ value: '3 PIO blocks', hint: expect.stringContaining('12') })
+	]));
+});

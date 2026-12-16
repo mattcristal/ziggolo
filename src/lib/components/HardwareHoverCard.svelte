@@ -31,7 +31,7 @@
 
 <script lang="ts">
 	import { Portal } from 'bits-ui';
-	import { HARDWARE_DOC_MAP } from '$lib/data/hardwareDocs';
+	import { HARDWARE_DOC_MAP, hstxNote, pixelNote } from '$lib/data/hardwareDocs';
 	import {
 		CATEGORY_STYLE,
 		DOC_TOPIC_HINTS,
@@ -116,13 +116,13 @@
 					accentClass: doc.accentClass,
 					summary: doc.summary,
 					stats: doc.stats.map((s) => ({ label: s.label, value: s.value })),
-					liveText: !engine.usbConnected
+					liveText: engine.serialConnected ? 'Connected via Web Serial' : !engine.usbConnected
 						? 'Unpowered — plug in USB-C cable to boot RP2350'
 						: engine.bootloaderMode
-							? 'UF2 Bootloader Active — Mounted RP2350 drive'
+							? 'Simulated USB bootloader active'
 							: engine.running
-								? `Running MicroZig firmware · ${engine.parsedConfig.pollIntervalMs} ms poll`
-								: 'CPU Halted (Paused)',
+								? `Simulation running · ${engine.parsedConfig.pollIntervalMs} ms poll`
+								: 'Simulation paused',
 					liveDotColor: !engine.usbConnected
 						? '#64748b'
 						: engine.bootloaderMode
@@ -210,7 +210,7 @@
 					badge: 'GPIO 7 · Output',
 					accentClass: 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300',
 					summary:
-						'Simple push-pull digital LED on GPIO 7 with a built-in current-limiting resistor. Toggles every sensor poll cycle to prove firmware is alive.',
+						'Simple push-pull digital LED on GPIO 7 with a built-in current-limiting resistor. The bundled firmware switches it once per loop, even if a sensor does not respond.',
 					stats: [
 						{ label: 'Pin', value: 'GPIO 7 (D7)' },
 						{ label: 'Drive Mode', value: '3.3 V Push-Pull' },
@@ -228,15 +228,15 @@
 			case 'neopixel': {
 				return {
 					title: 'Addressable RGB NeoPixel (GPIO 21)',
-					subtitle: 'WS2812B 24-bit RGB status LED driven by RP2350 PIO',
+					subtitle: 'WS2812B addressable color LED',
 					badge: 'GPIO 21 · RGB',
 					accentClass: 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300',
 					summary:
-						'Reflects live room state at a glance—Emerald for comfortable conditions, Indigo for dark room, and Red when temperature exceeds your warning threshold.',
+						pixelNote,
 					stats: [
 						{ label: 'Data Pin', value: 'GPIO 21' },
 						{ label: 'Protocol', value: 'WS2812B 800 kHz' },
-						{ label: 'RP2350 Driver', value: 'PIO State Machine' },
+						{ label: 'Displayed value', value: 'Status color' },
 						{ label: 'Live Color', value: neoHex.toUpperCase() }
 					],
 					liveText: `RGB(${engine.neoPixel.r}, ${engine.neoPixel.g}, ${engine.neoPixel.b}) · ${neoHex.toUpperCase()}`,
@@ -284,7 +284,7 @@
 					stats: [
 						{ label: 'USB Spec', value: 'USB 1.1 FS' },
 						{ label: 'Power Rail', value: '5 V → 3.3 V LDO' },
-						{ label: 'Telemetry', value: 'NDJSON @ 115200' },
+						{ label: 'Telemetry', value: 'NDJSON over USB' },
 						{
 							label: 'Link Mode',
 							value: !engine.usbConnected
@@ -297,7 +297,7 @@
 					liveText: !engine.usbConnected
 						? 'USB-C unpowered — click to plug in 5 V power'
 						: engine.bootloaderMode
-							? 'Mounted USB mass-storage drive "RP2350"'
+							? 'Simulated USB bootloader active'
 							: engine.serialConnected
 								? 'Streaming live telemetry from physical hardware'
 								: 'Virtual USB-C connected (5 V power active)',
@@ -321,7 +321,7 @@
 					badge: 'GP12..19 · DVI',
 					accentClass: 'border-purple-500/35 bg-purple-500/10 text-purple-700 dark:text-purple-300',
 					summary:
-						'New silicon peripheral on RP2350 that streams TMDS-encoded DVI video or high-speed parallel data using DMA—without tying up the CPU cores or PIO blocks.',
+						hstxNote,
 					stats: [
 						{ label: 'GPIO Pins', value: 'GP12 – GP19' },
 						{ label: 'Lanes', value: '4 Differential Pairs' },
@@ -345,7 +345,7 @@
 						? 'border-amber-500/45 bg-amber-500/15 text-amber-700 dark:text-amber-300'
 						: 'border-border bg-muted/60 text-muted-foreground',
 					summary:
-						'Hold BOOTSEL and then click RESET to enter the unbrickable RP2350 ROM bootloader and mount the virtual RP2350 UF2 flash drive.',
+						'Select BOOTSEL and then RESET to simulate USB recovery. No drive appears on your computer.',
 					stats: [
 						{ label: 'Button State', value: engine.bootselPressed ? 'HELD' : 'Released' },
 						{ label: 'Bootrom', value: engine.bootloaderMode ? 'UF2 Active' : 'Normal' }
@@ -378,7 +378,7 @@
 						{ label: 'CPU State', value: engine.running ? 'Running' : 'Paused' }
 					],
 					liveText: engine.bootselPressed
-						? 'BOOTSEL is held — RESET will mount UF2 bootloader!'
+						? 'BOOTSEL is held — RESET will simulate USB boot'
 						: 'Normal reboot (hold BOOTSEL first for UF2 mode)',
 					liveDotColor: engine.bootselPressed ? '#38bdf8' : '#fb7185',
 					actionHint: 'Click to trigger hardware RESET',

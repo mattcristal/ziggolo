@@ -182,9 +182,7 @@
 					<div class="flex items-center gap-2">
 						<HardDriveUploadIcon class="size-4 shrink-0 text-sky-600 dark:text-sky-400" />
 						<Alert.Description class="text-xs text-sky-900 dark:text-sky-200">
-							RP2350 UF2 Bootloader Active — Mounted
-							<code class="rounded bg-sky-500/15 px-1 py-0.5 font-mono text-[11px]">RP2350</code>
-							Mass Storage Drive
+							Simulated USB bootloader active. Flash &amp; Run restarts the virtual board.
 						</Alert.Description>
 					</div>
 					<Button

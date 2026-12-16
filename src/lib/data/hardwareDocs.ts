@@ -31,58 +31,53 @@ export interface HardwareDocTopic {
 	tip?: string;
 }
 
+export const datasheet = 'https://pip-assets.raspberrypi.com/categories/1214-rp2350/documents/RP-008373-DS-4-rp2350-datasheet.pdf';
+export const featherPinouts = 'https://learn.adafruit.com/adafruit-feather-rp2350/pinouts';
+
+export const rpStats = {
+	cores: { label: 'Two CPU cores', value: 'Up to 150 MHz', hint: 'At 150 MHz the clock ticks 150 million times per second. Each tick is a clock cycle. A single instruction can take several cycles, so clock speed alone cannot tell you how many instructions finish.' },
+	sram: { label: 'On-chip SRAM', value: '520 KB', hint: 'Both cores share this working memory, called static RAM. It can hold code and sensor readings while power is on.' },
+	flash: { label: 'Feather flash', value: '8 MB', hint: 'A separate chip on the Feather keeps the program even when you unplug the board.' },
+	pio: { label: 'Programmable I/O', value: '3 PIO blocks', hint: 'Each block has four units called state machines. These 12 units can run short programs to time signals on pins.' }
+};
+
+export const rpDetails = {
+	startup: { title: 'Two cores', detail: 'Core 0 starts the application. Core 1 waits until software starts work on it.' },
+	pins: { title: 'Pins on the board', detail: 'The RP2350A has 30 general-purpose input/output (GPIO) pins and the RP2350B has 48. The Feather routes some to onboard devices and connectors, so only a subset reaches the headers.' },
+	recovery: { title: 'Recovering a program', detail: 'The USB bootloader lives in read-only memory (ROM) on the chip. This normally lets you replace a faulty program even if it cannot start. Security settings can restrict USB recovery.' }
+};
+
+export const adcExample = 'An analog-to-digital converter (ADC) measures a voltage. Its 12-bit result is one of 4096 codes (0–4095). With a 3.3 V reference, estimate volts as code × 3.3 / 4096. A reading of 2048 means about 1.65 V. Noise and reference variations affect accuracy.';
+export const pixelNote = 'Ziggolo shows the selected color on screen. The bundled firmware reports that color over serial but does not send the pulses needed to light the physical NeoPixel on GPIO 21.';
+export const hstxNote = 'With display firmware and a suitable adapter, the high-speed transmitter (HSTX) can send DVI video over four pairs of pins. Direct memory access (DMA) can move pixel data from memory so the CPU has less work to do. The sensor program does not generate video.';
+
 export const HARDWARE_DOC_TOPICS: HardwareDocTopic[] = [
 	{
 		id: 'rp2350',
-		shortLabel: 'RP2350 Processor',
+		shortLabel: 'RP2350 microcontroller',
 		title: 'RP2350 Dual-Core Microcontroller',
-		subtitle: 'Heart of the Raspberry Pi Pico 2 & Adafruit Feather RP2350',
-		badge: 'MCU · QFN-60',
+		subtitle: 'The chip that runs the program on the Adafruit Feather',
+		badge: 'Microcontroller',
 		accentClass: 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300',
-		summary:
-			'The RP2350 is Raspberry Pi’s second-generation microcontroller silicon. Unlike a full OS computer, it boots straight into your firmware in milliseconds, executes deterministic real-time loops, and gives you direct access to GPIO pins, hardware I2C/SPI/UART blocks, ADCs, and Programmable I/O (PIO) state machines.',
-		stats: [
-			{ label: 'CPU Cores', value: 'Dual 150 MHz', hint: 'ARM Cortex-M33 or Hazard3 RISC-V' },
-			{ label: 'On-Chip SRAM', value: '520 KB', hint: '10 independently banked RAM blocks' },
-			{ label: 'External Flash', value: '4–8 MB', hint: '4 MB on Pico 2 · 8 MB on Feather' },
-			{ label: 'PIO Blocks', value: '3 × 4 SM', hint: '12 Programmable I/O state machines' }
-		],
-		highlights: [
-			{
-				title: 'Switchable ARM & RISC-V Architecture',
-				detail:
-					'Unique hardware quirk: RP2350 contains both dual Arm Cortex-M33 cores (with FPU & DSP) and dual open-source Hazard3 RISC-V cores. You pick which pair boots at flash time!'
-			},
-			{
-				title: 'Rich Edge I/O Peripherals',
-				detail:
-					'26+ multifunction GPIO pins with 2× I2C, 2× SPI, 2× UART, 12-bit ADC channels (500 ksps), 24 PWM channels, and dedicated HSTX high-speed output.'
-			},
-			{
-				title: 'Unbrickable USB UF2 Bootloader',
-				detail:
-					'Hold BOOTSEL and tap RESET to mount an RP2350 mass-storage drive over USB-C. Drag-and-drop a .uf2 firmware image—no external hardware debugger required.'
-			},
-			{
-				title: 'Built for Real-Time Edge Telemetry',
-				detail:
-					'Low-power, deterministic sampling makes it ideal for smart meters, heat-pump monitors, and environmental edge nodes streaming clean JSON payloads upstream.'
-			}
-		],
-		specsTitle: 'Key Silicon & Peripheral Specs',
+		summary: 'The RP2350 combines a processor, working memory and circuits that connect to devices. The Feather board connects this chip to lights, power and USB.',
+		stats: Object.values(rpStats),
+		highlights: Object.values(rpDetails),
+		specsTitle: 'RP2350 and Feather specifications',
 		specs: [
-			{ key: 'Core Options', value: '2× Cortex-M33 / 2× Hazard3 RISC-V', note: 'Up to 150 MHz' },
-			{ key: 'SRAM', value: '520 KB', note: 'Zero wait-state striped memory' },
-			{ key: 'Logic Voltage', value: '3.3 V GPIO', note: '5 V tolerant on select pins; keep sensors at 3.3 V' },
+			{ key: 'Core options', value: rpStats.cores.value, note: 'Arm Cortex-M33 or Hazard3 RISC-V per core' },
+			{ key: 'SRAM', value: rpStats.sram.value, note: '10 banks on the RP2350' },
+			{ key: 'External flash', value: rpStats.flash.value, note: 'QSPI chip on the Feather' },
+			{ key: 'Programmable I/O', value: rpStats.pio.value, note: '4 state machines per block, 12 total' },
+			{ key: 'Logic voltage', value: '3.3 V GPIO', note: 'Use 3.3 V signals with Feather sensors' },
 			{ key: 'Hardware I2C', value: 'I2C0 & I2C1', note: 'STEMMA QT uses I2C1 on GP2 (SDA) / GP3 (SCL)' },
-			{ key: 'ADC Resolution', value: '12-bit SAR ADC', note: '0–3.3 V continuous analog readings (A0–A3)' },
+			{ key: 'ADC Resolution', value: '12-bit SAR ADC', note: adcExample },
 			{ key: 'Security', value: 'TrustZone + OTP', note: 'Signed boot & SHA-256 hardware accelerator' }
 		],
 		wiringTitle: 'Feather RP2350 Quick Pin Reference',
 		wiringNotes: [
 			'GP2 (SDA) & GP3 (SCL): Wired directly to the onboard STEMMA QT connector (I2C1) and top header.',
-			'GP7 (D7): Drives the onboard red user LED for quick heartbeat & fault blinking.',
-			'GP21: Drives the onboard addressable RGB NeoPixel (WS2812B).',
+			'GP7 switches the red LED. Adafruit lists this signal under D13 in the pinout.',
+			pixelNote,
 			'GP12–GP19: Routed to the 22-pin HSTX FPC connector for high-speed DVI / display output.'
 		],
 		codeTitle: 'MicroZig RP2350 pin config & I2C1 init',
@@ -280,46 +275,40 @@ R 0x76 [8 bytes: P_MSB P_LSB P_XLSB T_MSB T_LSB T_XLSB H_MSB H_LSB] -> ACK`,
 		badge: 'GPIO · Output',
 		accentClass: 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300',
 		summary:
-			'Visual feedback right on the PCB makes debugging embedded edge nodes effortless—even when no laptop is attached. The Feather RP2350 includes both a simple digital red LED on GPIO 7 and a full 24-bit RGB NeoPixel on GPIO 21.',
+			'The Feather has a red LED and a programmable color LED. The red one responds to a single high or low signal. The color LED needs a sequence of timed pulses.',
 		stats: [
-			{ label: 'Red LED', value: 'GPIO 7 (D7)', hint: 'Simple HIGH/LOW digital output' },
+			{ label: 'Red LED', value: 'GPIO 7', hint: 'Simple HIGH/LOW digital output' },
 			{ label: 'RGB NeoPixel', value: 'GPIO 21', hint: 'WS2812B 800 kHz single-wire RGB' },
 			{ label: 'Color Depth', value: '24-bit RGB', hint: '16.7 million colors (8 bits/ch)' },
-			{ label: 'RP2350 Driver', value: 'PIO State Machine', hint: 'Zero CPU bit-banging jitter' }
+			{ label: 'Possible driver', value: 'PIO', hint: pixelNote }
 		],
 		highlights: [
 			{
 				title: 'Heartbeat & Loop Liveness (GP7)',
 				detail:
-					'Toggling the red LED once per sensor poll gives instant proof that your main loop is alive and hasn’t deadlocked on a hung bus.'
+					'The bundled firmware toggles GPIO 7 at the start of each pass through the loop. A blink confirms that the loop repeated, even if a sensor failed to respond.'
 			},
 			{
 				title: 'At-a-Glance Edge Status (GP21)',
 				detail:
-					'Ziggolo maps the NeoPixel to room state: Emerald = comfortable, Indigo = dark room, Red = temperature warning threshold exceeded.'
+					pixelNote
 			}
 		],
 		specsTitle: 'GPIO Output Summary',
 		specs: [
 			{ key: 'GPIO 7', value: 'Push-Pull Digital Out', note: '1 = ON (3.3 V), 0 = OFF (0 V)' },
 			{ key: 'GPIO 21', value: 'WS2812B Data Line', note: 'GRB byte order, 1.25 µs per bit' },
-			{ key: 'Max Pin Current', value: '12 mA (recommended ≤ 8 mA)', note: 'Built-in resistor protects D7 LED' }
+			{ key: 'Drive strength', value: '2, 4, 8 or 12 mA', note: 'These settings do not limit current. The onboard red LED has its own resistor.' }
 		],
 		wiringTitle: 'Tips for Workshop Projects',
 		wiringNotes: [
-			'Adjust TEMP_WARN_C or LUX_DARK_THRESHOLD in the Code Editor editor and click Flash & Run to see the NeoPixel color shift immediately.',
-			'On real hardware, keep NeoPixel brightness around 15–30% so it doesn’t blind your teammates!'
+			'In the dashboard example, change LUX_DARK_THRESHOLD and run the simulation to see when the color changes.',
+			pixelNote
 		],
-		codeTitle: 'Drive GPIO 7 & NeoPixel GP21 (MicroZig)',
-		codeSnippet: `// MicroZig (firmware/src/main.zig)
-const pin_config = rp2xxx.pins.GlobalConfiguration{
-    .GPIO7 = .{ .name = "led", .direction = .out },
-    .GPIO21 = .{ .name = "neopixel", .direction = .out },
-};
-const pins = pin_config.apply();
-pins.led.toggle(); // Toggle onboard red heartbeat LED (D7)
-// Drive WS2812B RGB frames on GPIO 21 via an RP2350 PIO state machine`,
-		tip: 'Notice the bottom legend bar on the bench shows the exact live RGB hex code of GP21 and HIGH/LOW state of GP7.'
+		codeTitle: 'Switch the red LED each loop (MicroZig excerpt)',
+		codeSnippet: `// Inside the main loop in firmware/src/main.zig
+led_state = !led_state;
+pins.led.put(if (led_state) 1 else 0);`
 	},
 	{
 		id: 'usb_hstx',
@@ -329,23 +318,23 @@ pins.led.toggle(); // Toggle onboard red heartbeat LED (D7)
 		badge: 'USB-C · GP12..19',
 		accentClass: 'border-purple-500/35 bg-purple-500/10 text-purple-700 dark:text-purple-300',
 		summary:
-			'The USB-C port handles power, UF2 drag-and-drop flashing, and live USB-CDC serial streaming straight into your browser via Web Serial. On the opposite edge, the 22-pin HSTX FPC connector exposes RP2350’s brand-new High-Speed Serial Transmit peripheral for driving DVI displays directly from silicon.',
+			'USB-C supplies power and carries firmware updates or serial readings. The 22-pin connector on the back of the Feather carries high-speed display signals with suitable firmware.',
 		stats: [
 			{ label: 'USB Port', value: 'USB-C (1.1 FS)', hint: 'Power + UF2 Bootloader + CDC Serial' },
-			{ label: 'Serial Format', value: 'NDJSON @ 115200', hint: 'One JSON telemetry object per line' },
+			{ label: 'Serial Format', value: 'NDJSON over USB', hint: 'One JSON telemetry object per line' },
 			{ label: 'HSTX Pins', value: 'GP12 – GP19', hint: '4 differential pairs (8 GPIOs)' },
 			{ label: 'Battery Port', value: 'JST-PH + CHG', hint: 'Built-in 200 mA LiPo charger' }
 		],
 		highlights: [
 			{
-				title: 'Zero-Driver Web Serial Telemetry',
+				title: 'Web Serial Telemetry',
 				detail:
 					'Emit newline-delimited JSON over USB-CDC and open “Connect a real board” in the header. Choose your USB device to stream readings from your board to the Sensor Readings.'
 			},
 			{
-				title: 'HSTX (High-Speed Serial Transmit)',
+				title: 'HSTX (High-Speed Transmit)',
 				detail:
-					'New on RP2350! Streams TMDS-encoded DVI video or high-speed parallel data using DMA without tying up the CPU cores or PIO blocks.'
+					hstxNote
 			}
 		],
 		specsTitle: 'Telemetry Payload & Port Specs',
@@ -357,7 +346,7 @@ pins.led.toggle(); // Toggle onboard red heartbeat LED (D7)
 		wiringTitle: 'End-to-End Workshop Data Workflow',
 		wiringNotes: [
 			'1. Write firmware on your laptop (MicroPython, MicroZig, C/C++, or Rust).',
-			'2. Flash via USB-C (REPL upload or BOOTSEL + RESET UF2 drag-and-drop).',
+			'2. Install a compatible UF2 using the USB bootloader on the physical board.',
 			'3. Stream clean JSON telemetry back over USB Serial into dashboards or cloud pipelines.'
 		],
 		codeTitle: 'Example Smart-Meter / Env NDJSON Line',
