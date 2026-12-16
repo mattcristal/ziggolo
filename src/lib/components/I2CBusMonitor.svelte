@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MessageDialog from './learning/MessageDialog.svelte';
 	import GlossaryTerm from './GlossaryTerm.svelte';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { formatHexBytes } from '$lib/sim/metrics';
@@ -14,6 +15,7 @@
 
 	type I2CFilter = 'all' | 'nack' | 'bh1750' | 'bme280';
 
+	let viewer: MessageDialog;
 	let activeFilter = $state<I2CFilter>('all');
 	let frozen = $state(false);
 	let frozenSnapshot = $state<I2CTransaction[]>([]);
@@ -63,6 +65,7 @@
 	}
 </script>
 
+<MessageDialog bind:this={viewer} />
 <div class="flex h-full min-h-[540px] flex-1 flex-col">
 	<!-- Top Toolbar: Bus Spec + Filters + Freeze / Guide / Clear -->
 	<div
@@ -178,6 +181,12 @@
 		</div>
 	</div>
 
+	<div class="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-sm">
+		<Button variant="outline" size="sm" aria-haspopup="dialog" disabled={!filteredFrames.length}
+			onclick={() => viewer.inspect(filteredFrames[0])}>Inspect latest message</Button>
+		<span class="text-muted-foreground">Select an address below to follow its bytes on the wires.</span>
+	</div>
+
 	<!-- Collapsible Plain-English Explanation Strip -->
 	{#if showGuide}
 		<div
@@ -253,9 +262,9 @@
 								+{(tx.timestampMs / 1000).toFixed(2)}s
 							</Table.Cell>
 							<Table.Cell class="whitespace-nowrap py-1.5 font-mono">
-								<span class="font-semibold text-amber-700 dark:text-amber-300">
-									0x{tx.address.toString(16).toUpperCase().padStart(2, '0')}
-								</span>
+								<button class="min-h-8 font-semibold text-amber-700 underline underline-offset-4 dark:text-amber-300"
+									aria-haspopup="dialog" aria-label="Inspect message {tx.id} at 0x{tx.address.toString(16)}"
+									onclick={() => viewer.inspect(tx)}>0x{tx.address.toString(16).toUpperCase().padStart(2, '0')}</button>
 								<span class="ml-1.5 text-[11px] text-muted-foreground">
 									{tx.deviceName}
 								</span>

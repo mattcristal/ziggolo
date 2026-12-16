@@ -12,6 +12,7 @@
 	import type { CycleRecording, SampledEnvironment } from '$lib/sim/virtualBus';
 	import { formatHexBytes } from '$lib/sim/metrics';
 	import { GUIDED_LIGHT_PRESETS, LIGHT_SLIDER_MAX, luxToSlider, sliderToLux } from '$lib/data/lightEnvironment';
+	import BusMessage from './BusMessage.svelte';
 	import MeasurementGrid from './MeasurementGrid.svelte';
 	import SignalScene from './SignalScene.svelte';
 
@@ -261,6 +262,12 @@
 				<strong>{address(tx.address)} · {tx.note} · {tx.ack ? 'ACK' : 'NACK'}</strong>
 				{#if tx.txBytes.length}<p>Board sent <code>{formatHexBytes(tx.txBytes)}</code></p>{/if}
 				{#if tx.rxBytes.length}<p>Board received <code>{formatHexBytes(tx.rxBytes)}</code></p>{/if}
+				{#key tx}
+					<details>
+						<summary class="w-fit cursor-pointer py-2 font-semibold">Inspect clock and data</summary>
+						<BusMessage {tx} />
+					</details>
+				{/key}
 			</li>
 		{/each}
 	</ol>

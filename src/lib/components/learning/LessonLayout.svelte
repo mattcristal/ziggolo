@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { docsDialog } from '$lib/stores/docsDialog.svelte';
 	import { discoveries as hardware, lessonParts } from '$lib/learning/hardware';
+	import FollowCode from '../editor/FollowCode.svelte';
+	import MemoryDialog from './MemoryDialog.svelte';
 	import CoreDialog from "../learning/CoreDialog.svelte";
 	import ZigSyntax from './ZigSyntax.svelte';
 	import { settingParts } from '$lib/learning/zigSyntax';
@@ -100,6 +102,7 @@
 				<Button variant="outline" aria-haspopup="dialog" class="mb-3 min-h-11 max-w-full whitespace-normal"
 					onclick={event => docsDialog.open(part, 'overview', event.currentTarget, engine)}>Explore · {hardware[part].name}</Button>
 			{/if}
+			{#if lesson.id === 'remember'}<MemoryDialog />{/if}
 			{#if lesson.example}<p class="mb-4 max-w-prose text-muted-foreground">{lesson.example}</p>{/if}
 			{#if lesson.id === 'program'}
 				<div class="max-w-2xl space-y-3">
@@ -114,8 +117,11 @@
 		{#if lesson.id === 'night-light' && engine.latestCycle && engine.latestCycle.result.sample?.lux != null && step.goal !== 'lamp'}
 			<NightLightTrace cycle={engine.latestCycle} challenge={step.goal === 'dark'} />
 		{:else if topic && engine.latestCycle && (step.phase === 'Observe' || step.goal || step.panel === 'trace')}
-			<div class="my-3">
+			<div class="my-3 flex flex-wrap items-center gap-2">
 				<HowItWorks label="Show me what happened" {topic} />
+				{#if step.phase === 'Observe' && ['program', 'bus', 'monitor', 'instruction', 'decision', 'communication'].includes(lesson.id)}
+					<FollowCode cycle={engine.latestCycle} source={engine.flashedCode} />
+				{/if}
 			</div>
 		{/if}
 		{#if step.question}

@@ -16,12 +16,12 @@ export function trySettings(base: CycleRecording, lux: number, threshold: number
 	return trialCycle(base, { lux, tempC }, threshold, wiring);
 }
 
-export function trialCycle(base: CycleRecording, changes: Partial<SampledEnvironment>, threshold = base.config.luxDarkThreshold, wiring = base.wiring): CycleRecording {
+export function trialCycle(base: CycleRecording, changes: Partial<SampledEnvironment>, threshold = base.config.luxDarkThreshold, wiring = base.wiring, currentRedLedOn = !base.result.redLedOn): CycleRecording {
 	const { lightOnly, result } = base;
 	const config = { ...base.config, luxDarkThreshold: threshold };
 	// Hold the other sampled inputs still, including any noise already captured.
 	const trial = new VirtualI2CBoard().runCycle({
-		config, wiring, lightOnly, currentRedLedOn: !result.redLedOn,
+		config, wiring, lightOnly, currentRedLedOn,
 		env: { ...result.sampled, ...changes, noiseEnabled: false, dynamicWave: false },
 		uptimeMs: 0, nowMs: Date.now()
 	});

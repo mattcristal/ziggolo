@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { ZiggoloEngine } from '../sim/engine.svelte';
 import { FIRMWARE_EXAMPLES } from '../sim/presets';
-import { followCode } from './followCode';
+import { followCode, nextPass } from './followCode';
 
 const [dashboard, scan, comfort, raw] = FIRMWARE_EXAMPLES;
 let engine: ZiggoloEngine;
@@ -49,7 +49,10 @@ test('missing sensors show the simulator warning without a fictional Zig branch'
 	start();
 	engine.toggleCable1();
 	engine.sampleEnvironment();
-	expect(replay().some(s => s.part === 'core0')).toBe(false);
+	expect(replay().filter(s => s.part === 'core0').map(s => s.title)).toEqual([
+		'Enter the main function', 'Start a pass through the loop'
+	]);
+	expect(replay().some(s => s.focus.includes('Heat check') || s.focus.includes('Dark check'))).toBeFalse();
 	expect(replay().at(-2)?.explanation).toContain('pink');
 	expect(replay().find(s => s.focus.includes('lux'))?.reply).toBe(false);
 });
@@ -72,4 +75,28 @@ test('scanner and raw inspector show replies without attributing a light compari
 	const steps = replay();
 	expect(steps.flatMap(s => s.focus)).toEqual(['POLL_INTERVAL_MS', 'LED state', 'bme_raw', 'bh_raw', 'POLL_INTERVAL_MS']);
 	expect(steps.at(-2)?.values.at(-1)?.value).toContain('1E');
+});
+
+test('trace links each sensor instruction to its exact payload and compares subsequent passes in isolation', () => {
+	const cycle = start();
+	const original = followCode(engine.flashedCode, cycle);
+	if (typeof original === 'string') throw Error(original);
+	const light = original.steps.find(step => step.focus.includes('lux'))!;
+	expect(light.messages?.[0].rxBytes).toEqual([0, 30]);
+	expect(light.values.find(v => v.name === 'lux')?.number).toEqual({ type: 'f32', value: 25 });
+	expect(original.steps.find(s => s.focus.includes('humidity'))?.messages?.[0].txBytes).toEqual([0xf7]);
+	const hot = nextPass(original, { tempC: 35 }, 'same');
+	if (typeof hot === 'string') throw Error(hot);
+	expect(hot.steps[hot.loopStart].title).toContain('loop');
+	expect(hot.steps.some(s => s.focus.includes('Dark check'))).toBeFalse();
+	expect(hot.steps.at(-1)?.led).toBe('#ff4444');
+	expect(hot.cycle.result.redLedOn).toBe(!cycle.result.redLedOn);
+	const unplugged = nextPass(hot, {}, 'none');
+	if (typeof unplugged === 'string') throw Error(unplugged);
+	expect(unplugged.steps.at(-1)?.led).toBe('#f43f5e');
+	expect(unplugged.steps.find(s => s.focus.includes('lux'))?.messages?.[0].ack).toBeFalse();
+	expect(unplugged.steps.at(-1)?.values.find(v => v.name === 'lux')?.number).toBeUndefined();
+	expect(engine.latestCycle).toBe(cycle);
+	expect(original.steps.at(-1)?.led).toBe('#6c63ff');
+	expect(original.cycle.wiring.cable1Connected).toBeTrue();
 });

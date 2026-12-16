@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { coding } from '$lib/learning/coding.svelte';
+	import FollowCode from '../editor/FollowCode.svelte';
 	import MemoryDialog from './MemoryDialog.svelte';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Check from '@lucide/svelte/icons/check';
@@ -106,6 +107,12 @@
 			<MemoryDialog />
 			<Button variant="outline" href="#code" onclick={() => coding.mode = 'guided'}>Guided coding</Button>
 		</div>
+		<section class="space-y-3 rounded-2xl bg-muted/60 p-5 text-sm leading-relaxed">
+			<h2 class="text-lg font-semibold">From sensor to software</h2>
+			<p>Follow a 25 lux reading into a Zig program. Inspect the sensor’s message, find the value in memory and see why the light turns purple.</p>
+			<FollowCode demo />
+			<p class="text-muted-foreground">Then try a hot night. Which rule wins?</p>
+		</section>
 	</aside>
 </div>
 

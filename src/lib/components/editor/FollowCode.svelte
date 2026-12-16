@@ -1,22 +1,32 @@
 <script lang="ts">
+	import { practiceBoard } from '$lib/learning/hardware';
 	import { tick } from 'svelte';
 	import Route from '@lucide/svelte/icons/route';
 	import { Button } from '../ui/button';
 	import { followCode, type Walkthrough } from '../../learning/followCode';
 	import type { CycleRecording } from '../../sim/virtualBus';
 
-	let { source, cycle, fontSize = 14 }: { source: string; cycle: CycleRecording | null; fontSize?: number } = $props();
+	let { source, cycle, fontSize = 14, demo = false }: { source?: string; cycle?: CycleRecording | null; fontSize?: number; demo?: boolean } = $props();
 	let recording = $state.raw<Walkthrough | string>();
 	let dialog: HTMLDialogElement;
 
 	async function open() {
-		recording = followCode(source, cycle);
+		if (demo) {
+			const board = practiceBoard();
+			try {
+				board.env.lux = 25;
+				board.sampleEnvironment();
+				recording = followCode(board.flashedCode, board.latestCycle);
+			} finally {
+				board.destroy();
+			}
+		} else recording = followCode(source ?? '', cycle ?? null);
 		await tick();
 		dialog.showModal();
 	}
 </script>
 
-<Button size="sm" variant="outline" onclick={open} aria-haspopup="dialog"><Route />Follow your code</Button>
+<Button size="sm" variant="outline" onclick={open} aria-haspopup="dialog"><Route />{demo ? 'Trace a program' : 'Follow your code'}</Button>
 <dialog bind:this={dialog} aria-label="Follow your code" onclose={() => recording = undefined}
 	class="fixed m-auto w-[min(96vw,72rem)] max-w-none rounded-xl border bg-background text-foreground shadow-xl backdrop:bg-slate-950/65">
 	{#if typeof recording === 'string'}

@@ -4,14 +4,15 @@
 	import Restart from '@lucide/svelte/icons/rotate-ccw';
 	import { Button } from '../ui/button';
 	import GlossaryTerm from '../GlossaryTerm.svelte';
+	import VariableLab from './VariableLab.svelte';
 	import IntegerLab from './IntegerLab.svelte';
 	import SignalScene from './SignalScene.svelte';
 	import { rpStats, datasheet } from '$lib/data/hardwareDocs';
 	import { ledColor } from '$lib/learning/howItWorks';
 	import { advance, byteView, measure, predictions, weights, type Counter } from '$lib/learning/memory';
 
-	const experiments = ['Reading', 'Power cut', 'Bits', 'Zig types'];
-	const titles = ['Remember a sensor reading', 'What survives a power cut?', 'Understand bits and bytes', 'Can you store 256 in a u8?'];
+	const experiments = ['Reading', 'Power cut', 'Bits', 'Zig types', 'Variables'];
+	const titles = ['Remember a sensor reading', 'What survives a power cut?', 'Understand bits and bytes', 'Can you store 256 in a u8?', 'How does a number fit in memory?'];
 	let { guided = false, zig = false, counter = $bindable({ phase: 'ready', count: null }) }: { guided?: boolean; zig?: boolean; counter?: Counter } = $props();
 	let tab = $state(untrack(() => guided ? 1 : zig ? 3 : 0));
 	let lux = $state(640);
@@ -47,7 +48,7 @@
 		if (tab === 0) lux = 640;
 		if (power) counter = { phase: 'ready', count: null };
 		if (tab === 2) value = 64;
-		if (tab === 3) restartId++;
+		if (tab >= 3) restartId++;
 	}
 
 	let cells = $derived(power ? [
@@ -70,7 +71,7 @@
 <div class="space-y-4 p-3 text-sm leading-relaxed sm:p-6">
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		{#if !guided}
-			<div role="group" aria-label="Experiments" class="grid grid-cols-2 rounded-lg bg-muted p-1 sm:flex">
+			<div role="group" aria-label="Experiments" class="grid grid-cols-2 rounded-lg bg-muted p-1 sm:flex sm:flex-wrap">
 				{#each experiments as name, i}
 					<button class="min-h-10 rounded-md px-2 font-medium aria-pressed:bg-background aria-pressed:shadow-sm sm:px-4"
 						aria-pressed={tab === i} onclick={() => { tab = i; selected = null; }}>{i+1}. {name}</button>
@@ -126,6 +127,8 @@
 				Each measurement adds one to the count in working memory.
 			{/if}
 		</div>
+	{:else if tab === 4}
+		{#key restartId}<VariableLab initial={reading.brightness} />{/key}
 	{:else if tab === 3}
 		{#key restartId}<IntegerLab />{/key}
 	{:else}
