@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CoreDialog from "../learning/CoreDialog.svelte";
 	import MemoryDialog from '../learning/MemoryDialog.svelte';
 	import HowItWorks from '../HowItWorks.svelte';
 	import type { ZiggoloEngine } from '$lib/sim/engine.svelte';
@@ -84,6 +85,7 @@
 					{#if touring}
 						<Button variant="ghost" onclick={end}>Exit tour</Button>
 					{:else}
+						<CoreDialog />
 						<MemoryDialog />
 						<HowItWorks {engine} topic="processor" label="Follow a decision" />
 						<Button bind:ref={tourButton} class="ziggolo-primary" onclick={start}>Start tour</Button>

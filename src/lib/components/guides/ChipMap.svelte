@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { parts, extraRows, type PartId } from '$lib/data/rp2350';
 
-	let { detailed, selected, select, replay }: {
+	let { detailed, selected, select, highlights, replay }: {
 		detailed: boolean;
-		selected: PartId;
+		selected?: PartId;
+		highlights?: string[];
 		replay?: { led?: string; reply?: boolean };
 		select?: (id: PartId, pointer?: boolean) => void;
 	} = $props();
@@ -16,7 +17,7 @@
 	};
 	const rows = $derived(detailed ? [...extraRows, bottom] : [bottom]);
 	const last = $derived(214 + (rows.length - 1) * 64);
-	const active = (id: PartId) => selected === id || selected === 'bus';
+	const active = (id: PartId) => highlights ? highlights.includes(id) : selected === id || selected === 'bus';
 </script>
 
 {#snippet block(id: PartId, x: number, y: number)}
@@ -24,7 +25,7 @@
 	{@const w = bus ? 296 : 92}
 	{@const hint = hints[id]}
 	<g transform="translate({x} {y})" role="button" tabindex="0"
-		aria-label="{parts[id].label} — {parts[id].job}" aria-pressed={selected === id}
+		aria-label="{parts[id].label} — {parts[id].job}" aria-pressed={highlights ? active(id) : selected === id}
 		class="part" class:dim={!active(id) && !bus}
 		onclick={() => select?.(id, true)}
 		onkeydown={(event) => {
@@ -42,7 +43,7 @@
 	</g>
 {/snippet}
 
-<svg viewBox="0 0 340 {last+130}" role="group" aria-label="RP2350 components" class="mx-auto w-full max-w-[410px] rounded-xl">
+<svg viewBox={highlights ? "0 55 340 234" : `0 0 340 ${last+130}`} role="group" aria-label="RP2350 components" class="mx-auto w-full max-w-[410px] rounded-xl">
 	<rect x="7" y="58" width="326" height={last+24} rx="15" fill="#152840" stroke="#7186a1" />
 	<circle cx="18" cy="69" r="3" fill="#ff994d"/>
 	<text x="16" y="34" text-anchor="start" fill="#b9c9de" font-size="15" font-weight="700" letter-spacing="2">RP2350</text>
@@ -57,12 +58,12 @@
 		{#each rows as row, r}
 			{@const y = 214 + r*64}
 			{#if r > 0}
-				<path class:lit={selected === 'bus' || rows.slice(r).some(ids => ids.includes(selected))}
+				<path class:lit={rows.slice(r).some(ids => ids.some(active))}
 					d={r === 1 ? 'M22 172H14V'+(y-7) : 'M14 '+(y-71)+'v64'}/>
 			{/if}
 			{#each row as id, i}
 				{#if r > 0}
-					<path class:lit={selected === 'bus' || row.slice(i).includes(selected)}
+					<path class:lit={row.slice(i).some(active)}
 						d="M{i === 0 ? 14 : 68+(i-1)*102} {y-7}H{68+i*102}"/>
 				{/if}
 				<path class:lit={active(id)} d="M{68+i*102} {y}v-{r === 0 ? 20 : 7}"/>

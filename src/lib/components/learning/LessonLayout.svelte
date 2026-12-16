@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CoreDialog from "../learning/CoreDialog.svelte";
 	import ChipExplorer from '../guides/ChipExplorer.svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import HowItWorks from '$lib/components/HowItWorks.svelte';
@@ -82,6 +83,7 @@
 		{#if step.phase === 'Learn'}
 			{#if lesson.example}<p class="mb-4 max-w-prose text-muted-foreground">{lesson.example}</p>{/if}
 			{#if ['board', 'processor', 'cores', 'helpers'].includes(lesson.id)}<ChipExplorer />{/if}
+			{#if lesson.id === "cores"}<div class="mt-2"><CoreDialog /></div>{/if}
 		{/if}
 		<ExperimentPanel {step} bind:outcome inside={chapter.includes(lesson) || lesson === smartLight} />
 		{#if step.question}
