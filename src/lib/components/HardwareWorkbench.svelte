@@ -30,9 +30,10 @@
 	interface Props {
 		variant?: 'playground' | 'learn' | 'preview';
 		guidedStep?: OnboardingStepId;
+		setup?: { light: boolean; weather: boolean; highlight: 'kit' | 'first' | 'second' | 'buttons' };
 	}
 
-	let { variant = 'playground', guidedStep }: Props = $props();
+	let { variant = 'playground', guidedStep, setup }: Props = $props();
 
 	const wb = new WorkbenchController(engine);
 
@@ -208,7 +209,8 @@
 
 		<Card.Content class={variant === 'playground' ? 'p-3' : 'p-0'}>
 			<svg
-				viewBox={variant === 'preview' ? '-92 40 972 220' : variant === 'learn' ? '-92 0 972 265' : '-92 0 972 330'}
+				viewBox={setup ? (setup.highlight === 'buttons' ? '-48 46 434 216' :
+					setup.light && setup.weather ? '0 46 880 216' : '0 46 662 216') : variant === 'preview' ? '-92 40 972 220' : variant === 'learn' ? '-92 0 972 265' : '-92 0 972 330'}
 				class="bench-svg {variant === 'preview' ? 'bench-preview' : ''} block h-auto w-full select-none {variant === 'playground' ? 'rounded-lg border border-border/60' : 'rounded-xl'} {showHotspots
 					? 'hotspots-visible'
 					: ''}"
@@ -333,7 +335,7 @@
 				</g>
 			{/if}
 
-			<!-- 0. Interactive USB-C Power Cable -->
+			{#if !setup || setup.highlight === 'buttons'}
 			<UsbPowerCableSvg
 				connected={engine.usbConnected}
 				geom={wb.usbGeom}
@@ -342,6 +344,8 @@
 				onToggle={() => engine.toggleUsbPower()}
 				{hoverHandlers}
 			/>
+
+			{/if}
 
 			<!-- 1. Adafruit Feather RP2350 -->
 			<FeatherRP2350Svg
@@ -355,6 +359,7 @@
 				{hoverHandlers}
 			/>
 
+			{#if setup?.highlight !== 'buttons'}
 			<!-- Cable #1: Feather RP2350 -> BH1750 -->
 			<StemmaCableSvg
 				hoverId="cable1"
@@ -379,8 +384,9 @@
 			/>
 
 			<!-- 2. Adafruit BH1750 Light Sensor -->
-			<BH1750Svg {luxIntensity} {openDoc} {hoverHandlers} />
+			{#if !setup || setup.light}<BH1750Svg {luxIntensity} {openDoc} {hoverHandlers} />{/if}
 
+			{#if !setup || (setup.light && setup.weather)}
 			<!-- Cable #2: BH1750 -> BME280 -->
 			<StemmaCableSvg
 				hoverId="cable2"
@@ -404,8 +410,25 @@
 				{hoverHandlers}
 			/>
 
-			<!-- 3. BME280 Environmental Sensor -->
-			<BME280Svg {tempHue} {openDoc} {hoverHandlers} />
+			{/if}
+			{#if !setup || setup.weather}
+				<g transform={setup && !setup.light ? 'translate(-224 0)' : undefined}>
+					<BME280Svg {tempHue} {openDoc} {hoverHandlers} />
+				</g>
+			{/if}
+			{/if}
+			{#if setup}
+				<g fill="none" stroke="#fbbf24" stroke-width="5">
+					{#if setup.highlight === 'buttons'}
+						<circle cx="122" cy="182" r="15" />
+						<circle cx="76" cy="182" r="15" />
+					{:else if setup.highlight === 'first'}
+						<rect x="332" y="98" width="158" height="58" rx="12" />
+					{:else if setup.highlight === 'second'}
+						<rect x="584" y="98" width="130" height="58" rx="12" />
+					{/if}
+				</g>
+			{/if}
 
 			{#if variant === 'preview' && engine.latestCycle}
 				<SignalTrace cycle={engine.latestCycle} preview />
