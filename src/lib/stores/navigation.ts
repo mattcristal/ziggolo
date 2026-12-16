@@ -1,3 +1,4 @@
+import { workshopSteps } from '../learning/workshop';
 import { isTermId, type TermId } from '../data/glossary';
 import { journey } from '../learning/journey';
 
@@ -6,7 +7,7 @@ export type PageTab = (typeof PLAYGROUND_PAGES)[number];
 export type ConsoleTab = 'serial' | 'i2c';
 
 export type PlaygroundRoute = { view: 'playground'; page: PageTab; consoleTab?: ConsoleTab };
-export type AppRoute = { view: 'welcome' } | { view: 'learn'; lesson?: string } | { view: 'reference'; term?: TermId } | PlaygroundRoute;
+export type AppRoute = { view: 'welcome' } | { view: 'workshop'; lesson?: string } | { view: 'learn'; lesson?: string } | { view: 'reference'; term?: TermId } | PlaygroundRoute;
 
 export const WELCOME_STORAGE_KEY = 'ziggolo:welcome-complete';
 export const MODE_STORAGE_KEY = 'ziggolo:preferred-mode';
@@ -20,8 +21,9 @@ function isPlaygroundPage(value: string): value is PageTab {
 
 function readRoute(hash: string): AppRoute | undefined {
 	const value = hash.slice(1);
-	if (value === 'welcome' || value === 'learn' || value === 'reference') return { view: value };
+	if (value === 'welcome' || value === 'workshop' || value === 'learn' || value === 'reference') return { view: value };
 	const destination = value.slice(value.indexOf('/') + 1);
+	if (value.startsWith('workshop/') && workshopSteps.includes(destination)) return { view: 'workshop', lesson: destination };
 	if (value.startsWith('reference/') && isTermId(destination)) return { view: 'reference', term: destination };
 	if (value.startsWith('learn/') && journey.some(item => item.id === destination)) return { view: 'learn', lesson: destination };
 	if (value === 'playground') return { view: 'playground', page: 'workbench' };
@@ -31,7 +33,7 @@ function readRoute(hash: string): AppRoute | undefined {
 
 export function routeHash(route: AppRoute): string {
 	if (route.view === 'reference' && route.term) return `#reference/${route.term}`;
-	if (route.view === 'learn' && route.lesson) return `#learn/${route.lesson}`;
+	if ((route.view === 'learn' || route.view === 'workshop') && route.lesson) return `#${route.view}/${route.lesson}`;
 	if (route.view !== 'playground') return `#${route.view}`;
 	return route.page === 'console' && route.consoleTab === 'i2c' ? '#console/i2c' : `#${route.page}`;
 }

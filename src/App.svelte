@@ -19,6 +19,7 @@
 	import HardwareModeControls from '$lib/components/HardwareModeControls.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import WelcomeScreen from '$lib/components/WelcomeScreen.svelte';
+	import Workshop from '$lib/components/learning/Workshop.svelte';
 	import LearningWorkspace from '$lib/components/LearningWorkspace.svelte';
 	import BlinkWorkspace from '$lib/components/BlinkWorkspace.svelte';
 	import PlaygroundWorkspace from '$lib/components/PlaygroundWorkspace.svelte';
@@ -47,7 +48,7 @@
 	});
 
 	$effect(() => {
-		const guided = route?.view === 'learn' ||
+		const guided = route?.view === 'learn' || route?.view === 'workshop' ||
 			(route?.view === 'playground' && route.page === 'code' && coding.mode !== 'full');
 		untrack(() => engine.setLearningActive(guided));
 	});
@@ -116,7 +117,7 @@
 		main.focus();
 	}}>Skip to content</a>
 	<header class="@max-[19rem]/app:static sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-md">
-		<div class="mx-auto grid w-full @max-[19rem]/app:flex @max-[19rem]/app:flex-wrap max-w-[1480px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 pt-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-5 sm:px-6 sm:py-2">
+		<div class="mx-auto grid w-full @max-[19rem]/app:flex @max-[19rem]/app:flex-wrap max-w-[1480px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 pt-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-x-4 sm:px-6 md:py-2">
 			<a href="#welcome" aria-label="Ziggolo welcome" class="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg text-base font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-ring sm:text-lg">
 				<span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-zinc-950">
 					<ZapIcon class="size-4 fill-current" aria-hidden="true" />
@@ -124,8 +125,9 @@
 				Ziggolo
 			</a>
 
-			<nav aria-label="Main navigation" class="col-span-2 row-start-2 flex flex-wrap items-center gap-1 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:gap-2">
+			<nav aria-label="Main navigation" class="col-span-2 row-start-2 flex flex-wrap items-center gap-1 md:col-span-1 md:col-start-2 md:row-start-1 sm:gap-2">
 				{#each [
+					{ label: 'Workshop', view: 'workshop', href: '#workshop' },
 					{ label: 'Learn', view: 'learn', href: '#learn' },
 					{ label: 'Playground', view: 'playground', href: routeHash(playground) },
 					{ label: 'Reference', view: 'reference', href: '#reference' },
@@ -133,24 +135,28 @@
 					<a
 						href={link.href}
 						aria-current={route?.view === link.view ? 'page' : undefined}
-						class="relative flex min-h-11 items-center rounded-md px-2.5 text-sm font-medium outline-ring hover:text-foreground focus-visible:outline-2 sm:px-3 {route?.view === link.view
+						class="relative flex min-h-11 items-center rounded-md px-1.5 text-xs min-[380px]:text-sm font-medium outline-ring hover:text-foreground focus-visible:outline-2 lg:px-3 {route?.view === link.view
 							? 'font-semibold text-amber-800 dark:text-amber-300'
 							: 'text-muted-foreground'}"
 					>
 						{link.label}
 						{#if route?.view === link.view}
-							<span bind:this={underline} class="absolute origin-left inset-x-2.5 bottom-0 h-0.5 rounded-full bg-amber-500 sm:inset-x-3 sm:bottom-1" aria-hidden="true"></span>
+							<span bind:this={underline} class="absolute origin-left inset-x-1.5 bottom-0 h-0.5 rounded-full bg-amber-500 sm:inset-x-3 sm:bottom-1" aria-hidden="true"></span>
 						{/if}
 					</a>
 				{/each}
 			</nav>
 
-			<div class="col-start-2 row-start-1 flex items-center justify-end gap-1.5 sm:col-start-3 sm:gap-2">
+			<div class="col-start-2 row-start-1 flex items-center justify-end gap-1.5 md:col-start-3 sm:gap-2">
 				{#if route?.view !== 'learn'}
 				<HardwareModeControls
 					bind:this={hardwareControls}
+					workshop={route?.view === 'workshop'}
 					showSimulationControls={route?.view === 'playground'}
-					onConnected={() => navigateTo(engine.blinkConnected ? 'code' : 'dashboard')}
+					onConnected={() => {
+						if (route?.view === 'workshop' && !engine.blinkConnected) window.location.hash = 'workshop/live';
+						else navigateTo(engine.blinkConnected ? 'code' : 'dashboard');
+					}}
 				/>
 				{/if}
 				<ThemeToggle />
@@ -170,6 +176,14 @@
 
 		{#if route?.view === 'welcome'}
 			<WelcomeScreen playgroundHref={routeHash(playground)} onConnect={(trigger) => hardwareControls?.openConnection(trigger)} />
+		{:else if route?.view === 'workshop'}
+			{#key route.lesson}
+				{#if !route.lesson || route.lesson === 'live'}
+					<Workshop live={route.lesson === 'live'} onConnect={(trigger) => hardwareControls?.openConnection(trigger)} />
+				{:else}
+					<LearningWorkspace initialLesson={route.lesson} workshop />
+				{/if}
+			{/key}
 		{:else if route?.view === 'learn'}
 			{#key route.lesson}<LearningWorkspace initialLesson={route.lesson} />{/key}
 		{:else if route?.view === 'playground'}

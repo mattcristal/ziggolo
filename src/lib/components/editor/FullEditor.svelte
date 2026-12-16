@@ -13,6 +13,8 @@
 	import { Button } from '../ui/button';
 	import CopyButton from '../CopyButton.svelte';
 	import SourceEditor from './SourceEditor.svelte';
+	import ZigSyntax from '../learning/ZigSyntax.svelte';
+	import { settingParts } from '../../learning/zigSyntax';
 	import SettingsBar from './SettingsBar.svelte';
 	import LiveBoard from './LiveBoard.svelte';
 	import FollowCode from './FollowCode.svelte';
@@ -201,6 +203,9 @@
 						{/if}
 					</div>
 				</details>
+				{#if cursorSetting && issue?.line !== cursorLine}
+					<ZigSyntax parts={settingParts(cursorSetting.name, cursorSetting.raw)} />
+				{/if}
 				<span class="font-mono">{example.filename.split('/').at(-1)}</span>
 				{#if dirty}<span class="font-medium text-orange-800 dark:text-orange-300">Unflashed changes</span>{/if}
 				{#if !lesson}<span class="ml-auto">{files.persistent ? 'Saved locally' : 'Tab only'}</span>{/if}

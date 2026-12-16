@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import ZigSyntax from '../learning/ZigSyntax.svelte';
+	import { ledParts } from '../../learning/zigSyntax';
 	import Play from '@lucide/svelte/icons/play';
 	import Pause from '@lucide/svelte/icons/pause';
 	import { blinkProgram, type BlinkDelay } from '../../learning/blink';
@@ -13,11 +16,11 @@
 	provideEngine(board);
 	let delay = $state<BlinkDelay>(500);
 	let shortcut = $state(false);
-	let index = $state(0);
+	let program = $derived(blinkProgram(delay, shortcut));
+	let index = $state(untrack(() => program.loopStart - 1));
 	let running = $state(false);
 	// Only manual steps should move the code, including after a pause.
-	let followOperation = $state(false);
-	let program = $derived(blinkProgram(delay, shortcut));
+	let followOperation = $state(true);
 	let step = $derived(program.steps[index]);
 
 	// The shorter loop visits the same lines with alternating LED states.
@@ -55,13 +58,25 @@
 <div class="flex flex-wrap items-center gap-3 border-b px-4 py-3">
 	<div class="mr-auto">
 		<h2 class="font-semibold">Blink the red LED</h2>
-		<p class="text-sm text-muted-foreground">Turn the light on, wait, turn it off and wait again. Run the loop or select a line to explore it.</p>
+		<p class="text-sm text-muted-foreground">Zig is a language for writing instructions. Run this simulated loop to see how timing makes a light blink.</p>
 	</div>
 	<CopyButton label="Copy Zig" size="sm" text={() => program.source} />
 	<Button class="w-32 bg-orange-400 font-semibold text-slate-950 hover:bg-orange-300" onclick={toggleRun}>
 		{#if running}<Pause />Pause{:else}<Play />Run blink{/if}
 	</Button>
 </div>
+<details class="border-b px-4 py-3 text-sm leading-relaxed">
+	<summary class="w-fit cursor-pointer font-medium">How does Zig control a light?</summary>
+	<div class="mt-3 max-w-prose space-y-3">
+		<p>A pin is an electrical connection on the chip. Pin 7 connects to the red light. Telling the chip which signal to send through that pin is an example of low-level programming.</p>
+		<code class="block rounded-lg bg-[#101a30] p-3 text-slate-100">pins.led.put(1);</code>
+		<ZigSyntax parts={ledParts} />
+		<h3 class="font-semibold">What does MicroZig do?</h3>
+		<p>You choose pin 7, name it <code>led</code> and decide when to switch it on. MicroZig provides the startup code that gets the chip ready to run your program.</p>
+		<p>Its hardware tools translate <code>put(1)</code> into a change to a control setting inside the chip. You can use the pin by name without looking up where that setting lives. These tools form the hardware abstraction layer, or <code>hal</code>.</p>
+		<p>On a real board, a tool called a compiler first translates Zig into instructions the chip understands. Here the practice board simulates the example.</p>
+	</div>
+</details>
 <div class="guide">
 	<div class="min-w-0 h-[clamp(10rem,28dvh,16rem)] lg:h-[clamp(30rem,60dvh,39rem)]">
 		{#key program}
@@ -83,7 +98,7 @@
 			<Button variant="outline" disabled={index === 0} onclick={() => select(index - 1)}>Back</Button>
 			<Button variant="outline"
 				onclick={() => select((index + 1) % program.steps.length)}>
-				{index === program.steps.length - 1 ? 'Start over' : 'Next line'}
+				{index === program.steps.length - 1 ? 'Start over' : index === program.loopStart - 1 && !shortcut ? 'Turn LED on' : 'Next line'}
 			</Button>
 		</div>
 		<div aria-live="polite" class="space-y-1">

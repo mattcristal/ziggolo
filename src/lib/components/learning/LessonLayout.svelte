@@ -1,5 +1,8 @@
 <script lang="ts">
 	import CoreDialog from "../learning/CoreDialog.svelte";
+	import ZigSyntax from './ZigSyntax.svelte';
+	import { settingParts } from '$lib/learning/zigSyntax';
+	import KitPreview from '../KitPreview.svelte';
 	import ChipExplorer from '../guides/ChipExplorer.svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import HowItWorks from '$lib/components/HowItWorks.svelte';
@@ -17,8 +20,9 @@
 	import ContextFeedback from './ContextFeedback.svelte';
 	import ExperimentPanel from './ExperimentPanel.svelte';
 
-	let { lesson, entry = $bindable(), openLesson }: {
+	let { lesson, entry = $bindable(), workshopNext, openLesson }: {
 		lesson: Lesson;
+		workshopNext?: string;
 		entry: Progress['entries'][string];
 		openLesson: (id: string, restart?: boolean) => void;
 	} = $props();
@@ -27,7 +31,8 @@
 	untrack(() => prepare(engine, lesson, entry));
 	onDestroy(() => engine.destroy());
 	let step = $derived(lesson.steps[entry.index]);
-	let next = $derived(journey[journey.indexOf(lesson) + 1]);
+	let next = $derived(workshopNext === undefined ? journey[journey.indexOf(lesson) + 1] : journey.find(l => l.id === workshopNext));
+	let nextId = $derived(workshopNext ?? next?.id ?? '');
 	let choice = $state<number>();
 	let outcome = $state(initialLab());
 	let ready = $derived(step && canAdvance(step, engine, choice, outcome));
@@ -77,12 +82,22 @@
 {#key entry.index}
 	<h2 bind:this={heading} tabindex="-1" id="guided-setup-title" class="scroll-mt-4 text-xl font-semibold outline-none">{lesson.project ? step ? 'Test ' + (entry.index+1) : 'Project complete' : step?.phase ?? 'Lesson complete'}</h2>
 	{#if step}
-		<p class="motion-enter my-4 max-w-[66ch] wrap-anywhere text-lg leading-relaxed">
-			<GlossaryText text={step.text} terms={step.terms ?? {}} />
-		</p>
+		{@const meetBoard = lesson.id === 'board' && step.phase === 'Learn'}
+		<div class={meetBoard ? 'mt-3 grid items-center gap-3 lg:grid-cols-[0.85fr_1.15fr] lg:gap-10' : ''}>
+			<p class="motion-enter my-4 max-w-[66ch] wrap-anywhere text-lg leading-relaxed">
+				<GlossaryText text={step.text} terms={step.terms ?? {}} />
+			</p>
+			{#if meetBoard}<KitPreview />{/if}
+		</div>
 		{#if step.phase === 'Learn'}
 			{#if lesson.example}<p class="mb-4 max-w-prose text-muted-foreground">{lesson.example}</p>{/if}
-			{#if ['board', 'processor', 'cores', 'helpers'].includes(lesson.id)}<ChipExplorer />{/if}
+			{#if lesson.id === 'program'}
+				<div class="max-w-2xl space-y-3">
+					<code class="block rounded-xl bg-[#141c2b] p-4 text-sm break-words text-slate-100 sm:text-lg">pub const LUX_DARK_THRESHOLD: f32 = <strong class="text-amber-400">80.0</strong>;</code>
+					<p>Read it as “set the darkness limit to 80 lux.” You’ll change just the number 80.0.</p>
+					<ZigSyntax parts={settingParts('LUX_DARK_THRESHOLD', '80.0')} />
+				</div>
+			{:else if ['processor', 'cores', 'helpers'].includes(lesson.id)}<ChipExplorer />{/if}
 			{#if lesson.id === "cores"}<div class="mt-2"><CoreDialog /></div>{/if}
 		{/if}
 		<ExperimentPanel {step} bind:outcome inside={chapter.includes(lesson) || lesson === smartLight} />
@@ -101,7 +116,7 @@
 			{#if entry.skipped}
 				<Button variant="ghost" onclick={() => entry.skipped = false}>Resume skipped {lesson.project ? 'project' : 'lesson'}</Button>
 			{:else}
-				<Button variant="ghost" onclick={() => { entry.skipped = true; openLesson(next?.id ?? ''); }}>Skip {lesson.project ? 'project' : 'lesson'}</Button>
+				<Button variant="ghost" onclick={() => { entry.skipped = true; openLesson(nextId); }}>Skip {lesson.project ? 'project' : 'lesson'}</Button>
 			{/if}
 		</div>
 	{:else}
@@ -113,7 +128,11 @@
 			{#if lesson.project}<p><strong>Try next</strong> · {lesson.project.extension}</p>{/if}
 		</div>
 		<div class="flex flex-wrap gap-2">
-			{#if next}
+			{#if workshopNext === 'live'}
+				<Button class="ziggolo-primary min-h-11" href="#workshop/live">Build with real sensors</Button>
+			{:else if workshopNext === ''}
+				<Button class="ziggolo-primary min-h-11" href="#workshop">Review your workshop</Button>
+			{:else if next}
 				<Button class="ziggolo-primary min-h-11 whitespace-normal" onclick={() => openLesson(next.id)}>Next · {next.title}</Button>
 			{:else}
 				<Button class="ziggolo-primary" href="#learn">Review your progress</Button>
@@ -126,9 +145,13 @@
 
 {#if !lesson.project}
 	{#if !chapter.includes(lesson)}
-		<div class="mt-6 mb-4">
-			<HowItWorks topic={lesson.id === 'weather' ? 'weather' : ['bus', 'repair'].includes(lesson.id) ? 'bus' : 'light'} />
-		</div>
+		<details class="my-5 text-sm">
+			<summary class="w-fit cursor-pointer font-medium">Dig deeper</summary>
+			{#if lesson.id === 'board'}<div class="mt-4"><ChipExplorer /></div>{/if}
+			<div class="mt-6 mb-4">
+				<HowItWorks topic={lesson.id === 'weather' ? 'weather' : ['bus', 'repair'].includes(lesson.id) ? 'bus' : 'light'} />
+			</div>
+		</details>
 	{/if}
 	<details class="mb-5 text-sm">
 		<summary class="w-fit cursor-pointer font-medium">Review activities</summary>

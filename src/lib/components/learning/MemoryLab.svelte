@@ -4,18 +4,20 @@
 	import Restart from '@lucide/svelte/icons/rotate-ccw';
 	import { Button } from '../ui/button';
 	import GlossaryTerm from '../GlossaryTerm.svelte';
+	import IntegerLab from './IntegerLab.svelte';
 	import SignalScene from './SignalScene.svelte';
 	import { rpStats, datasheet } from '$lib/data/hardwareDocs';
 	import { ledColor } from '$lib/learning/howItWorks';
 	import { advance, byteView, measure, predictions, weights, type Counter } from '$lib/learning/memory';
 
-	const experiments = ['Reading', 'Power cut', 'Bits'];
-	const titles = ['Remember a sensor reading', 'What survives a power cut?', 'Understand bits and bytes'];
-	let { guided = false, counter = $bindable({ phase: 'ready', count: null }) }: { guided?: boolean; counter?: Counter } = $props();
-	let tab = $state(untrack(() => guided ? 1 : 0));
+	const experiments = ['Reading', 'Power cut', 'Bits', 'Zig types'];
+	const titles = ['Remember a sensor reading', 'What survives a power cut?', 'Understand bits and bytes', 'Can you store 256 in a u8?'];
+	let { guided = false, zig = false, counter = $bindable({ phase: 'ready', count: null }) }: { guided?: boolean; zig?: boolean; counter?: Counter } = $props();
+	let tab = $state(untrack(() => guided ? 1 : zig ? 3 : 0));
 	let lux = $state(640);
 	let reading = $derived(measure(lux));
 	let led = $derived(ledColor(reading.cycle));
+	let restartId = $state(0);
 	let value = $state(64);
 	let byte = $derived(byteView(value));
 	let selected = $state<number | null>(null);
@@ -45,6 +47,7 @@
 		if (tab === 0) lux = 640;
 		if (power) counter = { phase: 'ready', count: null };
 		if (tab === 2) value = 64;
+		if (tab === 3) restartId++;
 	}
 
 	let cells = $derived(power ? [
@@ -67,7 +70,7 @@
 <div class="space-y-4 p-3 text-sm leading-relaxed sm:p-6">
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		{#if !guided}
-			<div role="group" aria-label="Experiments" class="flex rounded-lg bg-muted p-1">
+			<div role="group" aria-label="Experiments" class="grid grid-cols-2 rounded-lg bg-muted p-1 sm:flex">
 				{#each experiments as name, i}
 					<button class="min-h-10 rounded-md px-2 font-medium aria-pressed:bg-background aria-pressed:shadow-sm sm:px-4"
 						aria-pressed={tab === i} onclick={() => { tab = i; selected = null; }}>{i+1}. {name}</button>
@@ -123,6 +126,8 @@
 				Each measurement adds one to the count in working memory.
 			{/if}
 		</div>
+	{:else if tab === 3}
+		{#key restartId}<IntegerLab />{/key}
 	{:else}
 		<p>A bit is a single 0 or 1. Eight bits make one <GlossaryTerm term="byte" label="byte" />. Switch bits on to add their values. Can you make a sensor reading of 100 lux?</p>
 		<div class="rounded-xl bg-[#111c30] p-2 text-white sm:p-5">
@@ -154,7 +159,7 @@
 		</details>
 	{/if}
 
-	{#if tab !== 2}
+	{#if tab < 2}
 		<figure>
 			<div class="grid items-center gap-3 rounded-xl bg-[#111c30] p-3 text-center text-white sm:grid-cols-3 sm:p-5">
 				{#each ['External flash', 'Internal SRAM'] as name, i}

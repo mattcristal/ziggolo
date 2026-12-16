@@ -1,3 +1,4 @@
+import { startupLines } from './blink';
 import type { SymbolName } from '../sim/firmwareParser';
 import type { CycleRecording } from '../sim/virtualBus';
 import type { ParsedFirmwareConfig } from '../sim/types';
@@ -82,6 +83,8 @@ export function explainLine(text: string, mode: ParsedFirmwareConfig['mode']) {
 	if (mode === 'comfort' && !line.startsWith('//') && /TEMP_WARN_C|LUX_DARK_THRESHOLD|score/.test(line)) {
 		return 'This example illustrates a comfort score. The simulator uses a fixed formula based on temperature, humidity and light.';
 	}
+	const startup = startupLines.find(([code]) => code.trim() === line && line !== '}');
+	if (startup) return startup[2];
 	return instructions.find(([pattern]) => pattern.test(line))?.[1]
 		?? 'This line is part of the example. Choose a highlighted number to explore a setting the simulator can change.';
 }

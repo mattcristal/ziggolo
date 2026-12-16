@@ -23,7 +23,7 @@ function lesson(id: string, title: string, minutes: number, setup: Setup, object
 
 export const lessons = [
 	lesson('board', 'Meet your board', 2, { ...unplugged, power: false }, ['Power a board', 'Spot a running program'], [
-		learn('The Feather is a board. On it, a chip called the RP2350 follows a set of instructions called a program. This kind of chip is a microcontroller. Here its program blinks a red light called an LED.', { rp2350: 'RP2350', microcontroller: 'microcontroller', program: 'program', led: 'LED' }),
+		learn('Find the large board on the left. It’s called the Feather. The square chip marked RP2350 is a tiny computer called a microcontroller. It follows instructions called a program. Your first test is to make a small red light, or LED, blink.', { rp2350: 'RP2350', microcontroller: 'microcontroller', program: 'program', led: 'LED' }),
 		predict('Can the chip run its program without power?', ['Yes, the instructions are stored', 'No, the chip needs energy'], 1, 'A separate flash memory chip on the Feather keeps the program without power. Following the instructions takes energy.'),
 		experiment('Connect USB power and watch the little lights on the board.', 'board', 'power', 'Select the loose USB cable on the left or use Turn on the board.', { usb: 'USB', power: 'power' }),
 		observe('Watch the small red LED blink. The simulator also shows a color when both sensors are missing.', 'board'),
@@ -31,7 +31,7 @@ export const lessons = [
 		ask('Which sign shows that this program keeps repeating?', ['The red light blinks', 'The cable stays plugged in'], 0, 'A cable can supply power even when a program is paused. Look for an action that repeats.', 'board'),
 	], 'You powered a virtual Feather and used a blinking light to check that its program was running.', 'light'),
 	lesson('light', 'Discover light', 3, unplugged, ['Measure light', 'Control an LED'], [
-		learn('A sensor turns a change in the world into a reading. This one measures how much light reaches it in units called lux. A sunny desk gets more lux than a bedside table at night.', { sensor: 'sensor', lux: 'lux' }),
+		learn('A sensor turns a change in the world into a reading. The BH1750 measures how much light reaches it in units called lux. A sunny desk gets more lux than a bedside table at night.', { sensor: 'sensor', lux: 'lux' }),
 		predict('What will happen to the reading if you close the blinds?', ['It will rise', 'It will fall'], 1, 'Blinds block some of the light reaching the sensor. Less light means fewer lux.'),
 		experiment('Connect the light sensor. Dim the room until the board LED turns purple.', 'light', 'dark', 'Try Dark room. The program treats a reading below 80 lux as dark.'),
 		observe('Compare the measured light with 80 lux. Look at the color the program chose.'),
@@ -39,7 +39,7 @@ export const lessons = [
 		apply('Use the brightness slider to turn the LED green again.', 'light', 'bright', 'Drag right until the sensor reads well above 80 lux.'),
 	], 'You crossed a light threshold in both directions, just like an automatic night light.', 'weather'),
 	lesson('weather', 'Measure the weather', 4, { ...both, weather: false }, ['Read three measurements', 'Recreate a tropical afternoon'], [
-		learn('Temperature tells you how warm the air is. Relative humidity tells you how close the air is to forming water droplets at that temperature. At 100%, the air is saturated. Air pressure is the push of air on a surface.', { temperature: 'temperature', humidity: 'relative humidity', pressure: 'air pressure' }),
+		learn('The BME280 measures three things. Temperature tells you how warm the air is. Relative humidity tells you how close the air is to forming water droplets at that temperature. At 100%, the air is saturated. Air pressure is the push of air on a surface.', { temperature: 'temperature', humidity: 'relative humidity', pressure: 'air pressure' }),
 		predict('Which reading tells you how warm a greenhouse is?', ['Temperature', 'Air pressure', 'Relative humidity'], 0, 'Look for degrees Celsius (°C). Pressure measures a push and humidity describes moisture.'),
 		experiment('Connect the weather sensor. Lower the air pressure below 1000 hectopascals (hPa), as you might see during a storm.', 'weather', 'pressure', 'Move the air pressure slider to the left. Try 980 hPa.'),
 		observe('Find the value in hPa. Compare it with the temperature in °C and relative humidity in percent.'),
@@ -50,14 +50,14 @@ export const lessons = [
 		learn('The board asks each sensor for numbers over shared wires. This way of talking is called I2C. Like a house number, each I2C address tells the board which sensor to ask.', { i2c: 'I2C', address: 'I2C address' }),
 		predict('The board calls the light sensor’s address. Who should reply?', ['Both sensors', 'Only the light sensor'], 1, 'Both hear the request. Only the device with the matching address answers.'),
 		experiment('Dim the light below 300 lux, then warm the air above 26 °C. Watch the readings change. Each message below shows which sensor replied.', 'bus', 'messages', 'Try 200 lux and 29 °C. Each numbered line shows a reply. A byte is a small group of data bits.'),
-		observe('Find replies from both addresses. The light sensor uses 0x23 and the weather sensor uses 0x76. The 0x prefix means the number uses base 16. The digits run from 0 to 9, then A to F.', 'bus'),
+		observe('Find replies from both addresses. This simulation uses 0x23 for light and 0x76 for weather. Your real weather sensor may use 0x77. The 0x prefix means the number uses base 16. The digits run from 0 to 9, then A to F.', 'bus'),
 		explain('The sensors take turns on the shared wires. The board knows which measurement it received because it knows which address it asked.'),
 		ask('Which sensor sent the temperature reading in °C?', ['Light at 0x23', 'Weather at 0x76'], 1, 'The light sensor only reports lux. Look for the other address.', 'bus'),
 	], 'You traced two sensors sharing a connection and matched a temperature to its address.', 'program'),
-	lesson('program', 'Write your first program', 5, both, ['Edit a constant', 'Test a new threshold'], [
-		learn('A program is a list of instructions. A named value that stays fixed while the program runs is a constant. Here LUX_DARK_THRESHOLD sets the light level below which the LED turns purple.', { program: 'program', constant: 'constant' }),
+	lesson('program', 'Edit your first Zig program', 5, both, ['Edit a constant', 'Test a new threshold'], [
+		learn('Zig is a language for writing instructions. This program turns the light purple below a brightness limit. We call that limit LUX_DARK_THRESHOLD. It stays fixed while the program runs, so we call it a constant.', { zig: 'Zig', program: 'program', constant: 'constant' }),
 		predict(`At ${OFFICE_LUX} lux, is the room below a threshold of 200 lux?`, ['Yes', 'No'], 1, `${OFFICE_LUX} is greater than 200. The program only chooses purple below the threshold.`),
-		experiment('In the MicroZig editor change LUX_DARK_THRESHOLD from 80.0 to 200.0. Select Flash & Run to start the edited program on this virtual board.', 'editor', 'edit', 'Find the line starting with pub const LUX_DARK_THRESHOLD. Change only the number before the semicolon.', { microzig: 'MicroZig' }),
+		experiment('MicroZig gives Zig programs tools to control the board. Choose “Select threshold value” in the editor. Replace 80.0 with 200.0. Select Flash & Run to start the edited program on this virtual board.', 'editor', 'edit', 'Find the line starting with pub const LUX_DARK_THRESHOLD. Change only the number before the semicolon.', { microzig: 'MicroZig' }),
 		observe(`The office is still at ${OFFICE_LUX} lux. Compare that reading with the new threshold. Why is the LED still green?`),
 		explain('Editing a constant changes the rule when you run the program again. Both limits so far are below the office reading, so the room still counts as bright.'),
 		apply('Keep the same office lighting. Edit the threshold again and run the program to make the LED purple.', 'editor', 'office', `The threshold needs to be higher than ${OFFICE_LUX}. Try 800.0 and select Flash & Run.`),

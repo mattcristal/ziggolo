@@ -1,5 +1,14 @@
 export type BlinkDelay = 250 | 500 | 1000;
 
+export const startupLines = [
+	['const microzig = @import("microzig");', 'Bring in MicroZig', 'MicroZig gives us tools to control the board. @import loads them. const gives them a name we can reuse.'],
+	['const rp2xxx = microzig.hal;', 'Find the hardware tools', 'MicroZig groups its hardware tools in a hardware abstraction layer (hal). We call it rp2xxx here. It lets us use pins and timers without looking up the chip’s internal settings.'],
+	['const time = rp2xxx.time;', 'Get a clock', 'This gives the timer tools a short name. Later, time.sleep_ms tells the board how many milliseconds to wait.'],
+	['comptime {', 'Prepare the program', 'Zig runs this block while building the program, before the board ever receives it.'],
+	['    _ = microzig.export_startup();', 'Add startup code', 'This adds the startup code that takes the chip from reset to main. The _ means we don’t need to keep the result.'],
+	['}', 'Finish startup setup', 'This brace closes the instructions Zig runs while building the program.']
+] as const;
+
 export function blinkProgram(delay: BlinkDelay, shortcut: boolean) {
 	const wait = '        time.sleep_ms(' + delay + ');';
 	const duration = delay === 500 ? 'half a second' : delay === 250 ? 'a quarter of a second' : 'one second';
@@ -17,13 +26,10 @@ export function blinkProgram(delay: BlinkDelay, shortcut: boolean) {
 		line++;
 	}
 
-	add('const microzig = @import("microzig");', 'Bring in MicroZig', 'MicroZig gives us tools to control the board. @import loads them. const gives them a name we can reuse.');
-	add('const rp2xxx = microzig.hal;', 'Find the hardware tools', 'The hardware tools live under hal. We call them rp2xxx because they work with the RP2040 and RP2350 chips.');
-	add('const time = rp2xxx.time;', 'Get a clock', 'We’ll use time to pause between changes. Without a pause, the light would switch too fast to see.');
-	gap();
-	add('comptime {', 'Prepare the program', 'Zig runs this block while building the program, before the board ever receives it.');
-	add('    _ = microzig.export_startup();', 'Add startup code', 'This adds the startup code that takes the chip from reset to main. The _ means we don’t need to keep the result.');
-	add('}', 'Finish startup setup', 'This brace closes the build instructions. Next we describe how the chip connects to the light.');
+	for (const [code, title, why] of startupLines) {
+		add(code, title, why);
+		if (code === 'const time = rp2xxx.time;') gap();
+	}
 	gap();
 	add('const pin_config = rp2xxx.pins.GlobalConfiguration{', 'Plan the connections', 'A pin is an electrical connection on the chip. This list describes what each pin will do.');
 	add('    .GPIO7 = .{', 'Choose the red LED', 'The board’s small red light is a light-emitting diode (LED). It connects to GPIO7, a pin the program can control.');
@@ -35,7 +41,7 @@ export function blinkProgram(delay: BlinkDelay, shortcut: boolean) {
 	add('pub fn main() !void {', 'Start the program', 'fn defines a function, a named set of instructions. MicroZig calls main after startup. pub makes it accessible. !void means it can report an error or finish without a value.');
 	add('    const pins = pin_config.apply();', 'Set up the pin', 'The board now makes pin 7 an output. We do this once, before the repeating part.');
 	gap();
-	add('    while (true) {', 'Repeat forever', 'A loop repeats the lines inside its braces. Since true never changes, the light will keep blinking.');
+	add('    while (true) {', 'Repeat forever', 'The board repeats the lines between the braces. This is a loop. The condition true keeps it going. Step through it to see when the light changes.');
 	const loopStart = steps.length;
 	if (shortcut) {
 		add('        pins.led.toggle();', 'Switch to the opposite state', 'Toggle turns an unlit LED on and a lit LED off. Two trips through this loop make one blink.', true);

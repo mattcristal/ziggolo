@@ -44,3 +44,20 @@ export function advance(state: Counter, action: 'start' | 'tick' | 'cut' | 'conn
 	}
 	return state;
 }
+
+export type IntegerWidth = 8 | 16;
+
+export function integerView(value: number | undefined, width: IntegerWidth) {
+	if (value === undefined || !Number.isInteger(value) || value < 0 || value > 65535) return null;
+	const needed = value.toString(2).length;
+	const fits = needed <= width;
+	const rows = width === 16 || !fits ? [8, 0] : [0];
+	return {
+		needed, fits,
+		bytes: rows.map(shift => ({
+			extra: shift >= width,
+			binary: byteView((value >> shift) & 255).binary,
+			places: weights.map(weight => weight << shift)
+		}))
+	};
+}

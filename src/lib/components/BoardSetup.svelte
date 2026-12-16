@@ -11,8 +11,9 @@
 	import { blinkFile, boardReadings, firmwareFile, lightAddresses, weatherAddresses, steps } from '$lib/data/boardSetup';
 	import HardwareWorkbench from './HardwareWorkbench.svelte';
 
-	let { close, onConnected, restoreFocus }: {
+	let { workshop = false, close, onConnected, restoreFocus }: {
 		close: () => void;
+		workshop?: boolean;
 		onConnected: () => void;
 		restoreFocus: () => void;
 	} = $props();
@@ -100,7 +101,7 @@
 				<p class="text-muted-foreground">Web Serial is unavailable here. You can follow the guide, then switch to a supported desktop browser to connect.</p>
 			{/if}
 			<fieldset class="space-y-1">
-				<legend class="mb-1 font-semibold">What are you connecting?</legend>
+				<legend class="mb-1 font-semibold">{workshop ? 'Keep both sensors selected for the workshop' : 'What are you connecting?'}</legend>
 				<label class="choice"><input type="checkbox" checked={boardOnly} onchange={(event) => { light = weather = !event.currentTarget.checked; }} /> Board only · Blink LED</label>
 				<label class="choice"><input type="checkbox" bind:checked={light} /> BH1750 light sensor</label>
 				<label class="choice"><input type="checkbox" bind:checked={weather} /> BME280 weather sensor</label>
@@ -124,21 +125,25 @@
 				<p>Blink is the only program for the board by itself. It turns the red light on for half a second and off for half a second. Each change travels over USB so you can follow along here.</p>
 			{:else}
 				<p>Firmware is the program that runs on your Feather. It reads the sensors and sends measurements over USB. The website’s Flash &amp; Run button only programs the simulator.</p>
-			{/if}
-			{#if weather}
-				<label class="font-semibold" for="weather-address">BME280 address</label>
-				<select id="weather-address" bind:value={bme}>
-					<option value="77">0x77 · Adafruit default</option>
-					<option value="76">0x76 · SDO low</option>
-				</select>
-				<p class="text-muted-foreground">Use 0x77 for an unmodified Adafruit board. Choose 0x76 if its ADDR jumper is closed or your sensor lists 0x76.</p>
-			{/if}
-			{#if light}
-				<label class="font-semibold" for="light-address">BH1750 address</label>
-				<select id="light-address" bind:value={bh}>
-					<option value="23">0x23 · Default</option>
-					<option value="5c">0x5C · ADDR high</option>
-				</select>
+				<p>Use the defaults for unmodified Adafruit sensors. Each sensor has a number called an address so the board can ask it for readings.</p>
+				<details>
+					<summary>Check or change sensor addresses</summary>
+					{#if weather}
+						<label class="font-semibold" for="weather-address">BME280 address</label>
+						<select id="weather-address" bind:value={bme}>
+							<option value="77">0x77 · Adafruit default</option>
+							<option value="76">0x76 · SDO low</option>
+						</select>
+						<p class="text-muted-foreground">Use 0x77 for an unmodified Adafruit board. The simulator uses 0x76. Choose 0x76 if its ADDR jumper is closed or your sensor lists 0x76.</p>
+					{/if}
+					{#if light}
+						<label class="font-semibold" for="light-address">BH1750 address</label>
+						<select id="light-address" bind:value={bh}>
+							<option value="23">0x23 · Default</option>
+							<option value="5c">0x5C · ADDR high</option>
+						</select>
+					{/if}
+				</details>
 			{/if}
 			<Button href={'./firmware/' + file} download={file} class="ziggolo-primary min-h-11"><DownloadIcon /> Download {file}</Button>
 			<details>
@@ -200,7 +205,7 @@
 					<div><dt>BME280 · Temperature</dt><dd>{readings.weather === null ? 'No reading' : readings.weather.toFixed(1) + ' °C'}</dd></div>
 				</dl>
 				{#if readings.light !== null}
-					<p>Cover the light sensor. Less light means fewer lux. With the downloaded program, the colored light turns indigo below 80 lux unless the temperature reaches 28 °C.</p>
+					<p>Cover the light sensor. Less light means fewer lux. With the downloaded program, the colored light turns purple below 80 lux unless the temperature reaches 28 °C.</p>
 				{:else if readings.weather !== null}
 					<p>Hold your palm near the weather sensor. Warm air from your hand can raise the temperature reading.</p>
 				{/if}
@@ -219,7 +224,7 @@
 			<Button variant="ghost" disabled={engine.serialConnecting} onclick={() => go(boardOnly && step === 3 ? 1 : second ? 2 : step - 1, step === 3 && light && weather)}>Back</Button>
 		{/if}
 		{#if step === 6 && engine.serialConnected}
-			<Button class="ziggolo-primary min-h-11" onclick={() => { close(); onConnected(); }}>{blink ? 'Open Blink LED' : 'Open Sensor Readings'}</Button>
+			<Button class="ziggolo-primary min-h-11" onclick={() => { close(); onConnected(); }}>{blink ? 'Open Blink LED' : workshop ? 'Test my sensors' : 'Open Sensor Readings'}</Button>
 		{:else if step >= 5}
 			<Button class="ziggolo-primary min-h-11" disabled={!engine.serialSupported || engine.serialConnecting} onclick={chooseBoard}><UsbIcon /> {engine.serialConnecting ? 'Connecting…' : 'Choose a USB device'}</Button>
 		{:else if step === 1 && boardOnly}

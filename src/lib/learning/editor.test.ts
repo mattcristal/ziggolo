@@ -5,6 +5,9 @@ import { ZiggoloEngine } from '../sim/engine.svelte';
 
 test('line help distinguishes instructions, comments and fixed scoring rules', () => {
 	expect(explainLine('    while (true) {', 'dashboard')).toContain('repeats');
+	expect(explainLine('const rp2xxx = microzig.hal;', 'dashboard')).toContain('hardware abstraction layer');
+	expect(explainLine('    _ = microzig.export_startup();', 'dashboard')).toContain('startup code');
+	expect(explainLine('}', 'dashboard')).toContain('closing brace');
 	expect(explainLine('// TEMP_WARN_C', 'dashboard')).toContain('comment');
 	expect(explainLine('if (env.temp_c > TEMP_WARN_C)', 'comfort')).toContain('fixed formula');
 });

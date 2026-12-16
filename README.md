@@ -16,6 +16,8 @@ Browser-based hardware simulator and Web Serial sensor dashboard for [MicroZig](
 
 Simulate a daisy-chained STEMMA QT sensor rig directly in the browser, inspect live I2C traffic, or flash the included Zig firmware onto a physical board and stream real telemetry into the same dashboard.
 
+Teaching a group? Open **Workshop** in the app and use the [one-day facilitator guide](./docs/workshop.md) to prepare the kits and rehearse the live demo.
+
 ## Capabilities
 
 - **Interactive workbench** — Click **BOOTSEL + RESET** to enter simulated RP2350 UF2 bootloader mode, unplug or replug either STEMMA QT cable to observe I2C `NACK` faults and hot-recovery, or toggle the BH1750 (`0x23`/`0x5C`) and BME280 (`0x76`/`0x77`) address jumpers. Built-in reference guides document the RP2350, BH1750, BME280, I2C, GPIO, and USB/HSTX peripherals.

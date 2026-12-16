@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { advance, byteView, measure, predictions, weights, type Counter } from './memory';
+import { advance, byteView, integerView, measure, predictions, weights, type Counter } from './memory';
 
 test('all unsigned bytes round-trip in both bases with most significant bit first', () => {
 	for (let n = 0; n < 256; n++) {
@@ -36,4 +36,24 @@ test('complete loss stops measurements and startup initializes a fresh counter f
 		expect(advance(boot, 'tick').count).toBe(1);
 		expect(advance(boot, 'cut')).toEqual({ phase: 'off', count: null, before: 0 });
 	}
+});
+
+test('the ninth bit is outside u8 and becomes part of u16 without changing the value', () => {
+	for (const value of [0, 1, 128, 255, 256, 640, 32768, 65535]) {
+		for (const width of [8, 16] as const) {
+			const view = integerView(value, width)!;
+			expect(view.fits).toBe(value < 2 ** width);
+			expect(view.bytes.filter(b => !b.extra)).toHaveLength(width / 8);
+			expect(parseInt(view.bytes.map(b => b.binary).join(''), 2)).toBe(value);
+			expect(view.bytes.flatMap(b => b.places.filter((_, i) => b.binary[i] === '1'))
+				.reduce((sum, n) => sum + n, 0)).toBe(value);
+		}
+	}
+	expect(integerView(256, 8)?.needed).toBe(9);
+	expect(integerView(256, 8)?.bytes[0]).toMatchObject({ extra: true, binary: '00000001' });
+	expect(integerView(256, 16)?.bytes[0]).toMatchObject({ extra: false, binary: '00000001' });
+});
+
+test('out-of-range and incomplete readings never wrap or round', () => {
+	for (const value of [undefined, NaN, -1, 1.5, 65536, Infinity]) expect(integerView(value, 16)).toBeNull();
 });

@@ -11,8 +11,9 @@
 	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import UsbIcon from '@lucide/svelte/icons/usb';
 
-	let { showSimulationControls, onConnected }: {
+	let { workshop = false, showSimulationControls, onConnected }: {
 		showSimulationControls: boolean;
+		workshop?: boolean;
 		onConnected: () => void;
 	} = $props();
 
@@ -119,6 +120,7 @@
 		<Dialog.Overlay class="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs" />
 		{#if dialogOpen}
 			<BoardSetup
+				{workshop}
 				{onConnected}
 				restoreFocus={() => {
 					if (returnFocus?.isConnected && !engine.serialConnected) returnFocus.focus({ preventScroll: true });

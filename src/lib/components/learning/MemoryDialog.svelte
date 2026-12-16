@@ -3,11 +3,13 @@
 	import MemoryStick from '@lucide/svelte/icons/memory-stick';
 	import X from '@lucide/svelte/icons/x';
 	import { buttonVariants } from '../ui/button';
+
+	let { zig = false }: { zig?: boolean } = $props();
 </script>
 
 <Dialog.Root>
 	<Dialog.Trigger class={buttonVariants({ variant: 'outline', size: 'lg' })}>
-		<MemoryStick class="text-orange-600 dark:text-orange-400" /> How memory works
+		<MemoryStick class="text-orange-600 dark:text-orange-400" /> {zig ? 'Explore Zig types' : 'How memory works'}
 	</Dialog.Trigger>
 	<Dialog.Portal>
 		<Dialog.Overlay class="fixed inset-0 z-[70] bg-slate-950/65 backdrop-blur-xs" />
@@ -20,7 +22,7 @@
 				<Dialog.Close class={buttonVariants({ variant: 'ghost', size: 'icon-lg' })} aria-label="Close memory lab"><X /></Dialog.Close>
 			</header>
 			{#await import('./MemoryLab.svelte') then { default: MemoryLab }}
-				<MemoryLab />
+				<MemoryLab {zig} />
 			{/await}
 		</Dialog.Content>
 	</Dialog.Portal>

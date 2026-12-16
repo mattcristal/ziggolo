@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
+	import ZigSyntax from './ZigSyntax.svelte';
+	import { settingParts } from '../../learning/zigSyntax';
 	import LightScale from './LightScale.svelte';
 	import Play from '@lucide/svelte/icons/play';
 	import Lightbulb from '@lucide/svelte/icons/lightbulb';
@@ -95,7 +97,7 @@
 	<div class="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
 		<div class="min-w-0 space-y-4">
 			{#if session.index === 0}
-				<p>A program is a set of instructions. <code>const</code> gives a number a name. The number stays fixed until you change it and run again.</p>
+				<p>Zig is the language we use to write instructions for the board. <code>const</code> gives a number a name. The number stays fixed until you change it and run again.</p>
 			{:else if session.index === 3}
 				<p>Both sensors share a connection called I2C. Each has an address so the board can talk to it separately. The scanner asks which addresses respond. The loop below visits addresses in order. The simulator checks the four possible addresses for this kit. The prefix 0x marks a number written in base 16.</p>
 				<code class="block rounded-lg bg-muted p-3">for (0x08..0x78) |addr| &#123;</code>
@@ -115,6 +117,9 @@
 								session.invalidate();
 							}} />;</span>
 					</label>
+					{#if !line.error}
+						<ZigSyntax parts={settingParts(line.field, line.raw)} />
+					{/if}
 					{#if line.error}
 						<p role="alert" class="text-destructive">{line.error.message}</p>
 						<details><summary>Technical details</summary><code class="break-all">{line.error.detail}</code></details>
