@@ -124,6 +124,16 @@
 				The bundled firmware sends one JSON message per line over USB. Choose <strong>Connect a real board</strong>
 				in a browser with Web Serial support and select the board. The board also sends a copy on UART0 TX (GPIO 0) at 115200 baud. The bundled program ignores console commands. Flash &amp; Run changes only the virtual board.
 			</p>
+			<h5 class="text-xs font-bold text-foreground">Where are USB readings stored?</h5>
+			<p class="text-xs leading-relaxed text-muted-foreground">
+				Ziggolo keeps up to 120 of the most recent readings in your browser’s memory for the live charts.
+				Refreshing or closing the page loses that history. A new USB connection starts a fresh history.
+				The bundled firmware does not save a log on the board, and Ziggolo does not upload the readings to a server.
+			</p>
+			<p class="text-xs leading-relaxed text-muted-foreground">
+				To keep a copy, select <strong>Export CSV</strong> in the Sensor Dashboard while the board is connected.
+				This downloads the current chart history to your computer.
+			</p>
 		</div>
 
 		<div class="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
