@@ -53,7 +53,7 @@
 	<button
 		type="button"
 		onclick={() => onNavigate('dashboard')}
-		title="Live RP2350 LED & sensor telemetry — click to open Sensor Readings"
+		title="Live RP2350 LED & sensor telemetry — click to open Dashboard"
 		class="hidden h-8 items-center gap-2.5 rounded-full border border-border/80 bg-muted/40 px-3 font-mono text-[11px] transition-colors hover:border-border hover:bg-muted/75 xl:inline-flex"
 	>
 		<!-- NeoPixel + LED GP7 indicators -->

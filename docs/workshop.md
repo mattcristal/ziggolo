@@ -20,7 +20,7 @@
 | 10:45 | Wire, install and connect in pairs. Swap roles halfway. | Both sensors report to the computer. Shade the BH1750 and uncover it. |
 | 12:15 | Lunch | Leave time for anyone still troubleshooting. |
 | 13:15 | Trace a sensor message and try the virtual power cut. | Which address replied? Why can a program restart even when its count disappears? |
-| 14:00 | Repeat the build with partners switching roles. If ready, try the optional source build below. | Find the same lux value in Messages and Sensor Readings. Export a CSV. |
+| 14:00 | Repeat the build with partners switching roles. If ready, try the optional source build below. | Find the same lux value in Messages and Dashboard. Export a CSV. |
 | 15:00 | Pair demos and time for repairs. | Each person explains one reading from the sensor through the chip and USB to the chart. |
 
 ## If a pair gets stuck

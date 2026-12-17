@@ -18,7 +18,7 @@ The sensor measures brightness in **lux**. The board turns on the night light wh
 
 - **[Follow the lessons](https://ziggolo.vercel.app/#learn)** to find out how a board reads sensors, remembers values, and makes decisions.
 - **[Explore the Playground](https://ziggolo.vercel.app/#workbench)** to experiment freely. Unplug a virtual cable, check [Messages](https://ziggolo.vercel.app/#console/i2c) to see which sensors stopped responding, then reconnect it.
-- **[Change the weather](https://ziggolo.vercel.app/#environment)** and watch the charts in [Sensor Readings](https://ziggolo.vercel.app/#dashboard). Export your measurements as CSV or JSON.
+- **[Change the weather](https://ziggolo.vercel.app/#environment)** and watch the charts in [Dashboard](https://ziggolo.vercel.app/#dashboard). Export your measurements as CSV or JSON.
 - **[Look up a term](https://ziggolo.vercel.app/#reference)** when you come across an unfamiliar part or connection.
 
 Teaching a group? The [one-day workshop](https://ziggolo.vercel.app/#workshop) takes learners from a blinking light to a working room monitor. The [facilitator guide](./docs/workshop.md) includes a kit list, a schedule, and troubleshooting tips.
@@ -58,7 +58,7 @@ Choose a project to get the program for your board. It comes as a file ending in
 2. Copy the UF2 file to the **RP2350** drive. The drive disappears when the board restarts.
 3. In Ziggolo, choose **Connect over USB → Choose a USB device** and select the Feather. Its name may include “Sensor Hub” even without sensors.
 
-With **Blink**, the red light switches every half second. With the **room monitor**, open **Sensor Readings** and cover the light sensor with your hand. The lux reading should fall. Disconnect in Ziggolo to return to the simulator. The board keeps running while it has power.
+With **Blink**, the red light switches every half second. With the **room monitor**, open **Dashboard** and cover the light sensor with your hand. The lux reading should fall. Disconnect in Ziggolo to return to the simulator. The board keeps running while it has power.
 
 ## Run Ziggolo locally
 

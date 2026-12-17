@@ -11,7 +11,7 @@
 		code: { label: 'Code Editor', subtitle: 'Edit MicroZig firmware for the simulator', icon: CodeIcon },
 		console: { label: 'Messages', subtitle: 'Inspect serial messages and I2C traffic', icon: TerminalIcon },
 		environment: { label: 'Environment', subtitle: 'Change the virtual conditions', icon: SlidersHorizontalIcon },
-		dashboard: { label: 'Sensor Readings', subtitle: 'Track sensor data over time', icon: ActivityIcon },
+		dashboard: { label: 'Dashboard', subtitle: 'Track sensor data over time', icon: ActivityIcon },
 	} as const satisfies Record<PageTab, { label: string; subtitle: string; icon: typeof CpuIcon }>;
 </script>
 

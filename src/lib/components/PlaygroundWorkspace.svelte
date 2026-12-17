@@ -238,7 +238,7 @@
 									onclick={() => navigateTo('dashboard')}
 								>
 									<ActivityIcon class="size-3" />
-									<span>Sensor Readings</span>
+									<span>Dashboard</span>
 								</Button>
 							</div>
 						</Card.Content>
@@ -247,11 +247,11 @@
 			{:else}
 				<div class="flex flex-col gap-4">
 					{#await import('$lib/components/SensorDashboard.svelte')}
-						<p role="status">Loading sensor readings…</p>
+						<p role="status">Loading Dashboard…</p>
 					{:then { default: SensorDashboard }}
 						<SensorDashboard />
 					{:catch}
-						<p role="alert">Sensor Readings could not load. Check your connection and reload the page.</p>
+						<p role="alert">The Dashboard could not load. Check your connection and reload the page.</p>
 					{/await}
 
 					{#if !engine.serialConnected}
@@ -271,7 +271,7 @@
 			<Card.Description>{description}</Card.Description>
 		</Card.Header>
 		<Card.Content>
-			<Button variant="outline" onclick={() => navigateTo('dashboard')}>Open Sensor Readings</Button>
+			<Button variant="outline" onclick={() => navigateTo('dashboard')}>Open Dashboard</Button>
 		</Card.Content>
 	</Card.Root>
 {/snippet}

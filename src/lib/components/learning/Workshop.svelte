@@ -100,7 +100,7 @@
 						<p class="mt-2">For the real build, use an Adafruit Feather RP2350 with HSTX, both sensors above, two STEMMA QT cables and a USB-C data cable. Open Ziggolo in desktop Chrome or Edge.</p>
 						<p class="mt-2 text-muted-foreground">Start without hardware. The setup includes a ready-made program, so you can leave installing Zig for later.</p>
 					{:else}
-						<p class="mt-2">Open <a href="#dashboard" class="underline">Sensor Readings</a>. Cover and uncover the light sensor. Ask a partner which number will change and which part of the kit sends it to the computer.</p>
+						<p class="mt-2">Open <a href="#dashboard" class="underline">Dashboard</a>. Cover and uncover the light sensor. Ask a partner which number will change and which part of the kit sends it to the computer.</p>
 					{/if}
 				</div>
 				<details class="border-t pt-4">

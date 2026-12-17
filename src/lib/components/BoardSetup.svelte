@@ -224,7 +224,7 @@
 			<Button variant="ghost" disabled={engine.serialConnecting} onclick={() => go(boardOnly && step === 3 ? 1 : second ? 2 : step - 1, step === 3 && light && weather)}>Back</Button>
 		{/if}
 		{#if step === 6 && engine.serialConnected}
-			<Button class="ziggolo-primary min-h-11" onclick={() => { close(); onConnected(); }}>{blink ? 'Open Blink LED' : workshop ? 'Test my sensors' : 'Open Sensor Readings'}</Button>
+			<Button class="ziggolo-primary min-h-11" onclick={() => { close(); onConnected(); }}>{blink ? 'Open Blink LED' : workshop ? 'Test my sensors' : 'Open Dashboard'}</Button>
 		{:else if step >= 5}
 			<Button class="ziggolo-primary min-h-11" disabled={!engine.serialSupported || engine.serialConnecting} onclick={chooseBoard}><UsbIcon /> {engine.serialConnecting ? 'Connecting…' : 'Choose a USB device'}</Button>
 		{:else if step === 1 && boardOnly}

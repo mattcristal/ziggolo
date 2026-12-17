@@ -76,7 +76,7 @@
 					{#if engine.blinkConnected}
 						<p>Board only · <a href="#code" class="underline" onclick={() => popoverOpen = false}>Open Blink LED</a> to follow the red light over USB.</p>
 					{:else}
-						<p>You’re receiving data from your USB board. Open Sensor Readings for measurements or Messages for the serial console.</p>
+						<p>You’re receiving data from your USB board. Open Dashboard for measurements or Messages for the serial console.</p>
 					{/if}
 					<p class="text-muted-foreground">The virtual board is paused while you’re connected. Disconnect to pick up where you left off.</p>
 				{:else}

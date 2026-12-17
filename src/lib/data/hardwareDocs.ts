@@ -331,7 +331,7 @@ pins.led.put(if (led_state) 1 else 0);`
 			{
 				title: 'Web Serial Telemetry',
 				detail:
-					'Emit newline-delimited JSON over USB-CDC and open “Connect a real board” in the header. Choose your USB device to stream readings from your board to the Sensor Readings.'
+					'Emit newline-delimited JSON over USB-CDC and open “Connect a real board” in the header. Choose your USB device to stream readings from your board to the Dashboard.'
 			},
 			{
 				title: 'HSTX (High-Speed Transmit)',

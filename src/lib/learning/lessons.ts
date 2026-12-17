@@ -63,7 +63,7 @@ export const lessons = [
 		apply('Keep the same office lighting. Edit the threshold again and run the program to make the LED purple.', 'editor', 'office', `The threshold needs to be higher than ${OFFICE_LUX}. Try 800.0 and select Flash & Run.`),
 	], 'You changed a decision in a running simulation by editing a constant and testing it twice.', 'data'),
 	lesson('data', 'Understand sensor data', 3, both, ['Read a line chart', 'Explain a trend'], [
-		learn('The Sensor Readings dashboard plots sensor data in time order, with the newest reading on the right. Higher points mean larger numbers. A steep climb means a quick increase, like opening a warm oven near the sensor.', { data: 'sensor data' }),
+		learn('The Dashboard plots sensor data in time order, with the newest reading on the right. Higher points mean larger numbers. A steep climb means a quick increase, like opening a warm oven near the sensor.', { data: 'sensor data' }),
 		predict('Where will a warmer reading appear?', ['Higher on the temperature chart', 'Lower on the chart'], 0, 'The vertical direction represents temperature. Larger values go higher.'),
 		experiment('Raise the temperature from room temperature to at least 32 °C. Look at the temperature line on the dashboard.', 'chart', 'rise', 'If the line has become flat, cool below 25 °C first, then warm it up again.'),
 		observe('Read the temperature line from left to right. Find the lower starting point and the warmer samples.', 'dashboard'),
