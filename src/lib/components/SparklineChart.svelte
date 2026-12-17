@@ -13,6 +13,7 @@
 		color: string;
 		unit: string;
 		height?: number;
+		minSpan?: number;
 		minBound?: number;
 		maxBound?: number;
 		decimals?: number;
@@ -25,6 +26,7 @@
 		color,
 		unit,
 		height = 76,
+		minSpan = 0,
 		minBound,
 		maxBound,
 		decimals = 1,
@@ -32,6 +34,14 @@
 	}: Props = $props();
 
 	let containerWidth = $state(320);
+	let selectedTime = $state<number | null>(null);
+	let start = $derived(timestamps?.[0]);
+	let end = $derived(timestamps?.at(-1));
+
+	function clock(time: number) {
+		return new Date(time).toTimeString().slice(0, 8);
+	}
+
 	let hoverIdx = $state<number | null>(null);
 	let keyboardIndex = $state<number | null>(null);
 	let width = $derived(Math.max(120, Math.round(containerWidth)));
@@ -56,6 +66,10 @@
 				spanMax = Math.max(spanMax, threshold.value);
 			}
 		}
+		// Leave room for normal sensor noise so a steady signal looks steady.
+		const padding = Math.max(0, minSpan - (spanMax - spanMin)) / 2;
+		spanMin -= padding;
+		spanMax += padding;
 		const span = Math.max(0.5, spanMax - spanMin);
 		const lo = minBound !== undefined ? Math.min(minBound, spanMin) : spanMin - span * 0.15;
 		const hi = maxBound !== undefined ? Math.max(maxBound, spanMax) : spanMax + span * 0.15;
@@ -75,7 +89,7 @@
 		if (n === 0) return [];
 		const usableW = width - padX * 2;
 		const usableH = height - padY * 2;
-		const stepX = n > 1 ? usableW / (n - 1) : 0;
+		const duration = start != null && end != null ? end - start : 0;
 
 		const result: Point[][] = [];
 		let current: Point[] = [];
@@ -89,7 +103,10 @@
 				}
 				continue;
 			}
-			const x = padX + i * stepX;
+			const time = timestamps?.[i];
+			const fraction = duration > 0 && time != null && start != null
+				? (time - start) / duration : i / Math.max(1, n - 1);
+			const x = padX + fraction * usableW;
 			const norm = (v - stats.lo) / (stats.hi - stats.lo);
 			const y = padY + (1 - Math.max(0, Math.min(1, norm))) * usableH;
 			current.push({ idx: i, x, y, v });
@@ -110,6 +127,7 @@
 
 	let hoveredPoint = $derived.by<Point | null>(() => {
 		if (keyboardIndex !== null) return allPoints[Math.min(keyboardIndex, allPoints.length - 1)] ?? null;
+		if (selectedTime !== null) return allPoints.find(p => timestamps?.[p.idx] === selectedTime) ?? null;
 		if (hoverIdx === null) return null;
 		return allPoints.find((p) => p.idx === hoverIdx) ?? null;
 	});
@@ -117,8 +135,7 @@
 	let hoveredTimeLabel = $derived.by<string | null>(() => {
 		if (!hoveredPoint || !timestamps) return null;
 		const ts = timestamps[hoveredPoint.idx];
-		if (!ts) return null;
-		return new Date(ts).toTimeString().slice(0, 8);
+		return ts == null ? null : clock(ts);
 	});
 
 	let linePath = $derived(
@@ -194,7 +211,14 @@
 				best = pt;
 			}
 		}
-		hoverIdx = best ? best.idx : null;
+		if (e.pointerType === 'touch' && timestamps && best) {
+			const time = timestamps[best.idx];
+			selectedTime = e.type === 'pointerdown' && time === selectedTime ? null : time;
+			hoverIdx = null;
+		} else {
+			selectedTime = null;
+			hoverIdx = best?.idx ?? null;
+		}
 	}
 
 	function handlePointerLeave() {
@@ -212,7 +236,10 @@
 			value={keyboardIndex ?? allPoints.length - 1}
 			aria-label="Explore readings in {unit.trim()} with the arrow keys"
 			aria-valuetext={hoveredPoint ? hoveredPoint.v.toFixed(decimals) + unit + ' ' + (hoveredTimeLabel ?? '') : undefined}
-			onfocus={() => keyboardIndex = allPoints.length - 1}
+			onfocus={() => {
+				selectedTime = null;
+				keyboardIndex = allPoints.length - 1;
+			}}
 			oninput={event => keyboardIndex = event.currentTarget.valueAsNumber}
 			onblur={() => keyboardIndex = null}
 		/>
@@ -222,7 +249,9 @@
 		style:height="{height}px"
 		class="block w-full cursor-crosshair touch-pan-y"
 		preserveAspectRatio="xMidYMid meet"
+		onpointerdown={handlePointerMove}
 		onpointermove={handlePointerMove}
+		onpointercancel={() => { selectedTime = null; hoverIdx = null; }}
 		onpointerleave={handlePointerLeave}
 		role="img"
 		aria-label={valid.length ? `History in ${unit.trim()}, ${valid.length} readings, minimum ${stats.min.toFixed(decimals)}, maximum ${stats.max.toFixed(decimals)}` : 'Waiting for readings in ' + unit.trim()}
@@ -274,18 +303,6 @@
 				stroke-width="1.2"
 				stroke-dasharray="4 3"
 			/>
-			<text
-				x={width - padX - 2}
-				y={Math.max(10, thresholdY - 3)}
-				text-anchor="end"
-				fill={threshold.color}
-				font-family="var(--font-mono)"
-				font-size="10"
-				font-weight="700"
-				opacity="0.88"
-			>
-				{threshold.label}
-			</text>
 		{/if}
 
 		<g bind:this={plot} style:transform-origin={padX + 'px 0'}>
@@ -348,21 +365,34 @@
 		{/if}
 	</svg>
 
-	<div class="mt-1 flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
+	{#if start != null && end != null && start !== end}
+		<div class="flex justify-between text-xs tabular-nums">
+			<span>{clock(start)}</span><span>{clock(end)}</span>
+		</div>
+	{/if}
+	<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 tabular-nums {timestamps ? 'mt-2 text-[13px]' : 'mt-1 font-mono text-[11px]'}">
 		{#if hoveredPoint}
 			<span class="font-semibold text-foreground tabular-nums">
 				{hoveredPoint.v.toFixed(decimals)}{unit}
 			</span>
-			<span class="tabular-nums">
-				{hoveredTimeLabel ?? `sample #${hoveredPoint.idx + 1}`}
-			</span>
+			<span>{hoveredTimeLabel ?? `sample #${hoveredPoint.idx + 1}`}</span>
+			{#if selectedTime !== null}
+				<button type="button" class="-my-1 min-h-7 px-1 text-foreground underline underline-offset-2"
+					onclick={() => selectedTime = null}>Min / Max</button>
+			{/if}
 		{:else if valid.length > 0}
-			<span>min {stats.min.toFixed(decimals)}{unit}</span>
-			<span>max {stats.max.toFixed(decimals)}{unit}</span>
+			<span>Min {stats.min.toFixed(decimals)}{unit}</span>
+			<span>Max {stats.max.toFixed(decimals)}{unit}</span>
 		{:else}
 			<span>Waiting for readings…</span>
 		{/if}
 	</div>
+	{#if threshold}
+		<div class="mt-2 flex items-center gap-2 text-[13px] font-medium" style:color={threshold.color}>
+			{#if thresholdY !== null}<span class="w-5 border-t-2 border-dashed border-current"></span>{/if}
+			{threshold.label} {threshold.value}{unit}
+		</div>
+	{/if}
 </div>
 
 <style>
