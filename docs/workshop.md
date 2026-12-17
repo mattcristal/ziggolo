@@ -1,6 +1,6 @@
 # Run the room monitor workshop
 
-**Start at `#workshop` in the updated app.** For a local session, run `bun install` and `bun run dev` from the repository root. Open the localhost URL printed by Vite in desktop Chrome or Edge and choose Workshop. Use HTTPS if serving the app to other computers.
+**Start at `#workshop` in the updated app.** For a local session, run `bun install` and `bun run dev` from the repository root. Open the localhost URL printed by Vite in desktop Chrome or Edge and choose **Open the one-day workshop** on the welcome screen. Click the Ziggolo logo to return there. Use HTTPS if serving the app to other computers.
 
 ## Before people arrive
 

@@ -9,6 +9,10 @@ export type ConsoleTab = 'serial' | 'i2c';
 export type PlaygroundRoute = { view: 'playground'; page: PageTab; consoleTab?: ConsoleTab };
 export type AppRoute = { view: 'welcome' } | { view: 'workshop'; lesson?: string } | { view: 'learn'; lesson?: string } | { view: 'reference'; term?: TermId } | PlaygroundRoute;
 
+export function mainSection(route?: AppRoute) {
+	return route?.view === 'workshop' ? 'learn' : route?.view;
+}
+
 export const WELCOME_STORAGE_KEY = 'ziggolo:welcome-complete';
 export const MODE_STORAGE_KEY = 'ziggolo:preferred-mode';
 export const PLAYGROUND_STORAGE_KEY = 'ziggolo:playground-page';

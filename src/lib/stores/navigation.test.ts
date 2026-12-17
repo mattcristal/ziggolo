@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
 	MODE_STORAGE_KEY, PLAYGROUND_PAGES, WELCOME_STORAGE_KEY,
-	readLastPlayground, rememberRoute, resolveRoute, routeHash,
+	mainSection, readLastPlayground, rememberRoute, resolveRoute, routeHash,
 } from './navigation';
 
 function createStorage() {
@@ -54,4 +54,12 @@ test('resolves explicit links when storage is disabled', () => {
 	expect(() => rememberRoute({ view: 'learn' }, storage)).not.toThrow();
 	expect(resolveRoute('#environment', storage)).toEqual({ view: 'playground', page: 'environment' });
 	expect(resolveRoute('', storage)).toEqual({ view: 'welcome' });
+});
+
+test('workshop links stay accessible under Learn', () => {
+	for (const hash of ['#workshop', '#workshop/board', '#workshop/live']) {
+		const route = resolveRoute(hash);
+		expect(mainSection(route)).toBe('learn');
+		expect(routeHash(route)).toBe(hash);
+	}
 });
