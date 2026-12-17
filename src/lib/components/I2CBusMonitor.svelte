@@ -52,17 +52,6 @@
 			frozenSnapshot = [];
 		}
 	}
-
-	function dirBadgeClass(dir: string): string {
-		const key = dir.replace('+', '');
-		if (key === 'W') {
-			return 'border-amber-500/35 bg-amber-500/15 text-amber-700 dark:text-amber-300';
-		}
-		if (key === 'R') {
-			return 'border-sky-500/35 bg-sky-500/15 text-sky-700 dark:text-sky-300';
-		}
-		return 'border-purple-500/35 bg-purple-500/15 text-purple-700 dark:text-purple-300';
-	}
 </script>
 
 <MessageDialog bind:this={viewer} />
@@ -234,16 +223,16 @@
 	{/if}
 
 	<div class="max-h-[520px] flex-1 overflow-auto bg-background/50 dark:bg-zinc-950/60">
-		<Table.Root class="text-xs">
+		<Table.Root class="text-[13px] leading-5">
 			<Table.Header class="sticky top-0 z-10 bg-muted/95 backdrop-blur-xs">
 				<Table.Row>
-					<Table.Head class="h-8 text-[11px] uppercase tracking-wider">Time</Table.Head>
-					<Table.Head class="h-8 text-[11px] uppercase tracking-wider">Addr</Table.Head>
-					<Table.Head class="h-8 text-[11px] uppercase tracking-wider">Dir</Table.Head>
-					<Table.Head class="h-8 text-[11px] uppercase tracking-wider">TX Bytes</Table.Head>
-					<Table.Head class="h-8 text-[11px] uppercase tracking-wider">RX Bytes</Table.Head>
-					<Table.Head class="h-8 text-[11px] uppercase tracking-wider">ACK</Table.Head>
-					<Table.Head class="h-8 text-[11px] uppercase tracking-wider">Description</Table.Head>
+					<Table.Head class="h-10 text-xs font-medium text-muted-foreground">Time</Table.Head>
+					<Table.Head class="h-10 text-xs font-medium text-muted-foreground">Addr</Table.Head>
+					<Table.Head class="h-10 text-xs font-medium text-muted-foreground">Dir</Table.Head>
+					<Table.Head class="h-10 text-xs font-medium text-muted-foreground">TX Bytes</Table.Head>
+					<Table.Head class="h-10 text-xs font-medium text-muted-foreground">RX Bytes</Table.Head>
+					<Table.Head class="h-10 text-xs font-medium text-muted-foreground">ACK</Table.Head>
+					<Table.Head class="h-10 text-xs font-medium text-muted-foreground">Description</Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
@@ -258,44 +247,44 @@
 				{:else}
 					{#each filteredFrames as tx (tx.id)}
 						<Table.Row class={!tx.ack ? 'bg-destructive/10 hover:bg-destructive/15' : ''}>
-							<Table.Cell class="whitespace-nowrap py-1.5 font-mono text-muted-foreground tabular-nums">
+							<Table.Cell class="whitespace-nowrap py-2 font-mono text-xs text-muted-foreground tabular-nums">
 								+{(tx.timestampMs / 1000).toFixed(2)}s
 							</Table.Cell>
-							<Table.Cell class="whitespace-nowrap py-1.5 font-mono">
-								<button class="min-h-8 font-semibold text-amber-700 underline underline-offset-4 dark:text-amber-300"
+							<Table.Cell class="whitespace-nowrap py-2 font-mono">
+								<button class="min-h-8 font-semibold text-orange-800 underline underline-offset-4 dark:text-orange-300"
 									aria-haspopup="dialog" aria-label="Inspect message {tx.id} at 0x{tx.address.toString(16)}"
 									onclick={() => viewer.inspect(tx)}>0x{tx.address.toString(16).toUpperCase().padStart(2, '0')}</button>
-								<span class="ml-1.5 text-[11px] text-muted-foreground">
+								<span class="ml-1.5 text-xs text-muted-foreground">
 									{tx.deviceName}
 								</span>
 							</Table.Cell>
-							<Table.Cell class="py-1.5">
+							<Table.Cell class="py-2">
 								<Badge
 									variant="outline"
-									class="h-4 px-1.5 font-mono text-[10px] font-bold {dirBadgeClass(tx.direction)}"
+									class="h-5 border-transparent bg-muted px-1.5 font-mono text-[11px] font-medium text-foreground"
 								>
 									{tx.direction}
 								</Badge>
 							</Table.Cell>
-							<Table.Cell class="whitespace-nowrap py-1.5 font-mono">
+							<Table.Cell class="min-w-24 whitespace-normal py-2 font-mono">
 								{formatHexBytes(tx.txBytes)}
 							</Table.Cell>
 							<Table.Cell
-								class="whitespace-nowrap py-1.5 font-mono text-emerald-700 dark:text-emerald-400"
+								class="min-w-24 whitespace-normal py-2 font-mono font-semibold text-slate-900 dark:text-slate-100"
 							>
 								{formatHexBytes(tx.rxBytes)}
 							</Table.Cell>
-							<Table.Cell class="py-1.5">
+							<Table.Cell class="py-2">
 								<Badge
 									variant="outline"
-									class="h-4 px-1.5 font-mono text-[10px] font-bold {tx.ack
-										? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-										: 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300'}"
+									class="h-5 px-1.5 font-mono text-[11px] font-semibold {tx.ack
+										? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+										: 'border-rose-500/40 bg-rose-500/15 text-rose-800 dark:text-rose-300'}"
 								>
 									{tx.ack ? 'ACK' : 'NACK'}
 								</Badge>
 							</Table.Cell>
-							<Table.Cell class="py-1.5 text-muted-foreground">{tx.note}</Table.Cell>
+							<Table.Cell class="min-w-36 whitespace-normal py-2 text-foreground">{tx.note}</Table.Cell>
 						</Table.Row>
 					{/each}
 				{/if}

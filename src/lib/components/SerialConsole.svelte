@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { SerialLine } from '$lib/sim/types';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Switch } from '$lib/components/ui/switch/index.js';
@@ -94,66 +95,20 @@
 		}
 	}
 
-	function jsonValueClass(key: string): string {
-		if (key.includes('temp')) return 'text-rose-600 dark:text-rose-400';
-		if (key.includes('hum')) return 'text-sky-600 dark:text-sky-400';
-		if (key.includes('press')) return 'text-purple-600 dark:text-purple-400';
-		if (key.includes('lux')) return 'text-amber-700 dark:text-amber-300';
-		return 'text-emerald-700 dark:text-emerald-300';
-	}
-
-	function levelBadge(level: string): { label: string; badgeClass: string; textClass: string } {
-		switch (level) {
-			case 'json':
-				return {
-					label: 'DATA',
-					badgeClass:
-						'border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
-					textClass: 'text-emerald-700 dark:text-emerald-300'
-				};
-			case 'sys':
-				return {
-					label: 'SYS',
-					badgeClass:
-						'border-amber-500/35 bg-amber-500/12 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
-					textClass: 'text-amber-800 dark:text-amber-200'
-				};
-			case 'warn':
-				return {
-					label: 'WARN',
-					badgeClass:
-						'border-orange-500/35 bg-orange-500/12 text-orange-700 dark:border-orange-500/35 dark:bg-orange-500/15 dark:text-orange-300',
-					textClass: 'text-orange-700 dark:text-orange-200'
-				};
-			case 'error':
-				return {
-					label: 'ERR',
-					badgeClass:
-						'border-rose-500/40 bg-rose-500/12 text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300',
-					textClass: 'text-rose-700 dark:text-rose-200'
-				};
-			case 'rx':
-				return {
-					label: 'CMD',
-					badgeClass:
-						'border-sky-500/35 bg-sky-500/12 text-sky-700 dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300',
-					textClass: 'font-semibold text-sky-700 dark:text-sky-200'
-				};
-			default:
-				return {
-					label: 'INFO',
-					badgeClass:
-						'border-border bg-muted text-muted-foreground dark:border-zinc-600/50 dark:bg-zinc-800/80 dark:text-zinc-300',
-					textClass: 'text-foreground dark:text-zinc-200'
-				};
-		}
-	}
+	const levels = {
+		json: { label: 'DATA', color: 'text-slate-600 dark:text-slate-300' },
+		info: { label: 'INFO', color: 'text-muted-foreground' },
+		sys: { label: 'SYS', color: 'text-muted-foreground' },
+		rx: { label: 'CMD', color: 'text-orange-800 dark:text-orange-300' },
+		warn: { label: 'WARN', color: 'text-amber-800 dark:text-amber-300' },
+		error: { label: 'ERR', color: 'text-rose-800 dark:text-rose-300' }
+	} satisfies Record<SerialLine['level'], { label: string; color: string }>;
 </script>
 
 <div class="flex h-full min-h-[540px] flex-1 flex-col gap-3 p-3.5 sm:p-4">
 	<!-- 1. FILTER BAR + COLLAPSIBLE GUIDE -->
 	<div class="flex flex-wrap items-center justify-between gap-2.5">
-		<!-- Filter Pills (double as the color legend!) -->
+		<!-- Filter Pills -->
 		<div class="flex flex-wrap items-center gap-1.5">
 			<button
 				type="button"
@@ -172,10 +127,10 @@
 				onclick={() => (activeFilter = 'json')}
 				class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all {activeFilter ===
 				'json'
-					? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-700 shadow-2xs dark:text-emerald-300'
+					? 'border-slate-500/50 bg-slate-500/15 text-slate-700 shadow-2xs dark:text-slate-300'
 					: 'border-border bg-card text-muted-foreground hover:text-foreground'}"
 			>
-				<span class="size-2 rounded-full bg-emerald-500"></span>
+				<span class="size-2 rounded-full bg-slate-500"></span>
 				<span>Telemetry</span>
 				<span class="font-mono text-[10px] opacity-75">{jsonCount}</span>
 			</button>
@@ -185,10 +140,10 @@
 				onclick={() => (activeFilter = 'events')}
 				class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all {activeFilter ===
 				'events'
-					? 'border-amber-500/50 bg-amber-500/15 text-amber-800 shadow-2xs dark:text-amber-300'
+					? 'border-zinc-500/50 bg-zinc-500/15 text-zinc-800 shadow-2xs dark:text-zinc-300'
 					: 'border-border bg-card text-muted-foreground hover:text-foreground'}"
 			>
-				<span class="size-2 rounded-full bg-amber-500"></span>
+				<span class="size-2 rounded-full bg-zinc-500"></span>
 				<span>Events</span>
 				<span class="font-mono text-[10px] opacity-75">{eventCount}</span>
 			</button>
@@ -198,10 +153,10 @@
 				onclick={() => (activeFilter = 'cmd')}
 				class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all {activeFilter ===
 				'cmd'
-					? 'border-sky-500/50 bg-sky-500/15 text-sky-700 shadow-2xs dark:text-sky-300'
+					? 'border-orange-500/50 bg-orange-500/15 text-orange-800 shadow-2xs dark:text-orange-300'
 					: 'border-border bg-card text-muted-foreground hover:text-foreground'}"
 			>
-				<span class="size-2 rounded-full bg-sky-500"></span>
+				<span class="size-2 rounded-full bg-orange-500"></span>
 				<span>Commands</span>
 				<span class="font-mono text-[10px] opacity-75">{cmdCount}</span>
 			</button>
@@ -301,7 +256,7 @@
 
 		<!-- Log Output Stream -->
 		<div
-			class="max-h-[460px] min-h-[340px] flex-1 overflow-y-auto bg-muted/20 px-3 py-2.5 font-mono text-xs leading-relaxed dark:bg-zinc-950"
+			class="max-h-[460px] min-h-[340px] flex-1 overflow-y-auto @container/log bg-muted/20 p-3 font-mono text-[13px] leading-[1.65] sm:p-4 dark:bg-zinc-950"
 			bind:this={logEl}
 		>
 			{#if filteredLines.length === 0}
@@ -323,30 +278,26 @@
 					{/if}
 				</div>
 			{:else}
-				<div class="flex flex-col gap-0.5">
+				<div class="divide-y divide-border/60">
 					{#each filteredLines as line (line.id)}
-						{@const meta = levelBadge(line.level)}
-						{@const jsonEntries = line.jsonEntries ?? null}
-						<div
-							class="group flex items-baseline gap-2.5 rounded-md px-2 py-1 transition-colors hover:bg-muted/65 dark:hover:bg-white/[0.04]"
-						>
-							<span class="shrink-0 select-none text-[11px] text-muted-foreground/75 tabular-nums">
-								{line.timestamp}
-							</span>
-
-							<span
-								class="inline-flex w-11 shrink-0 select-none items-center justify-center rounded border px-1 py-0 text-[9.5px] font-bold tracking-wider {meta.badgeClass}"
-							>
+						{@const meta = levels[line.level]}
+						{@const entries = line.jsonEntries}
+						<div class="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0 @lg/log:grid-cols-[auto_3rem_1fr]">
+							<span class="select-none text-xs text-muted-foreground tabular-nums">{line.timestamp}</span>
+							<span class="w-12 select-none rounded bg-current/8 text-center text-[11px] font-semibold tracking-wide {meta.color}">
 								{meta.label}
 							</span>
-
-							<div class="min-w-0 flex-1 break-all">
-								{#if jsonEntries}
-									<span class="text-muted-foreground/60">{'{'}</span>{#each jsonEntries as [k, v], idx}<span class="text-muted-foreground">{k}</span><span class="text-muted-foreground/50">:</span><span class="font-semibold {jsonValueClass(k)}">{JSON.stringify(v)}</span>{#if idx < jsonEntries.length - 1}<span class="text-muted-foreground/50">, </span>{/if}{/each}<span class="text-muted-foreground/60">{'}'}</span>
+							<div class="col-span-full min-w-0 wrap-anywhere @lg/log:col-span-1">
+								{#if entries?.length}
+									<div class="flex flex-wrap gap-x-[1ch] text-muted-foreground">
+										{#each entries as [key, value], i}
+											<span class="max-w-full">{i === 0 ? '{' : ''}{key}:<strong class="font-semibold text-slate-900 dark:text-slate-100">{JSON.stringify(value)}</strong>{i === entries.length - 1 ? '}' : ','}</span>
+										{/each}
+									</div>
 								{:else if line.level === 'rx'}
-									<span class="mr-1 select-none text-sky-600 dark:text-sky-400">&gt;</span><span class={meta.textClass}>{line.text.replace(/^>\s*/, '')}</span>
+									<span class="font-semibold {meta.color}">&gt; {line.text.replace(/^>\s*/, '')}</span>
 								{:else}
-									<span class={meta.textClass}>{line.text}</span>
+									<span class={line.level === 'warn' || line.level === 'error' ? meta.color : 'text-foreground'}>{line.text}</span>
 								{/if}
 							</div>
 						</div>
@@ -372,7 +323,7 @@
 					}}
 					class="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-foreground transition-colors hover:border-amber-500/50 hover:bg-amber-500/10 hover:text-amber-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:text-amber-200"
 				>
-					<span class="text-amber-600 dark:text-amber-500/80">$</span>
+					<span class="text-orange-800 dark:text-orange-300">$</span>
 					<span>{item.cmd}</span>
 				</button>
 			{/each}
