@@ -509,6 +509,11 @@ describe('ZiggoloEngine', () => {
 		expect(serialEngine.latest?.t_ms).toBe(4200);
 		expect(serialEngine.latest?.temp_c).toBe(26.25);
 		expect(serialEngine.latest?.lux).toBe(410.5);
+		const message = serialEngine.latestBoardMessage;
+		expect(JSON.parse(message!)).toMatchObject({ lux: 410.5, t_ms: 4200 });
+		fake.pushLine('{"status":"ready"}');
+		await flushMicrotasks();
+		expect(serialEngine.latestBoardMessage).toBe(message);
 		expect(serialEngine.lightExperimentReading).toBeNull();
 		serialEngine.endLightExperiment();
 		expect(serialEngine.env.dynamicWave).toBe(true);
@@ -566,6 +571,7 @@ describe('ZiggoloEngine', () => {
 
 		// Disconnect switches back to virtual board
 		await serialEngine.disconnectSerial();
+		expect(serialEngine.latestBoardMessage).toBeNull();
 		expect(serialEngine.serialConnected).toBe(false);
 		expect(serialEngine.sourceMode).toBe('virtual');
 		expect(fake.closed).toBe(true);

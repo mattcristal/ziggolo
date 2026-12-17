@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BoardJourney from './BoardJourney.svelte';
 	import GlossaryTerm from './GlossaryTerm.svelte';
 	import { useEngine } from '$lib/sim/context';
 	const engine = useEngine();
@@ -106,6 +107,7 @@
 			</div>
 
 			<div class="flex flex-wrap items-center gap-1.5">
+				<BoardJourney />
 				<CopyButton label="Copy JSON" disabled={!latest} text={() => JSON.stringify(latest, null, 2)} />
 				<Button variant="outline" size="xs" onclick={downloadCsv} disabled={samples.length === 0}>
 					<DownloadIcon class="size-3" />

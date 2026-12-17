@@ -24,6 +24,7 @@ interface ModeReadings {
 	latest: TelemetrySample | null;
 	history: TelemetrySample[];
 	serialLines: SerialLine[];
+	message?: string;
 }
 
 function emptyReadings(): ModeReadings {
@@ -146,6 +147,10 @@ export class ZiggoloEngine {
 
 	public get latest(): TelemetrySample | null {
 		return this.readings.latest;
+	}
+
+	public get latestBoardMessage(): string | null {
+		return this.readings.message ?? null;
 	}
 
 	public get history(): TelemetrySample[] {
@@ -364,6 +369,7 @@ export class ZiggoloEngine {
 	public clearHistory(): void {
 		this.readings.history = [];
 		this.readings.latest = null;
+		this.readings.message = undefined;
 	}
 
 	public selectExample(id: string): void {
@@ -853,6 +859,7 @@ export class ZiggoloEngine {
 					sample.program = 'blink';
 					this.blinkSession = true;
 				}
+				this.serialReadings.message = line;
 				this.pushTelemetry(sample);
 				return;
 			} catch {

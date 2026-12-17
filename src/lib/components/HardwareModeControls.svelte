@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BoardJourney from './BoardJourney.svelte';
 	import BoardSetup from './BoardSetup.svelte';
 	import { Dialog, Popover } from 'bits-ui';
 	import { engine } from '$lib/sim/engine.svelte';
@@ -85,6 +86,7 @@
 					<UsbIcon aria-hidden="true" />
 					{engine.serialDisconnecting ? 'Disconnecting…' : engine.serialConnected ? 'Disconnect real board' : 'Connect a real board'}
 				</Button>
+				<BoardJourney />
 				{#if showSimulationControls && !engine.serialConnected}
 					<details class="border-t border-border pt-3">
 						<summary class="w-fit cursor-pointer rounded-sm font-medium hover:text-foreground">Simulation controls</summary>

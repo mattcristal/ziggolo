@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BoardJourney from './BoardJourney.svelte';
 	import { Dialog } from 'bits-ui';
 	import { useEngine } from '$lib/sim/context';
 	import type { ZiggoloEngine } from '$lib/sim/engine.svelte';
@@ -44,6 +45,7 @@
 				{:else}
 					Waiting for the next measurement…
 				{/if}
+				<BoardJourney />
 				<Dialog.Close class={buttonVariants({ variant: 'outline', class: 'mt-5' })}>Return to the simulator</Dialog.Close>
 			</div>
 		</Dialog.Content>
