@@ -25,9 +25,8 @@
 	import NightLightTrace from './NightLightTrace.svelte';
 	import ExperimentPanel from './ExperimentPanel.svelte';
 
-	let { lesson, entry = $bindable(), workshopNext, openLesson }: {
+	let { lesson, entry = $bindable(), openLesson }: {
 		lesson: Lesson;
-		workshopNext?: string;
 		entry: Progress['entries'][string];
 		openLesson: (id: string, restart?: boolean) => void;
 	} = $props();
@@ -38,8 +37,7 @@
 	let step = $derived(lesson.steps[entry.index]);
 	let component = $derived(lessonParts[lesson.id]);
 	let topic = $derived(replayTopics[lesson.id]);
-	let next = $derived(workshopNext === undefined ? journey[journey.indexOf(lesson) + 1] : journey.find(l => l.id === workshopNext));
-	let nextId = $derived(workshopNext ?? next?.id ?? '');
+	let next = $derived(journey[journey.indexOf(lesson) + 1]);
 	let choice = $state<number>();
 	let outcome = $state(initialLab());
 	let ready = $derived(step && canAdvance(step, engine, choice, outcome));
@@ -139,7 +137,7 @@
 			{#if entry.skipped}
 				<Button variant="ghost" onclick={() => entry.skipped = false}>Resume skipped {lesson.project ? 'project' : 'lesson'}</Button>
 			{:else}
-				<Button variant="ghost" onclick={() => { entry.skipped = true; openLesson(nextId); }}>Skip {lesson.project ? 'project' : 'lesson'}</Button>
+				<Button variant="ghost" onclick={() => { entry.skipped = true; openLesson(next?.id ?? ''); }}>Skip {lesson.project ? 'project' : 'lesson'}</Button>
 			{/if}
 		</div>
 	{:else}
@@ -150,20 +148,15 @@
 			<p>{discoveries[lesson.id][1]}</p>
 			{#if lesson.project}<p><strong>Try next</strong> · {lesson.project.extension}</p>{/if}
 		</div>
-		{#if workshopNext === undefined && (!next || chapterFor(next) !== chapterFor(lesson))}
-			<p class="mb-3 font-semibold">{next ? 'Up next · ' + chapterFor(next).title : 'Try your monitor with a real board'}</p>
+		{#if next && chapterFor(next) !== chapterFor(lesson)}
+			<p class="mb-3 font-semibold">Up next · {chapterFor(next).title}</p>
 		{/if}
 		<div class="flex flex-wrap gap-2">
-			{#if workshopNext === 'live'}
-				<Button class="ziggolo-primary min-h-11" href="#workshop/live">Build with real sensors</Button>
-			{:else if workshopNext === ''}
-				<Button class="ziggolo-primary min-h-11" href="#workshop">Review your workshop</Button>
-			{:else if next}
+			{#if next}
 				<Button class="ziggolo-primary min-h-11 whitespace-normal" onclick={() => openLesson(next.id)}>Next · {next.title}</Button>
 			{:else}
 				<Button class="ziggolo-primary" href="#learn">Review your progress</Button>
 			{/if}
-			{#if lesson.id === 'monitor'}<Button variant="outline" href="#workshop/live">Connect real sensors</Button>{/if}
 			<Button variant="outline" onclick={() => openLesson(lesson.id, true)}>Replay</Button>
 			<Button variant="ghost" href="#workbench">Explore in Playground</Button>
 		</div>

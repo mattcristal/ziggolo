@@ -11,9 +11,8 @@
 	import { blinkFile, boardReadings, firmwareFile, lightAddresses, weatherAddresses, steps } from '$lib/data/boardSetup';
 	import WorkbenchCanvas from './workbench/WorkbenchCanvas.svelte';
 
-	let { workshop = false, close, onConnected, restoreFocus }: {
+	let { close, onConnected, restoreFocus }: {
 		close: () => void;
-		workshop?: boolean;
 		onConnected: () => void;
 		restoreFocus: () => void;
 	} = $props();
@@ -101,7 +100,7 @@
 				<p class="text-muted-foreground">Web Serial is unavailable here. You can follow the guide, then switch to a supported desktop browser to connect.</p>
 			{/if}
 			<fieldset class="space-y-1">
-				<legend class="mb-1 font-semibold">{workshop ? 'Keep both sensors selected for the workshop' : 'What are you connecting?'}</legend>
+				<legend class="mb-1 font-semibold">What are you connecting?</legend>
 				<label class="choice"><input type="checkbox" checked={boardOnly} onchange={(event) => { light = weather = !event.currentTarget.checked; }} /> Board only · Blink LED</label>
 				<label class="choice"><input type="checkbox" bind:checked={light} /> BH1750 light sensor</label>
 				<label class="choice"><input type="checkbox" bind:checked={weather} /> BME280 weather sensor</label>
@@ -224,7 +223,7 @@
 			<Button variant="ghost" disabled={engine.serialConnecting} onclick={() => go(boardOnly && step === 3 ? 1 : second ? 2 : step - 1, step === 3 && light && weather)}>Back</Button>
 		{/if}
 		{#if step === 6 && engine.serialConnected}
-			<Button class="ziggolo-primary min-h-11" onclick={() => { close(); onConnected(); }}>{blink ? 'Open Blink LED' : workshop ? 'Test my sensors' : 'Open Dashboard'}</Button>
+			<Button class="ziggolo-primary min-h-11" onclick={() => { close(); onConnected(); }}>{blink ? 'Open Blink LED' : 'Open Dashboard'}</Button>
 		{:else if step >= 5}
 			<Button class="ziggolo-primary min-h-11" disabled={!engine.serialSupported || engine.serialConnecting} onclick={chooseBoard}><UsbIcon /> {engine.serialConnecting ? 'Connecting…' : 'Choose a USB device'}</Button>
 		{:else if step === 1 && boardOnly}

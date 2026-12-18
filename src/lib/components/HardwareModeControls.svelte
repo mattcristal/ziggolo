@@ -12,9 +12,8 @@
 	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import UsbIcon from '@lucide/svelte/icons/usb';
 
-	let { workshop = false, showSimulationControls, onConnected }: {
+	let { showSimulationControls, onConnected }: {
 		showSimulationControls: boolean;
-		workshop?: boolean;
 		onConnected: () => void;
 	} = $props();
 
@@ -128,7 +127,7 @@
 			{#await import('./BoardSetup.svelte')}
 				{@render setupStatus(false)}
 			{:then { default: BoardSetup }}
-				<BoardSetup {workshop} {onConnected} {restoreFocus} close={() => setDialogOpen(false)} />
+				<BoardSetup {onConnected} {restoreFocus} close={() => setDialogOpen(false)} />
 			{:catch}
 				{@render setupStatus(true)}
 			{/await}

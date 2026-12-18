@@ -36,12 +36,6 @@ const VIEWS: { hash: string; ready: (page: Page) => Promise<void> }[] = [
 			await expect(page.getByRole('searchbox', { name: 'Search glossary' })).toBeVisible();
 		},
 	},
-	{
-		hash: '#workshop',
-		ready: async (page) => {
-			await expect(page.getByRole('heading', { name: 'From a blinking light to live data' })).toBeVisible();
-		},
-	},
 ];
 
 for (const width of VIEWPORTS) {

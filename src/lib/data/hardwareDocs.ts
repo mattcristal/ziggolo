@@ -302,7 +302,7 @@ R 0x76 [8 bytes: P_MSB P_LSB P_XLSB T_MSB T_LSB T_XLSB H_MSB H_LSB] -> ACK`,
 			{ key: 'GPIO 21', value: 'WS2812B Data Line', note: 'GRB byte order, 1.25 µs per bit' },
 			{ key: 'Drive strength', value: '2, 4, 8 or 12 mA', note: 'These settings do not limit current. The onboard red LED has its own resistor.' }
 		],
-		wiringTitle: 'Tips for Workshop Projects',
+		wiringTitle: 'Tips for Your Projects',
 		wiringNotes: [
 			'In the dashboard example, change LUX_DARK_THRESHOLD and run the simulation to see when the color changes.',
 			pixelNote
@@ -345,7 +345,7 @@ pins.led.put(if (led_state) 1 else 0);`
 			{ key: 'USB Power', value: '5 V → 3.3 V LDO', note: 'Up to 500 mA for board + STEMMA sensors' },
 			{ key: 'HSTX Connector', value: '22-pin 0.5mm FPC', note: 'Compatible with Adafruit DVI breakout' }
 		],
-		wiringTitle: 'End-to-End Workshop Data Workflow',
+		wiringTitle: 'End-to-End Hardware Data Workflow',
 		wiringNotes: [
 			'1. Copy your dashboard settings into firmware/src/main.zig. Run zig build inside firmware to compile the board program.',
 			'2. Hold BOOTSEL, tap RESET and release BOOTSEL. Copy zig-out/firmware/ziggolo.uf2 to the RP2350 drive to replace the installed program.',

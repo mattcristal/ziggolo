@@ -137,18 +137,16 @@ test('cancelling the USB port picker leaves the learner in simulation with retry
 	await expect(choose).toBeEnabled();
 });
 
-test('Workshop real-board setup opens live sensor checks and Messages hides virtual I2C frames', async ({ page }) => {
+test('Messages hides virtual I2C frames while a real board is connected', async ({ page }) => {
 	await mockSerial(page, { t_ms: 800, lux: 42, temp_c: 19.5, hum_pct: 61, press_hpa: 1013 });
-	await page.goto('/#workshop/live');
-	await page.getByRole('button', { name: 'Start guided setup' }).click();
+	await page.goto('/#welcome');
+	await page.getByRole('button', { name: 'Connect a real board' }).click();
 	const setup = page.getByRole('dialog');
 	await setup.getByRole('button', { name: /Skip to USB/ }).click();
 	await setup.getByRole('button', { name: 'Choose a USB device' }).click();
 	await expect(setup.getByText('42.0 lux')).toBeVisible();
-	await setup.getByRole('button', { name: 'Test my sensors' }).click();
-
-	await expect(page).toHaveURL(/#workshop\/live$/);
-	await expect(page.getByText('19.5 °C')).toBeVisible();
+	await setup.getByRole('button', { name: 'Open Dashboard' }).click();
+	await expect(page.getByText('19.5 °C', { exact: true })).toBeVisible();
 
 	await page.goto('/#console/i2c');
 	await expect(page.getByText(/The I2C monitor shows messages between the virtual board and its sensors/)).toBeVisible();

@@ -36,8 +36,6 @@ The sensor measures brightness in **lux**. The board turns on the night light wh
 - **[Change the weather](https://ziggolo.vercel.app/#environment)** and watch the charts in [Dashboard](https://ziggolo.vercel.app/#dashboard). Export your measurements as CSV or JSON.
 - **[Look up a term](https://ziggolo.vercel.app/#reference)** when you come across an unfamiliar part or connection.
 
-Teaching a group? The [one-day workshop](https://ziggolo.vercel.app/#workshop) takes learners from a blinking light to a working room monitor. The [facilitator guide](./docs/workshop.md) includes a kit list, a schedule, and troubleshooting tips.
-
 ## Change how the board reacts
 
 Open the [Code Editor](https://ziggolo.vercel.app/#code) for guided practice, or choose **Full editor** to try this experiment.
@@ -65,7 +63,7 @@ Use an **Adafruit Feather RP2350 with HSTX** and a **USB-C data cable**. Open [Z
 Choose a project to get the program for your board. It comes as a file ending in `.uf2`.
 
 - **Just the board** — Choose **Connect a real board → Board only · Blink LED → Get Blink** to download `ziggolo-blink.uf2`.
-- **Room monitor** — Open **Workshop → Real board setup** for illustrated instructions and a matching download. With power disconnected, use two STEMMA QT cables to connect the Feather to the BH1750 light sensor, then the BH1750 to the BME280 weather sensor. For unmodified Adafruit sensors, use `ziggolo-23-77.uf2`.
+- **Room monitor** — Choose **Connect a real board** and keep both sensors selected for illustrated instructions and a matching download. With power disconnected, use two STEMMA QT cables to connect the Feather to the BH1750 light sensor, then the BH1750 to the BME280 weather sensor. For unmodified Adafruit sensors, use `ziggolo-23-77.uf2`.
 
 **Installing a UF2 replaces the program on the board.** Back up anything you want to keep before continuing.
 
@@ -159,7 +157,7 @@ The board sends one JSON line per reading over USB. Missing measurements appear 
 {"t_ms":4200,"temp_c":23.40,"hum_pct":46.0,"press_hpa":1015.20,"lux":640.0,"led":true,"neopixel":"#10d694","bh1750_ok":true,"bme280_ok":true}
 ```
 
-To follow the dashboard stream from another tab on the same origin, use the browser console. Keep the Playground open on a simulator tool or the Full editor for virtual readings. The virtual board pauses on Welcome, Learn, Workshop, Reference and the practice editors. Connected USB boards keep streaming across pages.
+To follow the dashboard stream from another tab on the same origin, use the browser console. Keep the Playground open on a simulator tool or the Full editor for virtual readings. The virtual board pauses on Welcome, Learn, Reference and the practice editors. Connected USB boards keep streaming across pages.
 
 ```js
 const channel = new BroadcastChannel('ziggolo-telemetry');

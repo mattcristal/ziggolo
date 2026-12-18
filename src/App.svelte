@@ -9,7 +9,6 @@
 	import { docsDialog } from '$lib/stores/docsDialog.svelte';
 	import { onboarding } from '$lib/stores/onboarding.svelte';
 	import {
-		mainSection,
 		readLastPlayground,
 		rememberRoute,
 		resolveRoute,
@@ -24,7 +23,6 @@
 	import { Button } from '$lib/components/ui/button/index.js';
 
 	let route = $state<AppRoute>();
-	let activeSection = $derived(mainSection(route));
 	let playground = $state(readLastPlayground(getStorage()));
 	let docsEverOpened = $state(false);
 	let hardwareControls = $state<HardwareModeControls>();
@@ -87,7 +85,7 @@
 		onboarding.activePopup = null;
 		docsDialog.close();
 		hardwareControls?.closeConnection();
-		const from = activeSection !== mainSection(next) && underline?.getBoundingClientRect();
+		const from = previous?.view !== next.view && underline?.getBoundingClientRect();
 		route = next;
 		if (from) void tick().then(() => slideUnderline(from));
 		rememberRoute(next, getStorage());
@@ -139,13 +137,13 @@
 				] as link (link.view)}
 					<a
 						href={link.href}
-						aria-current={activeSection === link.view ? 'page' : undefined}
-						class="relative flex min-h-11 items-center rounded-md px-1.5 text-xs min-[380px]:text-sm font-medium outline-ring hover:text-foreground focus-visible:outline-2 lg:px-3 {activeSection === link.view
+						aria-current={route?.view === link.view ? 'page' : undefined}
+						class="relative flex min-h-11 items-center rounded-md px-1.5 text-xs min-[380px]:text-sm font-medium outline-ring hover:text-foreground focus-visible:outline-2 lg:px-3 {route?.view === link.view
 							? 'font-semibold text-amber-800 dark:text-amber-300'
 							: 'text-muted-foreground'}"
 					>
 						{link.label}
-						{#if activeSection === link.view}
+						{#if route?.view === link.view}
 							<span bind:this={underline} class="absolute origin-left inset-x-1.5 bottom-0 h-0.5 rounded-full bg-amber-500 sm:inset-x-3 sm:bottom-1" aria-hidden="true"></span>
 						{/if}
 					</a>
@@ -156,12 +154,8 @@
 				{#if route?.view !== 'learn'}
 				<HardwareModeControls
 					bind:this={hardwareControls}
-					workshop={route?.view === 'workshop'}
 					showSimulationControls={route?.view === 'playground'}
-					onConnected={() => {
-						if (route?.view === 'workshop' && !engine.blinkConnected) window.location.hash = 'workshop/live';
-						else navigateTo(engine.blinkConnected ? 'code' : 'dashboard');
-					}}
+					onConnected={() => navigateTo(engine.blinkConnected ? 'code' : 'dashboard')}
 				/>
 				{/if}
 				<ThemeToggle />
@@ -190,22 +184,12 @@
 
 		{#if route?.view === 'welcome'}
 			<WelcomeScreen bind:this={mountedView} onConnect={(trigger) => hardwareControls?.openConnection(trigger)} />
-		{:else if route?.view === 'workshop' && (!route.lesson || route.lesson === 'live')}
-			{#await import('$lib/components/learning/Workshop.svelte')}
-				{@render loading()}
-			{:then { default: Workshop }}
-				{#key route.lesson}
-					<Workshop bind:this={mountedView} live={route.lesson === 'live'} onConnect={(trigger) => hardwareControls?.openConnection(trigger)} />
-				{/key}
-			{:catch}
-				{@render loadError()}
-			{/await}
-		{:else if route?.view === 'learn' || route?.view === 'workshop'}
+		{:else if route?.view === 'learn'}
 			{#await import('$lib/components/LearningWorkspace.svelte')}
 				{@render loading()}
 			{:then { default: LearningWorkspace }}
 				{#key routeHash(route)}
-					<LearningWorkspace bind:this={mountedView} initialLesson={route.lesson} workshop={route.view === 'workshop'} />
+					<LearningWorkspace bind:this={mountedView} initialLesson={route.lesson} />
 				{/key}
 			{:catch}
 				{@render loadError()}

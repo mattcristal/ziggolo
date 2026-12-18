@@ -75,7 +75,7 @@ test('Welcome defers workspace downloads and navigation focuses each heading', a
 	});
 	await page.goto('/#welcome');
 	await expect(page.locator('figure .bench-svg').first()).toBeVisible();
-	expect(requests.join('\n')).not.toMatch(/(Workspace|Workshop|BoardSetup|HardwareWorkbench|glossary)-.*\.js/);
+	expect(requests.join('\n')).not.toMatch(/(Workspace|BoardSetup|HardwareWorkbench|glossary)-.*\.js/);
 
 	const nav = page.getByRole('navigation', { name: 'Main navigation' });
 	for (const [name, heading] of [['Learn', 'Learn electronics by doing'], ['Playground', 'My Board'], ['Reference', 'Reference']]) {
@@ -107,15 +107,4 @@ test('a failed board setup download can be dismissed with Escape', async ({ page
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
 	await expect(connect).toBeFocused();
-});
-
-test('Workshop opens a lesson and returns to the plan and live setup', async ({ page }) => {
-	await page.goto('/#workshop');
-	await page.locator('a[href="#workshop/board"]').first().click();
-	await expect(page.locator('[data-view-heading]')).toBeFocused();
-	await page.getByRole('link', { name: 'Workshop plan' }).click();
-	await expect(page.getByRole('heading', { name: 'From a blinking light to live data' })).toBeFocused();
-	await page.locator('a[href="#workshop/live"]').first().click();
-	await expect(page.getByRole('heading', { name: 'Build your room monitor', level: 1 })).toBeFocused();
-	await expect(page.getByRole('button', { name: 'Start guided setup' })).toBeVisible();
 });
