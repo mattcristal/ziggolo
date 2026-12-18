@@ -152,6 +152,66 @@ describe('ZiggoloEngine', () => {
 		board.destroy();
 	});
 
+	test('idle startup defers the first virtual sample and broadcast until Playground opens', () => {
+		eng.start(false);
+		const channel = FakeBroadcastChannel.instances[0];
+		jest.advanceTimersByTime(2400);
+		expect(eng.history).toHaveLength(0);
+		expect(eng.i2cLog).toHaveLength(0);
+		expect(eng.serialLines).toHaveLength(0);
+		expect(channel.messages).toHaveLength(0);
+
+		eng.setVirtualActive(true);
+		expect(eng.history).toHaveLength(1);
+		eng.setVirtualActive(false);
+		jest.advanceTimersByTime(2400);
+		expect(channel.messages).toHaveLength(1);
+		eng.setVirtualActive(true);
+		eng.setVirtualActive(true);
+		jest.advanceTimersByTime(800);
+		expect(eng.history).toHaveLength(2);
+		expect(channel.messages).toHaveLength(2);
+	});
+
+	test('a flash completing off screen waits to sample the new program', () => {
+		eng.start();
+		eng.code = eng.code.replace('80.0;', '700.0;');
+		eng.flashAndRun();
+		eng.setVirtualActive(false);
+		jest.advanceTimersByTime(2000);
+		expect(eng.latestCycle).toBeNull();
+		expect(eng.history).toHaveLength(1);
+		eng.setVirtualActive(true);
+		expect(eng.history).toHaveLength(2);
+		expect(eng.latestCycle?.config.luxDarkThreshold).toBe(700);
+	});
+
+	test('USB keeps streaming while the Playground is idle and disconnect leaves it idle', async () => {
+		const fake = createFakeSerialPort();
+		Object.defineProperty(globalThis, 'navigator', {
+			value: { serial: { requestPort: async () => fake.port } },
+			configurable: true,
+		});
+		const board = new ZiggoloEngine();
+		try {
+			board.start(false);
+			expect(await board.connectSerial()).toBe('connected');
+			board.setVirtualActive(true);
+			board.setVirtualActive(false);
+			fake.pushLine('{"lux":123}');
+			await flushMicrotasks();
+			expect(board.latest?.lux).toBe(123);
+			expect(FakeBroadcastChannel.instances[0].messages).toHaveLength(1);
+			await board.disconnectSerial();
+			jest.advanceTimersByTime(2400);
+			expect(board.history).toHaveLength(0);
+			board.setVirtualActive(true);
+			expect(board.latest?.source).toBe('virtual');
+		} finally {
+			board.destroy();
+		}
+	});
+
 	test('learning suspends only background polling and respects a manual pause', () => {
 		eng.start();
 		eng.setLearningActive(true);

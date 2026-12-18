@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { provideEngine } from '$lib/sim/context';
+	import { ZiggoloEngine } from '$lib/sim/engine.svelte';
 	import HowItWorks from '$lib/components/HowItWorks.svelte';
 	import type { Component } from 'svelte';
 	import { Dialog } from 'bits-ui';
@@ -28,6 +30,12 @@
 		gpio: () => import('$lib/components/guides/GpioLedGuide.svelte'),
 		usb_hstx: () => import('$lib/components/guides/UsbHstxGuide.svelte')
 	};
+
+	// Reference links have no live board. Give their replays one deterministic
+	// recording without starting a polling loop or changing Playground history.
+	const reference = provideEngine(new ZiggoloEngine(true));
+	reference.env.noiseEnabled = false;
+	reference.sampleEnvironment();
 
 	let body: HTMLDivElement;
 	let discovery = $derived(discoveries[docsDialog.activeTopic]);
@@ -135,6 +143,8 @@
 							</div>
 						{:then { default: GuideComponent }}
 							<GuideComponent />
+						{:catch}
+							<p role="alert">The hardware guide could not load. Check your connection and reload the page.</p>
 						{/await}
 					</Tabs.Content>
 

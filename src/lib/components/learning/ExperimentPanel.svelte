@@ -83,9 +83,15 @@
 {#if panel === 'light' && e.bh1750Powered}
 	<LightExperiment sliderOnly={step.phase === 'Apply'} />
 {:else if panel === 'editor'}
-	<div class="overflow-x-auto">{#await import('../MicroZigEditor.svelte') then { default: MicroZigEditor }}
-		<MicroZigEditor guided />
-	{/await}</div>
+	<div class="overflow-x-auto">
+		{#await import('../MicroZigEditor.svelte')}
+			<p role="status" class="p-4">Loading code editor…</p>
+		{:then { default: MicroZigEditor }}
+			<MicroZigEditor guided />
+		{:catch}
+			<p role="alert" class="p-4">The code editor could not load. Check your connection and reload the page.</p>
+		{/await}
+	</div>
 {:else if panel && ['weather','chart','room','bus','lamp','thermometer'].includes(panel) &&
 	(panel === 'lamp' ? e.bh1750Powered : e.bme280Powered) && step.goal && !['repair','missing','configure','lamp','warning'].includes(step.goal)}
 	<div class="my-4 grid gap-4 sm:grid-cols-2">
@@ -125,7 +131,11 @@
 		{/each}
 	</ul>
 {:else if panel === 'dashboard' || panel === 'chart'}
-	{#await import('../SensorDashboard.svelte') then { default: SensorDashboard }}
+	{#await import('../SensorDashboard.svelte')}
+		<p role="status" class="p-4">Loading dashboard…</p>
+	{:then { default: SensorDashboard }}
 		<SensorDashboard compact />
+	{:catch}
+		<p role="alert" class="p-4">The dashboard could not load. Check your connection and reload the page.</p>
 	{/await}
 {/if}

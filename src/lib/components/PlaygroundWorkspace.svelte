@@ -168,8 +168,12 @@
 									<Button variant="outline" onclick={() => navigateTo('console', 'serial')}>Open Serial Console</Button>
 								</div>
 							{:else}
-								{#await import('$lib/components/I2CBusMonitor.svelte') then { default: I2CBusMonitor }}
+								{#await import('$lib/components/I2CBusMonitor.svelte')}
+									<p role="status" class="p-4">Loading I2C monitor…</p>
+								{:then { default: I2CBusMonitor }}
 									<I2CBusMonitor />
+								{:catch}
+									<p role="alert" class="p-4">The I2C monitor could not load. Check your connection and reload the page.</p>
 								{/await}
 							{/if}
 						</Tabs.Content>
@@ -179,8 +183,12 @@
 				{@render simulationNotice('Virtual environment', 'The sliders and presets change only the virtual sensors. To change a real reading, change the conditions around your physical sensors.')}
 			{:else if activePage === 'environment'}
 				<div class="flex flex-col gap-4">
-					{#await import('$lib/components/EnvironmentControls.svelte') then { default: EnvironmentControls }}
+					{#await import('$lib/components/EnvironmentControls.svelte')}
+						<p role="status" class="p-4">Loading environment controls…</p>
+					{:then { default: EnvironmentControls }}
 						<EnvironmentControls {feedback} />
+					{:catch}
+						<p role="alert" class="p-4">The environment controls could not load. Check your connection and reload the page.</p>
 					{/await}
 
 					<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/50 px-4 py-3 text-[13px] tabular-nums">

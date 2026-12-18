@@ -130,7 +130,7 @@ The board sends one JSON line per reading over USB. Missing measurements appear 
 {"t_ms":4200,"temp_c":23.40,"hum_pct":46.0,"press_hpa":1015.20,"lux":640.0,"led":true,"neopixel":"#10d694","bh1750_ok":true,"bme280_ok":true}
 ```
 
-To follow the dashboard stream from another tab on the same origin, use the browser console.
+To follow the dashboard stream from another tab on the same origin, use the browser console. Keep the Playground open on a simulator tool or the Full editor for virtual readings. The virtual board pauses on Welcome, Learn, Workshop, Reference and the practice editors. Connected USB boards keep streaming across pages.
 
 ```js
 const channel = new BroadcastChannel('ziggolo-telemetry');

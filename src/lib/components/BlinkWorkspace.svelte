@@ -26,14 +26,22 @@
 	<details class="overflow-hidden rounded-xl border">
 		<summary class="cursor-pointer p-4 font-medium">Explore Blink on a practice board</summary>
 		<p class="px-4 pb-4 text-sm text-muted-foreground">Change the delay and compare the rhythm. Your real Feather keeps running at its original speed.</p>
-		{#await import('./editor/BlinkGuide.svelte') then { default: BlinkGuide }}
+		{#await import('./editor/BlinkGuide.svelte')}
+			<p role="status" class="p-4">Loading Blink LED…</p>
+		{:then { default: BlinkGuide }}
 			<BlinkGuide />
+		{:catch}
+			<p role="alert" class="p-4">The Blink LED could not load. Check your connection and reload the page.</p>
 		{/await}
 	</details>
 	<details class="rounded-xl border">
 		<summary class="cursor-pointer p-4 font-medium">USB messages</summary>
-		{#await import('./SerialConsole.svelte') then { default: SerialConsole }}
+		{#await import('./SerialConsole.svelte')}
+			<p role="status" class="p-4">Loading Serial Console…</p>
+		{:then { default: SerialConsole }}
 			<SerialConsole />
+		{:catch}
+			<p role="alert" class="p-4">The Serial Console could not load. Check your connection and reload the page.</p>
 		{/await}
 	</details>
 </section>

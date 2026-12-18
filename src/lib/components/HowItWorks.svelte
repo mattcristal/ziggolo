@@ -35,8 +35,12 @@
 			</header>
 			<div class="p-4 sm:p-6">
 				{#if recording}
-					{#await import('./learning/CyclePlayer.svelte') then { default: CyclePlayer }}
+					{#await import('./learning/CyclePlayer.svelte')}
+						<p role="status" class="p-4">Loading cycle replay…</p>
+					{:then { default: CyclePlayer }}
 						<CyclePlayer base={recording} initialTopic={topic} />
+					{:catch}
+						<p role="alert" class="p-4">The cycle replay could not load. Check your connection and reload the page.</p>
 					{/await}
 				{:else if engine.serialConnected}
 					The real board can send sensor readings and LED states over USB. These reports, called telemetry, don’t show the comparisons, memory or messages between chips. Switch to simulation to follow a decision.

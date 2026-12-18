@@ -1,6 +1,13 @@
+import type { OnboardingStepId } from '$lib/data/onboardingSteps';
 import { Spring, prefersReducedMotion } from 'svelte/motion';
 import type { AnchorRect, WorkbenchHoverId } from '$lib/components/HardwareHoverCard.svelte';
 import { buildCableGeometry, type CableBurst } from './cableGeometry';
+
+export interface WorkbenchProps {
+	variant?: 'playground' | 'learn' | 'preview';
+	guidedStep?: OnboardingStepId;
+	setup?: { light: boolean; weather: boolean; highlight: 'kit' | 'first' | 'second' | 'buttons' };
+}
 
 export interface WorkbenchSource {
 	usbConnected?: boolean;

@@ -50,10 +50,13 @@
 		if (docsDialog.isOpen) docsEverOpened = true;
 	});
 
+	// Guided editors and lessons own separate boards. Only the full simulator polls here.
+	let virtualActive = $derived(route?.view === 'playground' &&
+		(route.page !== 'code' || coding.mode === 'full'));
+
 	$effect(() => {
-		const guided = route?.view === 'learn' || route?.view === 'workshop' ||
-			(route?.view === 'playground' && route.page === 'code' && coding.mode !== 'full');
-		untrack(() => engine.setLearningActive(guided));
+		const active = virtualActive;
+		untrack(() => engine.setVirtualActive(active));
 	});
 
 	function getStorage(): Storage | undefined {
@@ -99,7 +102,7 @@
 		const initial = resolveRoute(window.location.hash, getStorage(), onboarding.completed);
 		if (!window.location.hash) window.history.replaceState(null, '', routeHash(initial));
 		applyRoute(initial);
-		engine.start();
+		engine.start(virtualActive);
 
 		const syncRoute = () => applyRoute(resolveRoute(window.location.hash, getStorage(), onboarding.completed));
 		window.addEventListener('hashchange', syncRoute);
@@ -212,7 +215,21 @@
 </div>
 
 {#if docsEverOpened}
-	{#await import('$lib/components/HardwareDocsDialog.svelte') then { default: HardwareDocsDialog }}
+	{#await import('$lib/components/HardwareDocsDialog.svelte')}
+		<p class="fixed bottom-4 left-4 z-50 rounded-lg bg-background p-4 shadow-lg" role="status">Loading hardware guide…</p>
+	{:then { default: HardwareDocsDialog }}
 		<HardwareDocsDialog />
+	{:catch}
+		{#if docsDialog.isOpen}
+			<div class="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-lg items-center gap-3 rounded-lg border bg-background p-4 shadow-lg">
+				<p role="alert">The hardware guide could not load. Check your connection and reload the page.</p>
+				<Button variant="outline" onclick={() => {
+					docsDialog.close();
+					docsDialog.returnFocus?.focus();
+					docsDialog.returnFocus = null;
+					docsDialog.engine = undefined;
+				}}>Dismiss</Button>
+			</div>
+		{/if}
 	{/await}
 {/if}

@@ -19,8 +19,12 @@
 				</div>
 				<Dialog.Close class={buttonVariants({ variant: 'ghost', size: 'icon-lg' })} aria-label="Close core lab"><X /></Dialog.Close>
 			</header>
-			{#await import('./CoreLab.svelte') then { default: CoreLab }}
+			{#await import('./CoreLab.svelte')}
+				<p role="status" class="p-4">Loading processor lab…</p>
+			{:then { default: CoreLab }}
 				<CoreLab />
+			{:catch}
+				<p role="alert" class="p-4">The processor lab could not load. Check your connection and reload the page.</p>
 			{/await}
 		</Dialog.Content>
 	</Dialog.Portal>

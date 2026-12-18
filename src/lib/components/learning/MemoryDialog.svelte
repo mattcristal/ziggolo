@@ -21,8 +21,12 @@
 				</div>
 				<Dialog.Close class={buttonVariants({ variant: 'ghost', size: 'icon-lg' })} aria-label="Close memory lab"><X /></Dialog.Close>
 			</header>
-			{#await import('./MemoryLab.svelte') then { default: MemoryLab }}
+			{#await import('./MemoryLab.svelte')}
+				<p role="status" class="p-4">Loading memory lab…</p>
+			{:then { default: MemoryLab }}
 				<MemoryLab {zig} />
+			{:catch}
+				<p role="alert" class="p-4">The memory lab could not load. Check your connection and reload the page.</p>
 			{/await}
 		</Dialog.Content>
 	</Dialog.Portal>

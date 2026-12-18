@@ -20,9 +20,11 @@
 				<Dialog.Close aria-label="Close board lesson" class={buttonVariants({ variant: 'ghost', size: 'icon' })}><X /></Dialog.Close>
 			</header>
 			{#await import('./learning/ReadingJourney.svelte')}
-				<p class="p-6">Loading lesson…</p>
+				<p role="status" class="p-6">Loading lesson…</p>
 			{:then { default: ReadingJourney }}
 				<ReadingJourney />
+			{:catch}
+				<p role="alert" class="p-6">The lesson could not load. Check your connection and reload the page.</p>
 			{/await}
 		</Dialog.Content>
 	</Dialog.Portal>

@@ -1,6 +1,9 @@
 import { EditorDrafts, editorStorage } from '../stores/editorDrafts.svelte';
-import { inspectFirmware, parseFirmwareSource } from './firmwareParser';
-import { hexToRgb } from './metrics';
+import { inspectFirmware } from './firmwareParser';
+import { FirmwareRuntime } from './firmwareRuntime.svelte';
+import { telemetryCSV } from './telemetry';
+import { BusLog, Readings, SerialSession } from './readings.svelte';
+import { SimulationClock } from './simulationClock';
 import { FIRMWARE_EXAMPLES, OFFICE_LUX } from './presets';
 import { executeVirtualCommand } from './serialCommands';
 import { WebSerialTransport } from './serialTransport';
@@ -16,32 +19,15 @@ import type {
 	TelemetrySample,
 } from './types';
 
-const MAX_HISTORY = 120;
-const MAX_I2C_LOG = 80;
-const MAX_SERIAL_LINES = 180;
-
-interface ModeReadings {
-	latest: TelemetrySample | null;
-	history: TelemetrySample[];
-	serialLines: SerialLine[];
-	message?: string;
-}
-
-function emptyReadings(): ModeReadings {
-	return { latest: null, history: [], serialLines: [] };
-}
-
-function tryParseJsonEntries(text: string): [string, unknown][] | null {
-	if (!text.startsWith('{') || !text.endsWith('}')) return null;
-	try {
-		const obj: unknown = JSON.parse(text);
-		if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
-			return Object.entries(obj as Record<string, unknown>);
-		}
-	} catch {
-		return null;
+declare global {
+	interface Window {
+		__ziggolo: {
+			getLatest(): TelemetrySample | null;
+			getHistory(): TelemetrySample[];
+			setEnvironment(partial: Partial<EnvironmentState>): void;
+			reset(): void;
+		};
 	}
-	return null;
 }
 
 export class ZiggoloEngine {
@@ -83,24 +69,23 @@ export class ZiggoloEngine {
 	public serialConnectionLost = $state(false);
 
 	// MicroZig Firmware editor state
-	public activeExampleId = $state(FIRMWARE_EXAMPLES[0].id);
+	private readonly firmware = new FirmwareRuntime();
 	public readonly drafts: EditorDrafts;
 	public get code() { return this.drafts.code; }
 	public set code(value: string) { this.drafts.code = value; }
-	public flashedCode = $state(FIRMWARE_EXAMPLES[0].code);
-	public parsedConfig = $state<ParsedFirmwareConfig>({
-		mode: 'dashboard',
-		pollIntervalMs: 800,
-		bh1750Addr: 0x23,
-		bme280Addr: 0x76,
-		tempWarnC: 28.0,
-		luxDarkThreshold: 80.0,
-	});
+	public get activeExampleId() { return this.firmware.activeExampleId; }
+	public set activeExampleId(id: string) { this.firmware.activeExampleId = id; }
+	public get flashedCode() { return this.firmware.source; }
+	public set flashedCode(source: string) { this.firmware.source = source; }
+	public get parsedConfig() { return this.firmware.config; }
+	public set parsedConfig(config: ParsedFirmwareConfig) { this.firmware.config = config; }
 
 	// Live telemetry, I2C bus frames, and serial console
-	private virtualReadings = $state(emptyReadings());
-	private serialReadings = $state(emptyReadings());
-	public i2cLog = $state<I2CTransaction[]>([]);
+	private virtualReadings = $state.raw(new Readings());
+	private serialSession = $state.raw(new SerialSession());
+	private busLog = new BusLog();
+	public get i2cLog(): I2CTransaction[] { return this.busLog.frames; }
+	public set i2cLog(frames: I2CTransaction[]) { this.busLog.frames = frames; }
 
 	// Pure headless virtual I2C board (BH1750 + BME280 + bus protocol)
 	private board = new VirtualI2CBoard();
@@ -117,32 +102,25 @@ export class ZiggoloEngine {
 		return cycle;
 	}
 
-	private bootTimeMs = Date.now();
-	private learningActive = false;
-	private tickTimer: ReturnType<typeof setInterval> | null = null;
-	private flashTimer: ReturnType<typeof setTimeout> | null = null;
-	private scanLedTimer: ReturnType<typeof setTimeout> | null = null;
-	private i2cSeq = 1;
-	private serialSeq = 1;
+	private clock = new SimulationClock();
+	private virtualActive = true;
 	private booted = false;
 	private destroyed = false;
 	private lightExperimentActive = false;
 	private lastLightExperimentReading = $state.raw<LightExperimentReading | null>(null);
 	private broadcastChannel: BroadcastChannel | null = null;
 	private serialTransport = new WebSerialTransport();
-	private serialConnectedAt = 0;
-	private blinkSession = $state(false);
 
 	public get blinkConnected(): boolean {
-		return this.serialConnected && this.blinkSession;
+		return this.serialConnected && this.serialSession.blink;
 	}
 
 	public get serialConnected(): boolean {
 		return this.sourceMode === 'serial';
 	}
 
-	private get readings(): ModeReadings {
-		return this.serialConnected ? this.serialReadings : this.virtualReadings;
+	private get readings(): Readings {
+		return this.serialConnected ? this.serialSession : this.virtualReadings;
 	}
 
 	public get latest(): TelemetrySample | null {
@@ -150,7 +128,7 @@ export class ZiggoloEngine {
 	}
 
 	public get latestBoardMessage(): string | null {
-		return this.readings.message ?? null;
+		return this.readings.message;
 	}
 
 	public get history(): TelemetrySample[] {
@@ -168,7 +146,7 @@ export class ZiggoloEngine {
 
 	private registerWindowApi(): void {
 		if (typeof window !== 'undefined') {
-			(window as unknown as Record<string, unknown>).__ziggolo = {
+			window.__ziggolo = {
 				getLatest: () => this.latest,
 				getHistory: () => this.history,
 				setEnvironment: (partial: Partial<EnvironmentState>) => {
@@ -179,26 +157,24 @@ export class ZiggoloEngine {
 		}
 	}
 
-	public start(): void {
+	public start(virtualActive = this.virtualActive): void {
+		this.virtualActive = virtualActive;
 		this.destroyed = false;
 		if (!this.isolated && !this.broadcastChannel && typeof BroadcastChannel !== 'undefined') {
 			this.broadcastChannel = new BroadcastChannel('ziggolo-telemetry');
 		}
-		if (!this.usbConnected || this.serialConnected) {
-			return;
-		}
-		if (!this.booted) {
-			this.booted = true;
-			this.bootVirtualBoard();
-		} else if (this.sourceMode === 'virtual' && this.running && !this.bootloaderMode) {
-			this.startLoop();
-		}
+		this.resumeVirtualBoard();
+	}
+
+	private resumeVirtualBoard(): void {
+		if (!this.virtualActive || !this.usbConnected || this.serialConnected || this.firmwareStatus !== 'running') return;
+		if (!this.booted) this.bootVirtualBoard();
+		else this.startLoop();
 	}
 
 	public enterGuidedInitialState(): void {
 		if (this.serialConnected) return;
-		this.stopLoop();
-		this.clearPendingTimers();
+		this.clock.stop();
 		this.lastLightExperimentReading = null;
 		this.usbConnected = false;
 		this.cable1Connected = false;
@@ -212,7 +188,7 @@ export class ZiggoloEngine {
 		this.lastI2CError = null;
 		this.lastI2CPulseAt = 0;
 		this.lastI2CPulseTarget = 'none';
-		this.virtualReadings = emptyReadings();
+		this.virtualReadings = new Readings();
 		this.i2cLog = [];
 		this.booted = false;
 		this.board.resetAll();
@@ -261,7 +237,6 @@ export class ZiggoloEngine {
 		}
 		if (needsPowerOn) {
 			this.usbConnected = true;
-			this.booted = true;
 			this.appendSerial(
 				'sys',
 				'USB-C 5V power & STEMMA QT cables connected — powering on full Ziggolo rig.'
@@ -283,15 +258,13 @@ export class ZiggoloEngine {
 	public powerOn(): void {
 		if (this.usbConnected || this.serialConnected) return;
 		this.usbConnected = true;
-		this.booted = true;
 		this.appendSerial('sys', 'USB-C 5V power plugged into Adafruit Feather RP2350.');
 		this.bootVirtualBoard();
 	}
 
 	public powerOff(): void {
 		if (!this.usbConnected || this.serialConnected) return;
-		this.stopLoop();
-		this.clearPendingTimers();
+		this.clock.stop();
 		this.usbConnected = false;
 		this.running = false;
 		this.bootloaderMode = false;
@@ -342,20 +315,11 @@ export class ZiggoloEngine {
 	}
 
 	public get uptimeMs(): number {
-		return Math.max(0, Date.now() - this.bootTimeMs);
-	}
-
-	private nowStamp(): string {
-		const d = new Date();
-		return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+		return this.clock.uptimeMs;
 	}
 
 	public appendSerial(level: SerialLine['level'], text: string): void {
-		const jsonEntries = level === 'json' ? tryParseJsonEntries(text) : null;
-		this.readings.serialLines = [
-			...this.serialLines.slice(-(MAX_SERIAL_LINES - 1)),
-			{ id: this.serialSeq++, timestamp: this.nowStamp(), level, text, jsonEntries },
-		];
+		this.readings.append(level, text);
 	}
 
 	public clearSerial(): void {
@@ -367,9 +331,7 @@ export class ZiggoloEngine {
 	}
 
 	public clearHistory(): void {
-		this.readings.history = [];
-		this.readings.latest = null;
-		this.readings.message = undefined;
+		this.readings.clearHistory();
 	}
 
 	public selectExample(id: string): void {
@@ -452,10 +414,10 @@ export class ZiggoloEngine {
 			this.appendSerial('warn', 'Cannot reset: plug in USB-C power first.');
 			return;
 		}
-		this.clearPendingTimers();
+		this.clock.cancelPending();
 		this.resetSeq += 1;
 		if (this.bootselPressed) {
-			this.stopLoop();
+			this.clock.stopPolling();
 			this.bootloaderMode = true;
 			this.running = false;
 			this.firmwareStatus = 'bootloader';
@@ -502,26 +464,19 @@ export class ZiggoloEngine {
 		} else {
 			this.firmwareStatus = 'paused';
 			this.lastLightExperimentReading = null;
-			this.stopLoop();
+			this.clock.stopPolling();
 			this.appendSerial('sys', 'RP2350 simulation paused.');
 		}
 	}
 
 	public parseFirmwareSource(source: string): ParsedFirmwareConfig {
-		const activeEx = FIRMWARE_EXAMPLES.find((e) => e.id === this.activeExampleId);
-		return parseFirmwareSource(source, activeEx?.mode ?? 'dashboard');
+		return this.firmware.parse(source);
 	}
 
 	private applySketch(source: string): boolean {
-		const checked = inspectFirmware(source);
-		if (checked.error) {
-			this.appendSerial('error', checked.error.message + ' ' + checked.error.detail);
-			return false;
-		}
-		this.flashedCode = source;
-		this.parsedConfig = checked.config;
-		this.activeExampleId = checked.example.id;
-		return true;
+		const error = this.firmware.apply(source);
+		if (error) this.appendSerial('error', error.message + ' ' + error.detail);
+		return !error;
 	}
 
 	public flashAndRun(): void {
@@ -530,11 +485,9 @@ export class ZiggoloEngine {
 
 	private flashSource(source: string): void {
 		if (this.serialConnected || !this.applySketch(source)) return;
-		this.stopLoop();
-		this.clearPendingTimers();
+		this.clock.stop();
 		if (!this.usbConnected) {
 			this.usbConnected = true;
-			this.booted = true;
 			this.appendSerial('sys', 'USB-C 5V power connected automatically for flashing.');
 		}
 		this.bootloaderMode = false;
@@ -544,14 +497,7 @@ export class ZiggoloEngine {
 		this.appendSerial('sys', 'Simulation only • Applying preset settings to the virtual board.');
 		this.redLedOn = true;
 		this.neoPixel = { r: 247, g: 164, b: 29 };
-		this.scheduleFlash();
-	}
-
-	private scheduleFlash(): void {
-		this.flashTimer = setTimeout(() => {
-			this.flashTimer = null;
-			this.bootVirtualBoard();
-		}, 260);
+		this.clock.scheduleFlash(() => this.bootVirtualBoard());
 	}
 
 	public async runConsoleCommand(rawInput: string): Promise<void> {
@@ -566,9 +512,9 @@ export class ZiggoloEngine {
 		}
 
 		if (this.serialConnected) {
-			const session = this.serialReadings;
+			const session = this.serialSession;
 			const ok = await this.sendSerialCommand(raw);
-			if (!ok && this.serialConnected && session === this.serialReadings) {
+			if (!ok && this.serialConnected && session === this.serialSession) {
 				this.appendSerial(
 					'warn',
 					'Could not write to USB Serial port (port may be read-only or closed).'
@@ -605,15 +551,17 @@ export class ZiggoloEngine {
 	}
 
 	private bootVirtualBoard(): void {
-		this.stopLoop();
-		this.clearPendingTimers();
-		this.bootTimeMs = Date.now();
+		this.clock.stop();
+		// A flash may finish after navigation. Defer the first sample until the board is in use.
+		this.booted = this.virtualActive;
+		this.running = true;
+		this.firmwareStatus = 'running';
+		this.recording = null;
+		if (!this.virtualActive) return;
+		this.clock.resetUptime();
 		this.board.resetAll();
 		this.redLedOn = false;
 		this.lastI2CError = null;
-		this.running = true;
-		this.firmwareStatus = 'running';
-
 		this.appendSerial(
 			'info',
 			`[Simulation] Booted Adafruit Feather RP2350 | I2C1 (GP2=SDA, GP3=SCL @ 100 kHz) | Mode: ${this.parsedConfig.mode}`
@@ -623,37 +571,21 @@ export class ZiggoloEngine {
 		this.startLoop();
 	}
 
-	// Lessons run their own isolated board. Keep the Playground state and any USB session intact.
+	// Suspending the Playground must not change its power state or interrupt USB.
+	public setVirtualActive(active: boolean): void {
+		if (this.virtualActive === active) return;
+		this.virtualActive = active;
+		if (!active) this.clock.stopPolling();
+		else if (!this.destroyed) this.resumeVirtualBoard();
+	}
+
 	public setLearningActive(active: boolean): void {
-		if (this.learningActive === active) return;
-		this.learningActive = active;
-		if (active) this.stopLoop();
-		else if (this.booted && this.firmwareStatus === 'running') this.startLoop();
+		this.setVirtualActive(!active);
 	}
 
 	private startLoop(): void {
-		this.stopLoop();
-		if (this.learningActive || this.sourceMode !== 'virtual' || !this.running) return;
-		this.tickTimer = setInterval(() => {
-			this.runVirtualCycle();
-		}, this.parsedConfig.pollIntervalMs);
-	}
-
-	private stopLoop(): void {
-		if (this.tickTimer !== null) {
-			clearInterval(this.tickTimer);
-			this.tickTimer = null;
-		}
-	}
-
-	private clearPendingTimers(): void {
-		if (this.flashTimer !== null) {
-			clearTimeout(this.flashTimer);
-			this.flashTimer = null;
-		}
-		if (this.scanLedTimer !== null) {
-			clearTimeout(this.scanLedTimer);
-			this.scanLedTimer = null;
+		if (this.virtualActive && this.sourceMode === 'virtual' && this.running && !this.destroyed) {
+			this.clock.poll(this.parsedConfig.pollIntervalMs, () => this.runVirtualCycle());
 		}
 	}
 
@@ -661,8 +593,7 @@ export class ZiggoloEngine {
 		this.destroyed = true;
 		this.lightExperimentActive = false;
 		this.lastLightExperimentReading = null;
-		this.stopLoop();
-		this.clearPendingTimers();
+		this.clock.stop();
 		this.broadcastChannel?.close();
 		this.broadcastChannel = null;
 		if (this.serialConnected) {
@@ -694,13 +625,7 @@ export class ZiggoloEngine {
 		this.recording = { flashedCode: this.flashedCode, config: { ...config }, wiring: this.wiring, lightOnly, result };
 
 		if (result.transactions.length > 0) {
-			const stamped: I2CTransaction[] = result.transactions.map((tx) => ({
-				id: this.i2cSeq++,
-				bus: 'I2C1',
-				...tx,
-			}));
-			// Prepend newest frames in reverse execution order (newest first)
-			this.i2cLog = [...stamped.reverse(), ...this.i2cLog].slice(0, MAX_I2C_LOG);
+			this.busLog.append(result.transactions);
 			this.lastI2CPulseAt = nowMs;
 			this.lastI2CPulseTarget = result.pulseTarget;
 		}
@@ -723,7 +648,8 @@ export class ZiggoloEngine {
 		}
 
 		if (result.sample) {
-			this.pushTelemetry(result.sample);
+			this.virtualReadings.record(result.sample);
+			this.broadcastChannel?.postMessage(result.sample);
 		} else {
 			// Scans report addresses only. Keep earlier samples in the chart history.
 			this.virtualReadings.latest = null;
@@ -734,18 +660,8 @@ export class ZiggoloEngine {
 		}
 
 		if (result.turnOffLedAfterMs !== undefined) {
-			if (this.scanLedTimer !== null) clearTimeout(this.scanLedTimer);
-			this.scanLedTimer = setTimeout(() => {
-				this.scanLedTimer = null;
-				this.redLedOn = false;
-			}, result.turnOffLedAfterMs);
+			this.clock.scheduleLedOff(result.turnOffLedAfterMs, () => { this.redLedOn = false; });
 		}
-	}
-
-	private pushTelemetry(sample: TelemetrySample): void {
-		this.readings.latest = sample;
-		this.readings.history = [...this.history.slice(-(MAX_HISTORY - 1)), sample];
-		this.broadcastChannel?.postMessage(sample);
 	}
 
 	// --- Real Hardware Web Serial Bridge (USB-C CDC @ 115200 baud) ---
@@ -768,19 +684,16 @@ export class ZiggoloEngine {
 			const result = await this.serialTransport.connect({
 				onConnected: () => {
 					if (this.destroyed) return;
-					this.stopLoop();
-					if (this.flashTimer !== null) {
-						clearTimeout(this.flashTimer);
-						this.flashTimer = null;
-					}
-					this.serialReadings = emptyReadings();
-					this.serialConnectedAt = Date.now();
-					this.blinkSession = blinkOnly;
+					this.clock.stopPolling();
+					this.clock.cancelFlash();
+					this.serialSession = new SerialSession(blinkOnly);
 					this.sourceMode = 'serial';
 					this.appendSerial('sys', 'Real board connected at 115200 baud. Waiting for MicroZig readings.');
 				},
 				onLine: (line) => {
-					if (this.serialConnected && !this.destroyed) this.handleIncomingSerialLine(line);
+					if (!this.serialConnected || this.destroyed) return;
+					const sample = this.serialSession.receive(line);
+					if (sample) this.broadcastChannel?.postMessage(sample);
 				},
 				onDisconnected: (reason) => {
 					if (this.serialConnected) {
@@ -807,68 +720,6 @@ export class ZiggoloEngine {
 		return this.serialTransport.writeLine(command);
 	}
 
-	private handleIncomingSerialLine(line: string): void {
-		if (line.startsWith('{') && line.endsWith('}')) {
-			try {
-				const parsed = JSON.parse(line) as Record<string, unknown>;
-				this.appendSerial('json', line);
-				if (!['lux', 'temp_c', 'hum_pct', 'press_hpa', 'led', 'neopixel', 'bh1750_ok', 'bme280_ok']
-					.some((key) => Object.hasOwn(parsed, key))) return;
-
-				const rawLux =
-					typeof parsed.lux === 'number' && Number.isFinite(parsed.lux) && parsed.lux >= 0
-						? parsed.lux
-						: null;
-				const rawTemp =
-					typeof parsed.temp_c === 'number' && Number.isFinite(parsed.temp_c)
-						? parsed.temp_c
-						: null;
-				const rawHum =
-					typeof parsed.hum_pct === 'number' && Number.isFinite(parsed.hum_pct) && parsed.hum_pct >= 0 && parsed.hum_pct <= 100
-						? parsed.hum_pct
-						: null;
-				const rawPress =
-					typeof parsed.press_hpa === 'number' &&
-					Number.isFinite(parsed.press_hpa) &&
-					parsed.press_hpa > 0
-						? parsed.press_hpa
-						: null;
-
-				const bhOk = typeof parsed.bh1750_ok === 'boolean' ? parsed.bh1750_ok : rawLux !== null;
-				const bmeOk = typeof parsed.bme280_ok === 'boolean' ? parsed.bme280_ok
-					: rawTemp !== null || rawHum !== null || rawPress !== null;
-
-				const neoHex = typeof parsed.neopixel === 'string' && hexToRgb(parsed.neopixel)
-					? parsed.neopixel
-					: null;
-
-				const sample: TelemetrySample = {
-					t_ms: typeof parsed.t_ms === 'number' ? parsed.t_ms : Date.now() - this.serialConnectedAt,
-					timestamp: Date.now(),
-					temp_c: bmeOk ? rawTemp : null,
-					hum_pct: bmeOk ? rawHum : null,
-					press_hpa: bmeOk ? rawPress : null,
-					lux: bhOk ? rawLux : null,
-					led: typeof parsed.led === 'boolean' ? parsed.led : null,
-					neopixel: neoHex,
-					source: 'serial',
-					bh1750_ok: bhOk,
-					bme280_ok: bmeOk,
-				};
-				if (parsed.program === 'blink' && sample.led !== null) {
-					sample.program = 'blink';
-					this.blinkSession = true;
-				}
-				this.serialReadings.message = line;
-				this.pushTelemetry(sample);
-				return;
-			} catch {
-				// Fall through to plain serial line
-			}
-		}
-		this.appendSerial('rx', line);
-	}
-
 	public async disconnectSerial(): Promise<void> {
 		if (!this.serialConnected || this.serialDisconnecting) return;
 		this.serialDisconnecting = true;
@@ -887,28 +738,14 @@ export class ZiggoloEngine {
 		if (reason) this.appendSerial('warn', `Web Serial: ${reason}`);
 		this.appendSerial('sys', 'Real board disconnected. Switched back to Virtual Feather RP2350.');
 		if (this.firmwareStatus === 'flashing') {
-			this.scheduleFlash();
-		} else if (this.usbConnected && this.running && !this.bootloaderMode) {
-			this.startLoop();
+			this.clock.scheduleFlash(() => this.bootVirtualBoard());
+		} else {
+			this.resumeVirtualBoard();
 		}
 	}
 
 	public exportCSV(): string {
-		const header = 'timestamp_iso,t_ms,source,temp_c,hum_pct,press_hpa,lux,led,neopixel\n';
-		const rows = this.history.map((s) =>
-			[
-				new Date(s.timestamp).toISOString(),
-				s.t_ms,
-				s.source,
-				s.temp_c ?? '',
-				s.hum_pct ?? '',
-				s.press_hpa ?? '',
-				s.lux ?? '',
-				s.led,
-				s.neopixel,
-			].join(',')
-		);
-		return header + rows.join('\n');
+		return telemetryCSV(this.history);
 	}
 }
 
