@@ -22,6 +22,7 @@
 	}: Props = $props();
 </script>
 
+<g>
 <g
 	class="clickable-cable"
 	role="button"
@@ -178,16 +179,16 @@
 			</g>
 		{/key}
 	{/if}
-
+</g>
 	<text
 		x="-40"
 		y={geom.labelY.toFixed(1)}
 		text-anchor="middle"
-		class="cable-tag {connected ? '' : 'err'}"
+		class="cable-tag pointer-events-none {connected ? '' : 'err'}"
 	>
 		{connected ? 'USB-C 5V' : 'POWER OFF'}
 	</text>
-	<text x="-40" y={(geom.labelY + 13).toFixed(1)} text-anchor="middle" class="cable-sub">
+	<text x="-40" y={(geom.labelY + 13).toFixed(1)} text-anchor="middle" class="cable-sub pointer-events-none">
 		{connected ? 'Click to unplug' : 'Click to plug in'}
 	</text>
 </g>

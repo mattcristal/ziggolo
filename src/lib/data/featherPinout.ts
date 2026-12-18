@@ -374,7 +374,7 @@ export const BOTTOM_HEADER_PINS: readonly FeatherPinSpec[] = [
 	{
 		id: 'pin_3v_aux',
 		label: '3V',
-		title: 'Second 3.3 V supply pin',
+		title: '3V — Second 3.3 V supply pin',
 		subtitle: 'Connected to the same supply as the adjacent 3V pin',
 		badge: 'Power · 3.3 V',
 		category: 'power',

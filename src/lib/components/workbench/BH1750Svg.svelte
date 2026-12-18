@@ -80,6 +80,9 @@
 				? `rgb(${Math.round(50 + luxIntensity * 205)}, ${Math.round(55 + luxIntensity * 175)}, ${Math.round(45 + luxIntensity * 70)})`
 				: '#1e293b'}
 		/>
+		<text x="0" y="28" text-anchor="middle" class="chip-title">BH1750</text>
+	</g>
+	<g transform="translate(72, 62)" class="pointer-events-none" aria-hidden="true">
 		<g transform="translate(18, -15)">
 			<circle cx="0" cy="0" r="5.5" fill="#facc15" />
 			<text
@@ -94,7 +97,6 @@
 				i
 			</text>
 		</g>
-		<text x="0" y="28" text-anchor="middle" class="chip-title">BH1750</text>
 		<text x="0" y="40" text-anchor="middle" class="sensor-readout lux">
 			{engine.bh1750Powered
 				? `${(engine.latest?.lux ?? engine.env.lux).toFixed(0)} lx`
@@ -108,7 +110,7 @@
 		transform="translate(72, 126)"
 		role="button"
 		tabindex="0"
-		aria-label="Toggle BH1750 I2C Address jumper"
+		aria-label="I2C 0x{engine.bh1750Address.toString(16).toUpperCase()} — Toggle BH1750 I2C Address jumper"
 		onclick={() => engine.toggleBH1750Address()}
 		onkeydown={(e) => activateOnKey(e, () => engine.toggleBH1750Address())}
 		{...hoverHandlers('bh1750_addr')}

@@ -167,7 +167,7 @@
 		transform="translate(56, 78)"
 		role="button"
 		tabindex="0"
-		aria-label="Open Red LED and NeoPixel GPIO documentation"
+		aria-label="LED GP7 — open Red LED and NeoPixel GPIO documentation"
 		onclick={() => openDoc('gpio')}
 		onkeydown={(e) => activateOnKey(e, () => openDoc('gpio'))}
 		{...hoverHandlers('led_gp7')}
@@ -191,7 +191,7 @@
 		transform="translate(96, 78)"
 		role="button"
 		tabindex="0"
-		aria-label="Open RGB NeoPixel documentation"
+		aria-label="NEO GP21 — open RGB NeoPixel documentation"
 		onclick={() => openDoc('gpio')}
 		onkeydown={(e) => activateOnKey(e, () => openDoc('gpio'))}
 		{...hoverHandlers('neopixel')}
@@ -314,6 +314,9 @@
 			{/key}
 		{/if}
 		<circle cx="-24" cy="-24" r="2.2" fill="#94a3b8" />
+		<text x="0" y="-6" text-anchor="middle" class="chip-title">RP2350</text>
+	</g>
+	<g transform="translate(178, 96)" class="pointer-events-none" aria-hidden="true">
 		<g transform="translate(24, -24)">
 			<circle cx="0" cy="0" r="6.5" fill="#f59e0b" />
 			<text
@@ -328,7 +331,6 @@
 				i
 			</text>
 		</g>
-		<text x="0" y="-6" text-anchor="middle" class="chip-title">RP2350</text>
 		<text x="0" y="8" text-anchor="middle" class="chip-sub">Cortex-M33</text>
 		<text x="0" y="20" text-anchor="middle" class="chip-sub">
 			{engine.usbConnected ? 'MicroZig' : 'NO POWER'}
@@ -532,7 +534,7 @@
 		transform="translate(314, 62)"
 		role="button"
 		tabindex="0"
-		aria-label="Open STEMMA QT and I2C bus documentation"
+		aria-label="STEMMA QT I2C1 — open STEMMA QT and I2C bus documentation"
 		onclick={() => openDoc('i2c')}
 		onkeydown={(e) => activateOnKey(e, () => openDoc('i2c'))}
 		{...hoverHandlers('i2c')}
@@ -548,7 +550,8 @@
 			stroke-width="1.4"
 		/>
 		<rect x="12" y="5" width="18" height="26" rx="2" fill="#0f172a" />
-		<text x="-8" y="14" text-anchor="end" class="tiny-silk">STEMMA</text>
-		<text x="-8" y="26" text-anchor="end" class="tiny-silk">QT I2C1</text>
+		<text x="-8" text-anchor="end" class="tiny-silk">
+			<tspan x="-8" y="14">STEMMA</tspan>{' '}<tspan x="-8" y="26">QT I2C1</tspan>
+		</text>
 	</g>
 </g>

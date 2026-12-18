@@ -71,8 +71,8 @@
 				<Badge
 					variant="outline"
 					class="font-mono text-[11px] {engine.sourceMode === 'serial'
-						? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-						: 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300'}"
+						? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+						: 'border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300'}"
 				>
 					{engine.sourceMode === 'serial' ? 'Physical sensor readings' : 'Simulated sensor readings'}
 				</Badge>

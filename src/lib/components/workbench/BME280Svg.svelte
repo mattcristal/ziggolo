@@ -63,6 +63,9 @@
 			stroke-width="1.4"
 		/>
 		<circle cx="6" cy="-6" r="2.6" fill="#0f172a" />
+		<text x="0" y="28" text-anchor="middle" class="chip-title">BME280</text>
+	</g>
+	<g transform="translate(82, 58)" class="pointer-events-none" aria-hidden="true">
 		<g transform="translate(15, -15)">
 			<circle cx="0" cy="0" r="5.5" fill="#10d694" />
 			<text
@@ -77,7 +80,6 @@
 				i
 			</text>
 		</g>
-		<text x="0" y="28" text-anchor="middle" class="chip-title">BME280</text>
 		<text x="0" y="42" text-anchor="middle" class="sensor-readout env">
 			{#if engine.bme280Powered}
 				{(engine.latest?.temp_c ?? engine.env.tempC).toFixed(1)}°C ·
@@ -99,7 +101,7 @@
 		transform="translate(82, 128)"
 		role="button"
 		tabindex="0"
-		aria-label="Toggle BME280 SDO I2C address jumper"
+		aria-label="I2C 0x{engine.bme280Address.toString(16).toUpperCase()} — Toggle BME280 SDO I2C address jumper"
 		onclick={() => engine.toggleBME280Address()}
 		onkeydown={(e) => activateOnKey(e, () => engine.toggleBME280Address())}
 		{...hoverHandlers('bme280_addr')}

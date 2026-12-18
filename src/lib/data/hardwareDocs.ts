@@ -58,7 +58,7 @@ export const HARDWARE_DOC_TOPICS: HardwareDocTopic[] = [
 		title: 'RP2350 Dual-Core Microcontroller',
 		subtitle: 'The chip that runs the program on the Adafruit Feather',
 		badge: 'Microcontroller',
-		accentClass: 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+		accentClass: 'border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300',
 		summary: 'The RP2350 combines a processor, working memory and circuits that connect to devices. The Feather board connects this chip to lights, power and USB.',
 		stats: Object.values(rpStats),
 		highlights: Object.values(rpDetails),
@@ -97,7 +97,7 @@ i2c1.apply(.{ .clock_config = rp2xxx.clock_config, .baud_rate = 100_000 });`
 		title: 'BH1750 Digital Ambient Light Sensor',
 		subtitle: 'Adafruit ADA-4681 · STEMMA QT / Qwiic Photodiode IC',
 		badge: 'I2C · 0x23 / 0x5C',
-		accentClass: 'border-yellow-500/35 bg-yellow-500/10 text-yellow-700 dark:text-yellow-300',
+		accentClass: 'border-yellow-500/35 bg-yellow-500/10 text-yellow-800 dark:text-yellow-300',
 		summary:
 			'The ROHM BH1750FVI converts visible light hitting its photodiode into a calibrated 16-bit digital illuminance value in Lux (lx). Unlike raw photoresistors on an analog ADC pin, it handles amplification, temperature stability, and 50/60 Hz fluorescent flicker rejection on-chip.',
 		stats: [
@@ -157,7 +157,7 @@ const lux: f32 = @as(f32, @floatFromInt(raw)) / 1.2;`,
 		title: 'Bosch BME280 Temperature, Humidity & Pressure',
 		subtitle: 'Precision 3-in-1 Environmental Sensor · STEMMA QT',
 		badge: 'I2C · 0x76 / 0x77',
-		accentClass: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+		accentClass: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
 		summary:
 			'The Bosch BME280 packs three MEMS sensing elements inside a tiny metal lid: temperature, relative humidity, and barometric pressure. It also stores factory calibration coefficients in non-volatile memory and includes an on-chip IIR filter to clean noisy readings before they leave the sensor.',
 		stats: [
@@ -222,7 +222,7 @@ try i2c1.write_then_read_blocking(addr, &.{0xF7}, &raw, .from_ms(10));`,
 		title: 'STEMMA QT / Qwiic & the I2C Bus',
 		subtitle: 'Solderless 4-Wire Daisy-Chain Sensor Networking',
 		badge: '100 kHz · 2-Wire Data',
-		accentClass: 'border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+		accentClass: 'border-sky-500/35 bg-sky-500/10 text-sky-800 dark:text-sky-300',
 		summary:
 			'I2C (Inter-Integrated Circuit) lets one microcontroller talk to dozens of smart sensors using just two shared signal wires—SDA (Data) and SCL (Clock). STEMMA QT / Qwiic standardizes the connector (JST-SH 4-pin), voltage (3.3 V), and wire colors so you can snap sensors together with zero soldering.',
 		stats: [
@@ -275,7 +275,7 @@ R 0x76 [8 bytes: P_MSB P_LSB P_XLSB T_MSB T_LSB T_XLSB H_MSB H_LSB] -> ACK`,
 		title: 'Onboard Status Indicators (GP7 & GP21)',
 		subtitle: 'Direct Digital GPIO & Addressable WS2812B RGB Feedback',
 		badge: 'GPIO · Output',
-		accentClass: 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+		accentClass: 'border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-300',
 		summary:
 			'The Feather has a red LED and a programmable color LED. The red one responds to a single high or low signal. The color LED needs a sequence of timed pulses.',
 		stats: [
@@ -318,7 +318,7 @@ pins.led.put(if (led_state) 1 else 0);`
 		title: 'USB-C Telemetry & 22-Pin HSTX Port',
 		subtitle: 'Power, Flashing, Web Serial Streaming & High-Speed Display Output',
 		badge: 'USB-C · GP12..19',
-		accentClass: 'border-purple-500/35 bg-purple-500/10 text-purple-700 dark:text-purple-300',
+		accentClass: 'border-purple-500/35 bg-purple-500/10 text-purple-800 dark:text-purple-300',
 		summary:
 			'USB-C supplies power and carries firmware updates or serial readings. The 22-pin connector on the back of the Feather carries high-speed display signals with suitable firmware.',
 		stats: [

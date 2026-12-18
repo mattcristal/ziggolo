@@ -57,7 +57,7 @@
 				EditorState.tabSize.of(4), indentUnit.of('    '), bracketMatching(), history(), drawSelection(),
 				search({ top: true }), ranges,
 				EditorView.contentAttributes.of({ 'aria-label': 'MicroZig source code', 'aria-describedby': 'editor-keys',
-					autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }),
+					tabindex: '0', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }),
 				keymap.of([{ key: 'Mod-Enter', run }, { key: 'Mod-s', run }, indentWithTab,
 					...searchKeymap, ...historyKeymap,
 					{ key: 'Escape', run: view => { simplifySelection(view); return temporarilySetTabFocusMode(view); } },
