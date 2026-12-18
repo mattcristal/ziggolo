@@ -30,5 +30,22 @@
 			</li>
 		{/each}
 	</ul>
+	<section class="mt-10 max-w-prose" aria-labelledby="uf2-title">
+		<h2 id="uf2-title" class="text-2xl font-bold tracking-tight">UF2</h2>
+		<p class="mt-2 leading-relaxed text-muted-foreground">
+			A <code>.uf2</code> file contains a program ready to install on a microcontroller.
+			UF2 stands for USB Flashing Format. Copying a UF2 file to the board in bootloader mode
+			writes the program to its built-in storage. This is called flashing.
+		</p>
+		<h3 class="mt-5 font-semibold">Install a UF2 on the Feather RP2350</h3>
+		<ol class="mt-2 list-decimal space-y-2 pl-5 text-muted-foreground">
+			<li>Connect the Feather to your computer with a USB data cable.</li>
+			<li>Hold <strong>BOOTSEL</strong>, tap <strong>RESET</strong>, then release <strong>BOOTSEL</strong>. A drive named <strong>RP2350</strong> appears.</li>
+			<li>Copy a <code>.uf2</code> file built for the Feather RP2350 to that drive. The board replaces its current program, restarts and runs the new one. The drive disappears when the board restarts.</li>
+		</ol>
+		<p class="mt-4 text-sm">
+			<a href="https://learn.adafruit.com/adafruit-feather-rp2350/overview" class="font-medium text-amber-800 underline underline-offset-4 dark:text-amber-300">Adafruit Feather RP2350 documentation</a>
+		</p>
+	</section>
 	<Glossary bind:this={glossary} {term} />
 </section>
