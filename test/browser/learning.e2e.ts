@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('a learner can retry a prediction, resume after reload and finish the first lesson', async ({ page }) => {
 	await page.goto('/#welcome');
-	await page.getByRole('link', { name: 'Learn', exact: true }).click();
+	await page.getByRole('main').getByRole('link', { name: 'Learn', exact: true }).click();
 	await page.getByRole('link', { name: 'Start your first lesson' }).click();
 	const next = page.getByRole('button', { name: 'Continue', exact: true });
 	await next.click();

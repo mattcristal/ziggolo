@@ -123,7 +123,7 @@
 		main.focus();
 	}}>Skip to content</a>
 	<header class="@max-[19rem]/app:static sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-md">
-		<div class="mx-auto grid w-full @max-[19rem]/app:flex @max-[19rem]/app:flex-wrap max-w-[1480px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 pt-2 {route?.view === 'welcome' ? 'pb-2' : ''} md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-x-4 sm:px-6 md:py-2">
+		<div class="mx-auto grid w-full @max-[19rem]/app:flex @max-[19rem]/app:flex-wrap max-w-[1480px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 pt-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-x-4 sm:px-6 md:py-2">
 			<a href="#welcome" aria-label="Ziggolo welcome" class="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg text-base font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-ring sm:text-lg">
 				<span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-zinc-950">
 					<ZapIcon class="size-4 fill-current" aria-hidden="true" />
@@ -131,28 +131,26 @@
 				Ziggolo
 			</a>
 
-			{#if route?.view !== 'welcome'}
-				<nav aria-label="Main navigation" class="col-span-2 row-start-2 flex flex-wrap items-center gap-1 md:col-span-1 md:col-start-2 md:row-start-1 sm:gap-2">
-					{#each [
-						{ label: 'Learn', view: 'learn', href: '#learn' },
-						{ label: 'Playground', view: 'playground', href: routeHash(playground) },
-						{ label: 'Reference', view: 'reference', href: '#reference' },
-					] as link (link.view)}
-						<a
-							href={link.href}
-							aria-current={activeSection === link.view ? 'page' : undefined}
-							class="relative flex min-h-11 items-center rounded-md px-1.5 text-xs min-[380px]:text-sm font-medium outline-ring hover:text-foreground focus-visible:outline-2 lg:px-3 {activeSection === link.view
-								? 'font-semibold text-amber-800 dark:text-amber-300'
-								: 'text-muted-foreground'}"
-						>
-							{link.label}
-							{#if activeSection === link.view}
-								<span bind:this={underline} class="absolute origin-left inset-x-1.5 bottom-0 h-0.5 rounded-full bg-amber-500 sm:inset-x-3 sm:bottom-1" aria-hidden="true"></span>
-							{/if}
-						</a>
-					{/each}
-				</nav>
-			{/if}
+			<nav aria-label="Main navigation" class="col-span-2 row-start-2 flex flex-wrap items-center gap-1 md:col-span-1 md:col-start-2 md:row-start-1 sm:gap-2">
+				{#each [
+					{ label: 'Learn', view: 'learn', href: '#learn' },
+					{ label: 'Playground', view: 'playground', href: routeHash(playground) },
+					{ label: 'Reference', view: 'reference', href: '#reference' },
+				] as link (link.view)}
+					<a
+						href={link.href}
+						aria-current={activeSection === link.view ? 'page' : undefined}
+						class="relative flex min-h-11 items-center rounded-md px-1.5 text-xs min-[380px]:text-sm font-medium outline-ring hover:text-foreground focus-visible:outline-2 lg:px-3 {activeSection === link.view
+							? 'font-semibold text-amber-800 dark:text-amber-300'
+							: 'text-muted-foreground'}"
+					>
+						{link.label}
+						{#if activeSection === link.view}
+							<span bind:this={underline} class="absolute origin-left inset-x-1.5 bottom-0 h-0.5 rounded-full bg-amber-500 sm:inset-x-3 sm:bottom-1" aria-hidden="true"></span>
+						{/if}
+					</a>
+				{/each}
+			</nav>
 
 			<div class="col-start-2 row-start-1 flex items-center justify-end gap-1.5 md:col-start-3 sm:gap-2">
 				{#if route?.view !== 'learn'}

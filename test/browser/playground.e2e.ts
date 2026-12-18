@@ -49,7 +49,7 @@ test('virtual polling waits for Playground and pauses on Reference', async ({ pa
 	const count = () => page.evaluate(() => window.__ziggolo.getHistory().length);
 	await page.clock.fastForward(3000);
 	expect(await count()).toBe(0);
-	await page.getByRole('link', { name: 'Learn', exact: true }).click();
+	await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Learn', exact: true }).click();
 	await page.getByRole('link', { name: 'Playground' }).click();
 	await expect(page.getByRole('heading', { name: 'My Board' })).toBeVisible();
 	expect(await count()).toBeGreaterThan(0);
