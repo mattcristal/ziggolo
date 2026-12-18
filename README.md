@@ -1,4 +1,19 @@
-[![Ziggolo’s virtual workbench with a Feather RP2350 connected to light and weather sensors](./docs/ziggolo-banner.jpg)](https://ziggolo.vercel.app/)
+<p align="center">
+  <a href="https://ziggolo.vercel.app/"><img src="./docs/ziggolo-banner.jpg" alt="Ziggolo’s virtual workbench with a Feather RP2350 connected to light and weather sensors" /></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/mattcristal/ziggolo/actions/workflows/post-merge.yml"><img src="https://img.shields.io/github/actions/workflow/status/mattcristal/ziggolo/post-merge.yml?branch=main&style=flat-square&logo=githubactions&logoColor=F7A41D&labelColor=1E1E26&label=browser%20tests" alt="Browser tests" /></a>
+  <a href="https://github.com/mattcristal/ziggolo/actions/workflows/firmware.yml"><img src="https://img.shields.io/github/actions/workflow/status/mattcristal/ziggolo/firmware.yml?branch=main&style=flat-square&logo=zig&logoColor=F7A41D&labelColor=1E1E26&label=firmware" alt="Firmware build and tests" /></a>
+  <a href="https://ziggolo.vercel.app/"><img src="https://img.shields.io/website?url=https%3A%2F%2Fziggolo.vercel.app&style=flat-square&logo=vercel&logoColor=F7A41D&labelColor=1E1E26&label=demo&up_message=live&down_message=offline" alt="Live demo" /></a>
+  <br />
+  <a href="https://ziglang.org/"><img src="https://img.shields.io/badge/zig-0.17.1-F7A41D?style=flat-square&logo=zig&logoColor=F7A41D&labelColor=1E1E26" alt="Zig 0.17.1" /></a>
+  <a href="https://microzig.tech/"><img src="https://img.shields.io/badge/microzig-0.17.46-F7A41D?style=flat-square&labelColor=1E1E26" alt="MicroZig 0.17.46" /></a>
+  <a href="https://svelte.dev/"><img src="https://img.shields.io/badge/svelte-5-F7A41D?style=flat-square&logo=svelte&logoColor=F7A41D&labelColor=1E1E26" alt="Svelte 5" /></a>
+  <a href="./tsconfig.json"><img src="https://img.shields.io/badge/typescript-strict-F7A41D?style=flat-square&logo=typescript&logoColor=F7A41D&labelColor=1E1E26" alt="TypeScript strict" /></a>
+  <a href="https://bun.sh/"><img src="https://img.shields.io/badge/bun-1.4%2B-F7A41D?style=flat-square&logo=bun&logoColor=F7A41D&labelColor=1E1E26" alt="Bun 1.4+" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-F7A41D?style=flat-square&labelColor=1E1E26" alt="MIT License" /></a>
+</p>
 
 # Ziggolo
 
