@@ -38,6 +38,9 @@ jobs:
       - run: zig test src/status.zig
         working-directory: firmware
       - name: Build Blink and all four sensor configurations
+        # Exercise -Dblink before Zig has cached the RP2350 board package.
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ runner.temp }}/ziggolo-firmware-cache
         run: |
           # Keep checked-in files out of the generated downloads.
           mv public/firmware "$RUNNER_TEMP/checked-in-firmware"
