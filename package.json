@@ -10,11 +10,14 @@
     "build": "bun --bun vite build",
     "preview": "bun --bun vite preview",
     "check": "bun --bun svelte-check --tsconfig ./tsconfig.json",
-    "test": "bun test"
+    "test": "bun test",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@lightpanda/browser": "^2.0.3",
+    "@playwright/test": "^1.66.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@tsconfig/svelte": "^5.0.9",

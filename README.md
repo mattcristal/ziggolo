@@ -76,11 +76,28 @@ Open the local address printed by Vite. You only need Zig if you want to build t
 | Command | What it does |
 | --- | --- |
 | `bun run check` | Check Svelte and TypeScript |
-| `bun test` | Run the automated tests |
+| `bun test` | Run the unit tests |
+| `bun run test:browser` | Build and test the site with Chromium and Lightpanda |
 | `bun run build` | Build the site in `dist/` |
 | `bun run preview` | Preview the production build locally |
 
 To enable the optional [Git hooks](./prek.toml), install [prek](https://prek.j178.dev/) and run `prek install`. Run `prek run --all-files` to check the whole repository.
+
+### Run the browser tests
+
+Use Node.js 22.23.4 or newer alongside Bun. On macOS or Linux (glibc) with an arm64 or x64 processor, `bun install` includes the Lightpanda binary. Install Playwright’s headless Chromium once, then run the suite.
+
+```bash
+bunx playwright install chromium --only-shell
+bun run test:browser
+```
+
+[Playwright](https://playwright.dev/) starts a fresh production preview on `127.0.0.1:4173` and shuts it down after the tests. Leave that port free. The tests use virtual hardware and isolated browser sessions.
+
+- `bun run test:browser --project=lightpanda` runs quick checks of navigation, interactive controls and glossary links using a local [Lightpanda](https://lightpanda.io/docs/usage/cdp/playwright) process.
+- `bun run test:browser --project=chromium` checks lesson progress, editor playback, sensor wiring, responsive layouts and Dashboard recovery. Failed tests save screenshots and traces in `test-results/`. Open a trace with `bunx playwright show-trace <path-to-trace.zip>`.
+
+Add browser tests under [test/browser](./test/browser/) using the `.e2e.ts` suffix so Bun’s unit test runner leaves them to Playwright.
 
 ### Build the firmware
 

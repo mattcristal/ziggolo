@@ -41,7 +41,7 @@
 	}
 	$effect(() => {
 		if (!playing) return;
-		if (end) {
+		if (index === recording.steps.length - 1) {
 			playing = false;
 			return;
 		}
