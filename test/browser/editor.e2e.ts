@@ -31,6 +31,94 @@ test('flashing an edited darkness limit changes the virtual LED and preserves th
 	await expect(page.getByText('Board uses 80 lux')).toBeVisible();
 });
 
+test('Blink LED template cards open the chosen template in Full editor', async ({ page }) => {
+	await page.goto('/#code');
+	await expect(page.getByRole('button', { name: 'Blink LED' })).toHaveAttribute('aria-pressed', 'true');
+	await page.getByRole('button', { name: /Find connected sensors/ }).click();
+	await expect(page.getByRole('button', { name: 'Full editor' })).toHaveAttribute('aria-pressed', 'true');
+	const source = page.getByRole('textbox', { name: 'MicroZig source code' });
+	await expect(source).toContainText('STEMMA QT I2C1 Bus Scanner');
+	await expect(source).toContainText('POLL_INTERVAL_MS: u32 = 1600');
+});
+
+test('Guided coding validates edits, completes challenge 1 and persists progress', async ({ page }) => {
+	await page.goto('/#code');
+	await page.getByRole('button', { name: 'Guided coding' }).click();
+	await expect(page.getByRole('heading', { name: 'Change the darkness limit' })).toBeVisible();
+
+	const input = page.getByRole('textbox', { name: 'LUX_DARK_THRESHOLD' });
+	const run = page.getByRole('button', { name: 'Run program' });
+	const next = page.getByRole('button', { name: 'Continue' });
+	await expect(run).toBeDisabled();
+
+	await input.fill('abc');
+	await expect(page.getByRole('alert')).toBeVisible();
+	await page.getByRole('button', { name: 'Purple', exact: true }).click();
+	await expect(run).toBeDisabled();
+
+	const hint = page.getByRole('button', { name: 'Hint' });
+	await hint.click();
+	await expect(hint).toHaveAttribute('aria-expanded', 'true');
+	await expect(page.getByText(/Compare 640 with 700/)).toBeVisible();
+
+	await page.getByRole('button', { name: 'Reset code' }).click();
+	await expect(input).toHaveValue('80.0');
+	await expect(page.getByRole('alert')).toBeHidden();
+
+	await input.fill('700');
+	await page.getByRole('button', { name: 'Purple', exact: true }).click();
+	await run.click();
+	await expect(page.getByText('Challenge complete')).toBeVisible();
+	await expect(next).toBeEnabled();
+
+	await next.click();
+	await expect(page.getByRole('heading', { name: 'Change how often the board checks the sensors' })).toBeFocused();
+
+	await page.reload();
+	await expect(page.getByRole('button', { name: 'Guided coding' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('heading', { name: 'Change how often the board checks the sensors' })).toBeVisible();
+
+	await page.goto('/#learn');
+	await expect(page.getByRole('link', { name: 'Guided coding · 1/5 challenges completed' })).toBeVisible();
+});
+
+test('completing the final guided challenge transfers code to Full editor and guards overwrites', async ({ page }) => {
+	await page.goto('/#welcome');
+	await page.evaluate(() => {
+		localStorage.setItem('ziggolo:guided-editor:v1', JSON.stringify({ mode: 'guided', index: 4, drafts: [] }));
+	});
+	await page.goto('/#code');
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'Build a smart room indicator' })).toBeVisible();
+
+	await page.getByRole('textbox', { name: 'LUX_DARK_THRESHOLD' }).fill('400');
+	await page.getByRole('textbox', { name: 'TEMP_WARN_C' }).fill('30');
+	await page.getByRole('button', { name: 'Red', exact: true }).click();
+	await page.getByRole('button', { name: 'Run program' }).click();
+	await page.getByRole('button', { name: /^Night/ }).click();
+	await page.getByRole('button', { name: /^Warm room/ }).click();
+	await expect(page.getByText('Challenge complete')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page.getByText(/All five challenges complete/)).toBeVisible();
+	await page.getByRole('button', { name: 'Continue in full editor' }).click();
+
+	await expect(page.getByRole('button', { name: 'Full editor' })).toHaveAttribute('aria-pressed', 'true');
+	const source = page.getByRole('textbox', { name: 'MicroZig source code' });
+	await expect(source).toContainText('LUX_DARK_THRESHOLD: f32 = 400;');
+	await expect(source).toContainText('TEMP_WARN_C: f32 = 30;');
+
+	await page.getByRole('button', { name: 'Guided coding' }).click();
+	let dialogMessage = '';
+	page.once('dialog', async (dialog) => {
+		dialogMessage = dialog.message();
+		await dialog.dismiss();
+	});
+	await page.getByRole('button', { name: 'Continue in full editor' }).click();
+	expect(dialogMessage).toContain('Replace your previous guided copy?');
+	await expect(page.getByRole('button', { name: 'Guided coding' })).toHaveAttribute('aria-pressed', 'true');
+});
+
 test.describe('mobile editor', () => {
 	test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 

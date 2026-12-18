@@ -51,3 +51,89 @@ test('lesson progress and Playground wiring stay independent across workspace sw
 	await playground.click();
 	await expect(cable).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('interactive memory, dual-core and hardware-helper labs unlock Continue only after verification', async ({ page }) => {
+	await page.clock.install();
+	await page.goto('/#learn/remember');
+	const next = page.getByRole('button', { name: 'Continue', exact: true });
+	await next.click();
+	await page.getByRole('button', { name: 'Working memory' }).click();
+	await next.click();
+	await expect(next).toBeDisabled();
+
+	await page.getByRole('button', { name: 'Start program' }).click();
+	await page.clock.fastForward(1100);
+	await expect(page.getByText('Measurements · 1')).toBeVisible();
+	await page.getByRole('button', { name: 'Disconnect USB power' }).click();
+	const reconnect = page.getByRole('button', { name: 'Reconnect USB power' });
+	await expect(reconnect).toBeDisabled();
+	await page.getByRole('radio').first().check();
+	await reconnect.click();
+	await expect(page.getByText(/The count went from 1 to 0 at startup/)).toBeVisible();
+	await expect(next).toBeEnabled();
+	await next.click();
+	await expect(page.getByRole('heading', { name: 'Observe' })).toBeFocused();
+
+	await page.goto('/#learn/cores');
+	await next.click();
+	await page.getByRole('button', { name: 'Yes, it has its own instructions' }).click();
+	await next.click();
+	await expect(next).toBeDisabled();
+	await page.getByRole('button', { name: 'Run both cores' }).click();
+	await expect(next).toBeDisabled();
+	await page.getByRole('button', { name: 'Pause Core 0 and advance' }).click();
+	await expect(page.getByText('Frames 2')).toBeVisible();
+	await expect(next).toBeEnabled();
+
+	await page.goto('/#learn/helpers');
+	await next.click();
+	await page.getByRole('button', { name: 'DMA', exact: true }).click();
+	await next.click();
+	await expect(next).toBeDisabled();
+	await page.getByRole('button', { name: 'Start transfer' }).click();
+	await page.getByRole('button', { name: 'Advance transfer' }).click();
+	await page.getByRole('button', { name: 'Advance transfer' }).click();
+	await expect(next).toBeDisabled();
+	await page.getByRole('button', { name: 'Check button and send last color' }).click();
+	await expect(page.getByText('Core · Button checked')).toBeVisible();
+	await expect(next).toBeEnabled();
+});
+
+test('resetting learning progress clears saved steps only after confirmation', async ({ page }) => {
+	await page.goto('/#learn/board');
+	await page.getByRole('button', { name: 'Continue', exact: true }).click();
+	await page.goto('/#learn');
+	await expect(page.getByRole('heading', { name: 'Welcome back!' })).toBeVisible();
+
+	const reset = page.getByRole('button', { name: 'Reset learning progress' });
+	page.once('dialog', dialog => dialog.dismiss());
+	await reset.click();
+	await expect(page.getByRole('heading', { name: 'Welcome back!' })).toBeVisible();
+
+	page.once('dialog', dialog => dialog.accept());
+	await reset.click();
+	await expect(page.getByRole('heading', { name: 'Learn electronics by doing' })).toBeVisible();
+	await expect(reset).toBeHidden();
+});
+
+test('unavailable learning storage shows the fallback notice and preserves session progress', async ({ page }) => {
+	await page.addInitScript(() => {
+		const originalGet = Storage.prototype.getItem;
+		const originalSet = Storage.prototype.setItem;
+		Storage.prototype.getItem = function (key: string) {
+			if (key.startsWith('ziggolo:')) throw new DOMException('Storage blocked', 'SecurityError');
+			return originalGet.call(this, key);
+		};
+		Storage.prototype.setItem = function (key: string, value: string) {
+			if (key.startsWith('ziggolo:')) throw new DOMException('Storage full', 'QuotaExceededError');
+			return originalSet.call(this, key, value);
+		};
+	});
+	await page.goto('/#learn/board');
+	await expect(page.getByText(/Storage is unavailable/)).toBeVisible();
+	await page.getByRole('button', { name: 'Continue', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Predict' })).toBeVisible();
+
+	await page.getByRole('link', { name: 'All activities' }).click();
+	await expect(page.getByRole('heading', { name: 'Welcome back!' })).toBeVisible();
+});
