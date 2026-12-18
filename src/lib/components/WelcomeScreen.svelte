@@ -6,9 +6,8 @@
 	import UsbIcon from '@lucide/svelte/icons/usb';
 	import { Button } from '$lib/components/ui/button/index.js';
 
-	let { onConnect, playgroundHref }: {
+	let { onConnect }: {
 		onConnect: (trigger: HTMLElement) => void;
-		playgroundHref: string;
 	} = $props();
 
 	const { returning, next } = overview(loadProgress());
@@ -20,21 +19,13 @@
 			Build your first <span class="text-amber-700 dark:text-amber-400">room monitor.</span>
 		</h1>
 		<p class="mt-5 max-w-[44ch] text-base leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg">
-			Measure light and temperature with two sensors. Practice in your browser, then connect a real board to see your room’s readings on your computer. No coding experience needed.
+			Learn how sensors measure light and temperature in your browser. Or connect a real board to see readings from your room. No coding experience needed.
 		</p>
-		<div class="mt-7 flex flex-wrap items-center gap-2.5 sm:mt-9">
-			<Button href="#workshop" class="ziggolo-primary min-h-11 gap-2 px-4 sm:min-h-12">
-				Open the one-day workshop <ArrowRightIcon aria-hidden="true" />
+		<div class="mt-7 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:flex-wrap">
+			<Button href={returning && next ? '#learn/' + next.id : '#learn'} class="ziggolo-primary min-h-11 gap-2 px-5 sm:min-h-12">
+				{returning && next ? 'Continue learning' : 'Learn'} <ArrowRightIcon aria-hidden="true" />
 			</Button>
-			<Button href={next ? '#learn/' + next.id : '#learn'} variant="outline" class="min-h-11 px-4 sm:min-h-12">
-				{!next ? 'Review progress' : returning ? 'Continue learning' : 'Learn without a kit'}
-			</Button>
-		</div>
-		<div class="mt-3 flex flex-wrap gap-x-6">
-			<Button href={playgroundHref} variant="link" class="min-h-10 px-0 text-muted-foreground">
-				Explore the playground
-			</Button>
-			<Button variant="link" class="min-h-10 gap-2 px-0 text-muted-foreground hover:text-foreground" aria-haspopup="dialog" onclick={(event) => onConnect(event.currentTarget)}>
+			<Button variant="outline" class="min-h-11 gap-2 px-5 sm:min-h-12" aria-haspopup="dialog" onclick={(event) => onConnect(event.currentTarget)}>
 				<UsbIcon aria-hidden="true" /> Connect a real board
 			</Button>
 		</div>
