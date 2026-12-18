@@ -95,7 +95,9 @@ bun run test:browser
 [Playwright](https://playwright.dev/) starts a fresh production preview on `127.0.0.1:4173` and shuts it down after the tests. Leave that port free. The tests use virtual hardware and isolated browser sessions.
 
 - `bun run test:browser --project=lightpanda` runs quick checks of navigation, interactive controls and glossary links using a local [Lightpanda](https://lightpanda.io/docs/usage/cdp/playwright) process.
-- `bun run test:browser --project=chromium` checks lesson progress, editor playback, sensor wiring, responsive layouts and Dashboard recovery. Failed tests save screenshots and traces in `test-results/`. Open a trace with `bunx playwright show-trace <path-to-trace.zip>`.
+- `bun run test:browser --project=chromium` checks lesson progress, workspace switching, browser history, keyboard focus, themes, mobile editing, playback, wiring and recovery from failed downloads. A simulated Web Serial port sends readings and tests both disconnecting through the interface and unplugging the board.
+
+Failed Chromium tests save screenshots and traces in `test-results/`. Open a trace with `bunx playwright show-trace <path-to-trace.zip>`.
 
 Add browser tests under [test/browser](./test/browser/) using the `.e2e.ts` suffix so Bun’s unit test runner leaves them to Playwright.
 

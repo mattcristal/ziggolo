@@ -152,8 +152,12 @@
 
 						<Tabs.Content value="serial" class="mt-0 flex flex-1 flex-col">
 							{#key engine.sourceMode}
-								{#await import('$lib/components/SerialConsole.svelte') then { default: SerialConsole }}
+								{#await import('$lib/components/SerialConsole.svelte')}
+									<p role="status" class="p-4">Loading Serial Console…</p>
+								{:then { default: SerialConsole }}
 									<SerialConsole />
+								{:catch}
+									<p role="alert" class="p-4">The Serial Console could not load. Check your connection and reload the page.</p>
 								{/await}
 							{/key}
 						</Tabs.Content>

@@ -25,3 +25,29 @@ test('a learner can retry a prediction, resume after reload and finish the first
 	await page.getByRole('button', { name: 'Finish lesson' }).click();
 	await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible();
 });
+
+test('lesson progress and Playground wiring stay independent across workspace switches', async ({ page }) => {
+	await page.goto('/#workbench');
+	const cable = page.getByRole('button', { name: /^Light sensor cable/ });
+	await cable.click();
+	await expect(cable).toHaveAttribute('aria-pressed', 'false');
+
+	const navigation = page.getByRole('navigation', { name: 'Main navigation' });
+	const learn = navigation.getByRole('link', { name: 'Learn' });
+	const playground = navigation.getByRole('link', { name: 'Playground' });
+	await learn.click();
+	await page.getByRole('link', { name: 'Start your first lesson' }).click();
+	await page.getByRole('button', { name: 'Continue', exact: true }).click();
+	const prediction = page.getByRole('heading', { name: 'Predict' });
+	await expect(prediction).toBeVisible();
+
+	await playground.click();
+	await expect(cable).toHaveAttribute('aria-pressed', 'false');
+	await cable.click();
+	await expect(cable).toHaveAttribute('aria-pressed', 'true');
+	await learn.click();
+	await page.getByRole('link', { name: 'Continue learning' }).click();
+	await expect(prediction).toBeVisible();
+	await playground.click();
+	await expect(cable).toHaveAttribute('aria-pressed', 'true');
+});

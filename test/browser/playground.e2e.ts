@@ -31,3 +31,13 @@ test('Dashboard explains a failed download and recovers after reload', async ({ 
 	await page.reload();
 	await expect(page.getByRole('button', { name: 'Export CSV' })).toBeEnabled();
 });
+
+test('Messages explains a failed Serial Console download and recovers after reload', async ({ page }) => {
+	const consoleModule = '**/assets/SerialConsole-*.js';
+	await page.route(consoleModule, route => route.abort());
+	await page.goto('/#console');
+	await expect(page.getByRole('alert')).toContainText('Serial Console could not load');
+	await page.unroute(consoleModule);
+	await page.reload();
+	await expect(page.getByRole('textbox', { name: 'RP2350 serial console command' })).toBeVisible();
+});
