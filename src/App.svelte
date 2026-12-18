@@ -21,11 +21,6 @@
 	import HardwareModeControls from '$lib/components/HardwareModeControls.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import WelcomeScreen from '$lib/components/WelcomeScreen.svelte';
-	import Workshop from '$lib/components/learning/Workshop.svelte';
-	import LearningWorkspace from '$lib/components/LearningWorkspace.svelte';
-	import BlinkWorkspace from '$lib/components/BlinkWorkspace.svelte';
-	import PlaygroundWorkspace from '$lib/components/PlaygroundWorkspace.svelte';
-	import ReferenceWorkspace from '$lib/components/ReferenceWorkspace.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 
 	let route = $state<AppRoute>();
@@ -35,6 +30,16 @@
 	let hardwareControls = $state<HardwareModeControls>();
 	let main: HTMLElement;
 	let underline = $state<HTMLSpanElement>();
+	let mountedView = $state.raw<object>();
+	let focusPending = $state(false);
+
+	// A navigation can finish before the new workspace has downloaded.
+	$effect(() => {
+		if (!focusPending || !mountedView) return;
+		main.querySelector<HTMLElement>('[data-view-heading]')?.focus({ preventScroll: true });
+		window.scrollTo(0, 0);
+		focusPending = false;
+	});
 
 	function slideUnderline(previous: DOMRect) {
 		if (!underline || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -89,12 +94,7 @@
 
 		const samePlaygroundPage = previous?.view === 'playground' && next.view === 'playground'
 			&& previous.page === next.page;
-		if (previous && !samePlaygroundPage && !(next.view === 'reference' && next.term)) {
-			void tick().then(() => {
-				main.querySelector<HTMLElement>('[data-view-heading]')?.focus({ preventScroll: true });
-				window.scrollTo(0, 0);
-			});
-		}
+		focusPending = !!previous && !samePlaygroundPage && !(next.view === 'reference' && next.term);
 	}
 
 	onMount(() => {
@@ -179,26 +179,63 @@
 			</div>
 		{/if}
 
+		{#snippet loading()}
+			<p role="status" class="mx-auto p-6 text-muted-foreground">Loading…</p>
+		{/snippet}
+		{#snippet loadError()}
+			<p bind:this={mountedView} data-view-heading tabindex="-1" role="alert" class="mx-auto p-6">
+				This page could not load. Check your connection and reload the page.
+			</p>
+		{/snippet}
+
 		{#if route?.view === 'welcome'}
-			<WelcomeScreen onConnect={(trigger) => hardwareControls?.openConnection(trigger)} />
-		{:else if route?.view === 'workshop'}
-			{#key route.lesson}
-				{#if !route.lesson || route.lesson === 'live'}
-					<Workshop live={route.lesson === 'live'} onConnect={(trigger) => hardwareControls?.openConnection(trigger)} />
-				{:else}
-					<LearningWorkspace initialLesson={route.lesson} workshop />
-				{/if}
-			{/key}
-		{:else if route?.view === 'learn'}
-			{#key route.lesson}<LearningWorkspace initialLesson={route.lesson} />{/key}
+			<WelcomeScreen bind:this={mountedView} onConnect={(trigger) => hardwareControls?.openConnection(trigger)} />
+		{:else if route?.view === 'workshop' && (!route.lesson || route.lesson === 'live')}
+			{#await import('$lib/components/learning/Workshop.svelte')}
+				{@render loading()}
+			{:then { default: Workshop }}
+				{#key route.lesson}
+					<Workshop bind:this={mountedView} live={route.lesson === 'live'} onConnect={(trigger) => hardwareControls?.openConnection(trigger)} />
+				{/key}
+			{:catch}
+				{@render loadError()}
+			{/await}
+		{:else if route?.view === 'learn' || route?.view === 'workshop'}
+			{#await import('$lib/components/LearningWorkspace.svelte')}
+				{@render loading()}
+			{:then { default: LearningWorkspace }}
+				{#key routeHash(route)}
+					<LearningWorkspace bind:this={mountedView} initialLesson={route.lesson} workshop={route.view === 'workshop'} />
+				{/key}
+			{:catch}
+				{@render loadError()}
+			{/await}
 		{:else if route?.view === 'playground'}
 			{#if engine.blinkConnected}
-				<BlinkWorkspace />
+				{#await import('$lib/components/BlinkWorkspace.svelte')}
+					{@render loading()}
+				{:then { default: BlinkWorkspace }}
+					<BlinkWorkspace bind:this={mountedView} />
+				{:catch}
+					{@render loadError()}
+				{/await}
 			{:else}
-				<PlaygroundWorkspace {route} {navigateTo} />
+				{#await import('$lib/components/PlaygroundWorkspace.svelte')}
+					{@render loading()}
+				{:then { default: PlaygroundWorkspace }}
+					<PlaygroundWorkspace bind:this={mountedView} {route} {navigateTo} />
+				{:catch}
+					{@render loadError()}
+				{/await}
 			{/if}
 		{:else if route?.view === 'reference'}
-			<ReferenceWorkspace term={route.term} />
+			{#await import('$lib/components/ReferenceWorkspace.svelte')}
+				{@render loading()}
+			{:then { default: ReferenceWorkspace }}
+				<ReferenceWorkspace bind:this={mountedView} term={route.term} />
+			{:catch}
+				{@render loadError()}
+			{/await}
 		{/if}
 	</main>
 

@@ -67,3 +67,55 @@ for (const width of [320, 768, 1280]) {
 		await expect(page.getByRole('heading', { name: 'My Board' })).toBeVisible();
 	});
 }
+
+test('Welcome defers workspace downloads and navigation focuses each heading', async ({ page }) => {
+	const requests: string[] = [];
+	page.on('request', request => {
+		if (request.resourceType() === 'script') requests.push(request.url());
+	});
+	await page.goto('/#welcome');
+	await expect(page.locator('figure .bench-svg').first()).toBeVisible();
+	expect(requests.join('\n')).not.toMatch(/(Workspace|Workshop|BoardSetup|HardwareWorkbench|glossary)-.*\.js/);
+
+	const nav = page.getByRole('navigation', { name: 'Main navigation' });
+	for (const [name, heading] of [['Learn', 'Learn electronics by doing'], ['Playground', 'My Board'], ['Reference', 'Reference']]) {
+		await nav.getByRole('link', { name }).click();
+		await expect(page.getByRole('heading', { name: heading, exact: true })).toBeFocused();
+	}
+	await page.goBack();
+	await expect(page.getByRole('heading', { name: 'My Board' })).toBeFocused();
+});
+
+test('a failed workspace download leaves the other destinations usable', async ({ page }) => {
+	await page.route('**/assets/ReferenceWorkspace-*.js', route => route.abort());
+	await page.goto('/#welcome');
+	const nav = page.getByRole('navigation', { name: 'Main navigation' });
+	await nav.getByRole('link', { name: 'Reference' }).click();
+	await expect(page.getByRole('alert')).toContainText('reload the page');
+	await expect(page.getByRole('alert')).toBeFocused();
+	await nav.getByRole('link', { name: 'Learn' }).click();
+	await expect(page.getByRole('heading', { name: 'Learn electronics by doing' })).toBeFocused();
+});
+
+test('a failed board setup download can be dismissed with Escape', async ({ page }) => {
+	await page.route('**/assets/BoardSetup-*.js', route => route.abort());
+	await page.goto('/#welcome');
+	const connect = page.getByRole('button', { name: 'Connect a real board' });
+	await connect.click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByRole('alert')).toContainText('Board setup could not load');
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await expect(connect).toBeFocused();
+});
+
+test('Workshop opens a lesson and returns to the plan and live setup', async ({ page }) => {
+	await page.goto('/#workshop');
+	await page.locator('a[href="#workshop/board"]').first().click();
+	await expect(page.locator('[data-view-heading]')).toBeFocused();
+	await page.getByRole('link', { name: 'Workshop plan' }).click();
+	await expect(page.getByRole('heading', { name: 'From a blinking light to live data' })).toBeFocused();
+	await page.locator('a[href="#workshop/live"]').first().click();
+	await expect(page.getByRole('heading', { name: 'Build your room monitor', level: 1 })).toBeFocused();
+	await expect(page.getByRole('button', { name: 'Start guided setup' })).toBeVisible();
+});

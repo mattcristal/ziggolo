@@ -1,6 +1,6 @@
 <script lang="ts">
 	import BoardJourney from './BoardJourney.svelte';
-	import BoardSetup from './BoardSetup.svelte';
+	import { tick } from 'svelte';
 	import { Dialog, Popover } from 'bits-ui';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { Button, buttonVariants } from '$lib/components/ui/button/index.js';
@@ -22,6 +22,10 @@
 	let modeButton = $state<HTMLButtonElement | null>(null);
 	let popoverOpen = $state(false);
 	let returnFocus: HTMLElement | null = null;
+
+	function restoreFocus() {
+		if (returnFocus?.isConnected && !engine.serialConnected) returnFocus.focus({ preventScroll: true });
+	}
 
 	function setDialogOpen(open: boolean) {
 		if (engine.serialConnecting) return;
@@ -121,14 +125,29 @@
 	<Dialog.Portal>
 		<Dialog.Overlay class="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs" />
 		{#if dialogOpen}
-			<BoardSetup
-				{workshop}
-				{onConnected}
-				restoreFocus={() => {
-					if (returnFocus?.isConnected && !engine.serialConnected) returnFocus.focus({ preventScroll: true });
-				}}
-				close={() => setDialogOpen(false)}
-			/>
+			{#await import('./BoardSetup.svelte')}
+				{@render setupStatus(false)}
+			{:then { default: BoardSetup }}
+				<BoardSetup {workshop} {onConnected} {restoreFocus} close={() => setDialogOpen(false)} />
+			{:catch}
+				{@render setupStatus(true)}
+			{/await}
 		{/if}
 	</Dialog.Portal>
 </Dialog.Root>
+
+{#snippet setupStatus(failed: boolean)}
+	<Dialog.Content
+		class="fixed top-1/2 left-1/2 z-50 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-2xl border bg-background p-6 shadow-2xl"
+		onCloseAutoFocus={(event) => {
+			event.preventDefault();
+			void tick().then(() => { if (!dialogOpen) restoreFocus(); });
+		}}
+	>
+		<Dialog.Title class="font-semibold">Connect a real board</Dialog.Title>
+		<Dialog.Description role={failed ? 'alert' : 'status'}>
+			{failed ? 'Board setup could not load. Check your connection and reload the page.' : 'Loading board setup…'}
+		</Dialog.Description>
+		<Dialog.Close class={buttonVariants({ variant: 'outline' })}>Close</Dialog.Close>
+	</Dialog.Content>
+{/snippet}

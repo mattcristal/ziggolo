@@ -1,5 +1,5 @@
 import { workshopSteps } from '../learning/workshop';
-import { isTermId, type TermId } from '../data/glossary';
+import { isTermId, type TermId } from '../data/termIds';
 import { journey } from '../learning/journey';
 
 export const PLAYGROUND_PAGES = ['workbench', 'code', 'console', 'environment', 'dashboard'] as const;

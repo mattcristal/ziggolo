@@ -1,4 +1,7 @@
 import type { HardwareDocTopicId } from './hardwareDocs';
+import type { TermId } from './termIds';
+
+export { isTermId, type TermId } from './termIds';
 
 export const categories = ['Hardware', 'Electricity', 'Programming', 'Measurements', 'Communication'] as const;
 export type Category = typeof categories[number];
@@ -359,9 +362,8 @@ const entries = {
 		example: 'A developer can use MicroZig to build firmware that blinks a board’s LED.',
 		related: ['zig', 'firmware', 'microcontroller'], lesson: 'program', guide: 'rp2350'
 	}
-} as const satisfies Record<string, Entry>;
+} as const satisfies Record<TermId, Entry>;
 
-export type TermId = keyof typeof entries;
 export interface GlossaryEntry extends Entry {
 	related: readonly TermId[];
 }
@@ -380,10 +382,6 @@ export function searchTerms(query: string, category?: Category, letter = '') {
 		return (!category || entry.category === category) && entry.name.startsWith(letter)
 			&& [entry.name, ...entry.aliases, entry.definition].some(value => normalize(value).includes(needle));
 	});
-}
-
-export function isTermId(value: string): value is TermId {
-	return Object.hasOwn(glossary, value);
 }
 
 // Only authors' selected names in plain prose are eligible. Consume each term once.

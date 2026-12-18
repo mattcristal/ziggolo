@@ -2,7 +2,7 @@
 	import { provideEngine } from '$lib/sim/context';
 	import { ZiggoloEngine } from '$lib/sim/engine.svelte';
 	import CircuitBoardIcon from '@lucide/svelte/icons/circuit-board';
-	import HardwareWorkbench from './HardwareWorkbench.svelte';
+	import WorkbenchCanvas from './workbench/WorkbenchCanvas.svelte';
 
 	// A single deterministic reading keeps the preview independent of the live board.
 	const preview = provideEngine(new ZiggoloEngine(true));
@@ -16,7 +16,7 @@
 		Virtual workbench preview
 	</figcaption>
 	<div class="mx-3 overflow-hidden rounded-xl bg-[#0c1320] py-3 ring-1 ring-white/8 [--bench-grid:#94a3b81c] [--bench-mat:#0c1320] sm:mx-5 sm:py-6" inert>
-		<HardwareWorkbench variant="preview" />
+		<WorkbenchCanvas variant="preview" />
 	</div>
 	<dl class="grid grid-cols-3 gap-1 px-4 py-4 sm:gap-4 sm:px-6 sm:py-6">
 		<div>

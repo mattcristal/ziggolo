@@ -9,7 +9,7 @@
 	import { provideEngine } from '$lib/sim/context';
 	import BlinkStatus from './BlinkStatus.svelte';
 	import { blinkFile, boardReadings, firmwareFile, lightAddresses, weatherAddresses, steps } from '$lib/data/boardSetup';
-	import HardwareWorkbench from './HardwareWorkbench.svelte';
+	import WorkbenchCanvas from './workbench/WorkbenchCanvas.svelte';
 
 	let { workshop = false, close, onConnected, restoreFocus }: {
 		close: () => void;
@@ -91,7 +91,7 @@
 
 		{#if step === 1 || step === 2 || step === 4}
 			<div class="diagram mx-auto rounded-xl bg-[#0c1320] p-2 [--bench-grid:#94a3b81c] [--bench-mat:#0c1320]" class:compact={step === 4 || boardOnly} inert>
-				<HardwareWorkbench variant="preview" setup={{ light, weather, highlight: step === 1 ? 'kit' : step === 4 ? 'buttons' : second ? 'second' : 'first' }} />
+				<WorkbenchCanvas variant="preview" setup={{ light, weather, highlight: step === 1 ? 'kit' : step === 4 ? 'buttons' : second ? 'second' : 'first' }} />
 			</div>
 		{/if}
 

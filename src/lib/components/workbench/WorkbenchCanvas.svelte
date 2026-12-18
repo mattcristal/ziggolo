@@ -16,15 +16,22 @@
 	import { WorkbenchController, type WorkbenchProps } from './workbenchState.svelte';
 	import WorkbenchHotspots from './WorkbenchHotspots.svelte';
 
-	const engine = useEngine();
-	let { variant, setup, guidedStep, showHotspots, trace, openDoc, bhMismatch, bmeMismatch }: WorkbenchProps & {
+	interface Controls {
 		showHotspots: boolean;
 		trace: CycleRecording | null;
 		openDoc: (topic: HardwareDocTopicId, pin?: FeatherPinSpec) => void;
 		bhMismatch: boolean;
 		bmeMismatch: boolean;
-	} = $props();
+	}
 
+	type Props = WorkbenchProps & (Controls | ({ variant: 'preview' } & Partial<Controls>));
+
+	let {
+		variant, setup, guidedStep, showHotspots = false, trace = null,
+		openDoc = () => {}, bhMismatch = false, bmeMismatch = false,
+	}: Props = $props();
+
+	const engine = useEngine();
 	const wb = new WorkbenchController(engine);
 
 	let neoHex = $derived(rgbToHex(engine.neoPixel.r, engine.neoPixel.g, engine.neoPixel.b));
@@ -100,7 +107,7 @@
 <svg
 	viewBox={setup ? (setup.highlight === 'buttons' ? '-48 46 434 216' :
 		setup.light && setup.weather ? '0 46 880 216' : setup.light || setup.weather ? '0 46 662 216' : '8 46 384 216') : variant === 'preview' ? '-92 40 972 220' : variant === 'learn' ? '-92 0 972 265' : '-92 0 972 330'}
-	class="bench-svg {variant === 'preview' ? 'bench-preview' : ''} block h-auto w-full select-none {variant === 'playground' ? 'rounded-lg border border-border/60' : 'rounded-xl'} {showHotspots
+	class="bench-svg {variant === 'preview' ? 'bench-preview text-sm text-card-foreground' : ''} block h-auto w-full select-none {variant === 'playground' ? 'rounded-lg border border-border/60' : 'rounded-xl'} {showHotspots
 		? 'hotspots-visible'
 		: ''}"
 	role={variant === 'preview' ? 'img' : 'group'}

@@ -81,6 +81,8 @@ Open the local address printed by Vite. You only need Zig if you want to build t
 | `bun run build` | Build the site in `dist/` |
 | `bun run preview` | Preview the production build locally |
 
+The production build checks JavaScript size after minification. Each chunk and the combined startup scripts must stay below 500 kB. Startup scripts must also stay below 160 kB with gzip. The check follows static imports and counts shared files once.
+
 To enable the optional [Git hooks](./prek.toml), install [prek](https://prek.j178.dev/) and run `prek install`. Run `prek run --all-files` to check the whole repository.
 
 ### Run the browser tests

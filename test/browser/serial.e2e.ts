@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 declare global {
 	interface Window {
@@ -8,13 +8,12 @@ declare global {
 
 // Replace only the browser's port picker and device. The application still opens
 // the port, decodes bytes, parses telemetry and releases both stream locks.
-test.beforeEach(async ({ page }) => {
-	await page.addInitScript(() => {
+async function mockSerial(page: Page, sample: Record<string, unknown>) {
+	await page.addInitScript(sample => {
 		class TestPort extends EventTarget {
 			closed = false;
 			readable = new ReadableStream<Uint8Array>({
 				start(controller) {
-					const sample = { t_ms: 800, lux: 42, temp_c: 19.5, hum_pct: 61, press_hpa: 1013 };
 					controller.enqueue(new TextEncoder().encode(JSON.stringify(sample) + '\r\n'));
 				},
 			});
@@ -31,11 +30,27 @@ test.beforeEach(async ({ page }) => {
 
 		window.testPort = new TestPort();
 		Object.defineProperty(navigator, 'serial', { value: { requestPort: async () => window.testPort } });
-	});
+	}, sample);
+}
+
+test('a board running Blink opens its workspace and disconnecting restores the editor', async ({ page }) => {
+	await mockSerial(page, { program: 'blink', t_ms: 1000, led: true });
+	await page.goto('/#welcome');
+	await page.getByRole('button', { name: 'Connect a real board' }).click();
+	const setup = page.getByRole('dialog');
+	await setup.getByRole('checkbox', { name: /Board only/ }).check();
+	await setup.getByRole('button', { name: /Skip to USB/ }).click();
+	await setup.getByRole('button', { name: 'Choose a USB device' }).click();
+	await setup.getByRole('button', { name: 'Open Blink LED' }).click();
+	await expect(page.getByRole('heading', { name: 'Blink LED', exact: true })).toBeFocused();
+	await expect(page.getByText('Red LED on', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Disconnect real board' }).click();
+	await expect(page.getByRole('heading', { name: 'Code Editor' })).toBeVisible();
 });
 
 for (const action of ['disconnect', 'unplug']) {
 	test(`USB telemetry returns to simulation after ${action}`, async ({ page }) => {
+		await mockSerial(page, { t_ms: 800, lux: 42, temp_c: 19.5, hum_pct: 61, press_hpa: 1013 });
 		await page.goto('/#welcome');
 		await page.getByRole('button', { name: 'Connect a real board' }).click();
 		const setup = page.getByRole('dialog');
