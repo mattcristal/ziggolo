@@ -204,12 +204,19 @@ const entries = {
 		example: 'A night light might turn on when brightness falls below 80 lux.',
 		related: ['constant', 'lux'], lesson: 'light'
 	},
+	uf2: {
+		name: 'UF2', category: 'Programming', aliases: ['USB Flashing Format', '.uf2'],
+		definition: 'A file format for installing a program on a microcontroller over USB.',
+		example: 'Copying a .uf2 file built for the Feather RP2350 to its USB drive replaces the current program. The board restarts and runs the new program.',
+		detail: 'To open the RP2350 drive, connect the Feather with a USB data cable. Hold BOOTSEL, tap RESET, then release BOOTSEL. The drive disappears when the board restarts.',
+		related: ['firmware', 'bootloader', 'flashing'], guide: 'usb_hstx'
+	},
 	flashing: {
 		name: 'Flashing', category: 'Programming', aliases: ['Flash & Run'],
 		definition: 'Writing a program to memory that keeps it even when the power goes off.',
 		example: 'After you flash a new light program, the board runs it the next time it starts.',
 		detail: 'Flash & Run in the simulator applies supported settings to the virtual board. It leaves a connected physical board unchanged.',
-		related: ['firmware', 'usb'], lesson: 'program', guide: 'usb_hstx'
+		related: ['firmware', 'uf2', 'usb'], lesson: 'program', guide: 'usb_hstx'
 	},
 	lux: {
 		name: 'Lux', category: 'Measurements', aliases: ['lx', 'illuminance'],

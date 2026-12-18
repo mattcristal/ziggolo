@@ -32,6 +32,8 @@ test('every term has unique content, valid destinations and related terms', () =
 
 test('search resolves aliases, abbreviations, and combined filters in alphabetical order', () => {
 	expect(searchTerms(' mCu ')).toEqual(['microcontroller']);
+	expect(searchTerms('.uf2')).toEqual(['uf2']);
+	expect(searchTerms('USB Flashing Format', 'Programming', 'U')).toEqual(['uf2']);
 	expect(searchTerms('I²C')).toContain('i2c');
 	expect(searchTerms('light emitting')).toEqual(['led']);
 	expect(searchTerms('', 'Measurements', 'T')).toEqual(['telemetry', 'temperature']);
