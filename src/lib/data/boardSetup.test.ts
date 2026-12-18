@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { blinkFile, boardReadings, firmwareFile, lightAddresses, weatherAddresses } from './boardSetup';
 import type { TelemetrySample } from '$lib/sim/types';
 
@@ -19,6 +19,13 @@ test('each sensor can report independently and zero is a reading', () => {
 	expect(boardReadings({ ...sample, bme280_ok: false }, 1100)).toEqual({ stale: false, light: 0, weather: null });
 });
 
+test('the firmware archive contains exactly the downloads offered by board setup', () => {
+	const directory = new URL('../../../public/firmware/', import.meta.url);
+	const downloads = readdirSync(directory).filter(name => name.endsWith('.uf2'));
+	const monitors = lightAddresses.flatMap(light => weatherAddresses.map(weather => firmwareFile(light, weather)));
+	expect(downloads.sort()).toEqual([blinkFile, ...monitors].sort());
+});
+
 test('every selectable address pair has a distinct, complete UF2 download', () => {
 	const files = new Set<string>();
 	for (const light of lightAddresses) {
@@ -26,6 +33,7 @@ test('every selectable address pair has a distinct, complete UF2 download', () =
 			const name = firmwareFile(light, weather);
 			const bytes = readFileSync(new URL('../../../public/firmware/' + name, import.meta.url));
 			files.add(bytes.toString('base64'));
+			expect(bytes.length).toBeGreaterThan(0);
 			expect(bytes.length % 512).toBe(0);
 			for (let i = 0; i < bytes.length; i += 512) {
 				expect(bytes.readUInt32LE(i)).toBe(0x0a324655);

@@ -103,6 +103,18 @@ Failed Chromium tests save screenshots and traces in `test-results/`. Open a tra
 
 Add browser tests under [test/browser](./test/browser/) using the `.e2e.ts` suffix so Bun’s unit test runner leaves them to Playwright.
 
+### GitHub Actions
+
+| Workflow | Runs automatically | What it checks |
+| --- | --- | --- |
+| [CI](./.github/workflows/ci.yml) | Pull requests to `main` | Svelte, TypeScript, unit tests, production build and JavaScript size limits |
+| [Post-merge validation](./.github/workflows/post-merge.yml) | Every push to `main`, including merges | Chromium and Lightpanda tests against a local production preview |
+| [Firmware](./.github/workflows/firmware.yml) | Pull requests and pushes to `main` that change firmware, board downloads, their setup code or the firmware workflow | Zig formatting, status tests and fresh builds of all five UF2 files |
+
+To run any workflow manually, open **Actions** on GitHub, choose the workflow and select **Run workflow**. Choose `main` to test the latest merged code.
+
+Open a completed run to download its artifacts. The `playwright-report` includes screenshots and traces for failed Chromium tests. The `ziggolo-firmware` archive contains the validated UF2 files. Both are kept for 14 days. The workflows leave deployment to Vercel and never commit generated downloads.
+
 ### Build the firmware
 
 Use Zig 0.17.1. The [firmware manifest](./firmware/build.zig.zon) pins [MicroZig](https://microzig.tech/) 0.17.46. The first build may download dependencies.

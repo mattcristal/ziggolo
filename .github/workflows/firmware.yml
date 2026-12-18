@@ -1,0 +1,52 @@
+name: Firmware
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &firmware-paths
+      - 'firmware/**'
+      - 'public/firmware/**'
+      - 'scripts/build-board-downloads.ts'
+      - 'src/lib/data/boardSetup.ts'
+      - 'src/lib/data/boardSetup.test.ts'
+      - '.github/workflows/firmware.yml'
+  push:
+    branches: [main]
+    paths: *firmware-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    name: Test and build board downloads
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: '0.17.1'
+      - run: bun install --frozen-lockfile
+      - run: zig fmt --check firmware/build.zig firmware/build.zig.zon firmware/src
+      - run: zig test src/status.zig
+        working-directory: firmware
+      - name: Build Blink and all four sensor configurations
+        run: |
+          # Keep checked-in files out of the generated downloads.
+          mv public/firmware "$RUNNER_TEMP/checked-in-firmware"
+          bun scripts/build-board-downloads.ts
+      - name: Validate generated UF2 files
+        run: bun test ./src/lib/data/boardSetup.test.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ziggolo-firmware
+          path: public/firmware/*.uf2
+          if-no-files-found: error
+          retention-days: 14
