@@ -33,9 +33,6 @@ export interface ChannelState {
 	targetValue: number;
 	targetLabel: string;
 	icon: IconComponent;
-	glowHex: string;
-	medallionClass: string;
-	badgeClass: string;
 	activeBtnClass: string;
 	activeIconClass: string;
 }
@@ -55,81 +52,59 @@ type ToneKey =
 
 const TONE_STYLES: Record<
 	ToneKey,
-	Pick<ChannelState, 'medallionClass' | 'badgeClass' | 'activeBtnClass' | 'activeIconClass'>
+	Pick<ChannelState, 'activeBtnClass' | 'activeIconClass'>
 > = {
 	indigo: {
-		medallionClass: 'border-indigo-500/40 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300',
-		badgeClass: 'border-indigo-500/35 bg-indigo-500/12 text-indigo-700 dark:text-indigo-300',
 		activeBtnClass:
 			'border-indigo-500/60 bg-indigo-500/12 text-foreground shadow-sm ring-1 ring-indigo-500/30',
 		activeIconClass: 'text-indigo-600 dark:text-indigo-300',
 	},
 	violet: {
-		medallionClass: 'border-violet-500/40 bg-violet-500/15 text-violet-700 dark:text-violet-300',
-		badgeClass: 'border-violet-500/35 bg-violet-500/12 text-violet-700 dark:text-violet-300',
 		activeBtnClass:
 			'border-violet-500/60 bg-violet-500/12 text-foreground shadow-sm ring-1 ring-violet-500/30',
 		activeIconClass: 'text-violet-600 dark:text-violet-300',
 	},
 	sky: {
-		medallionClass: 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300',
-		badgeClass: 'border-sky-500/35 bg-sky-500/12 text-sky-700 dark:text-sky-300',
 		activeBtnClass:
 			'border-sky-500/60 bg-sky-500/12 text-foreground shadow-sm ring-1 ring-sky-500/30',
 		activeIconClass: 'text-sky-600 dark:text-sky-300',
 	},
 	cyan: {
-		medallionClass: 'border-cyan-500/40 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300',
-		badgeClass: 'border-cyan-500/35 bg-cyan-500/12 text-cyan-700 dark:text-cyan-300',
 		activeBtnClass:
 			'border-cyan-500/60 bg-cyan-500/12 text-foreground shadow-sm ring-1 ring-cyan-500/30',
 		activeIconClass: 'text-cyan-600 dark:text-cyan-300',
 	},
 	teal: {
-		medallionClass: 'border-teal-500/40 bg-teal-500/15 text-teal-700 dark:text-teal-300',
-		badgeClass: 'border-teal-500/35 bg-teal-500/12 text-teal-700 dark:text-teal-300',
 		activeBtnClass:
 			'border-teal-500/60 bg-teal-500/12 text-foreground shadow-sm ring-1 ring-teal-500/30',
 		activeIconClass: 'text-teal-600 dark:text-teal-300',
 	},
 	emerald: {
-		medallionClass: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-		badgeClass: 'border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
 		activeBtnClass:
 			'border-emerald-500/60 bg-emerald-500/12 text-foreground shadow-sm ring-1 ring-emerald-500/30',
 		activeIconClass: 'text-emerald-600 dark:text-emerald-300',
 	},
 	yellow: {
-		medallionClass: 'border-yellow-500/40 bg-yellow-500/15 text-yellow-700 dark:text-yellow-300',
-		badgeClass: 'border-yellow-500/35 bg-yellow-500/12 text-yellow-700 dark:text-yellow-300',
 		activeBtnClass:
 			'border-yellow-500/60 bg-yellow-500/12 text-foreground shadow-sm ring-1 ring-yellow-500/30',
 		activeIconClass: 'text-yellow-600 dark:text-yellow-300',
 	},
 	amber: {
-		medallionClass: 'border-amber-500/45 bg-amber-500/15 text-amber-700 dark:text-amber-300',
-		badgeClass: 'border-amber-500/40 bg-amber-500/12 text-amber-700 dark:text-amber-300',
 		activeBtnClass:
 			'border-amber-500/65 bg-amber-500/12 text-foreground shadow-sm ring-1 ring-amber-500/30',
 		activeIconClass: 'text-amber-600 dark:text-amber-300',
 	},
 	orange: {
-		medallionClass: 'border-orange-500/45 bg-orange-500/15 text-orange-700 dark:text-orange-300',
-		badgeClass: 'border-orange-500/40 bg-orange-500/12 text-orange-700 dark:text-orange-300',
 		activeBtnClass:
 			'border-orange-500/65 bg-orange-500/12 text-foreground shadow-sm ring-1 ring-orange-500/30',
 		activeIconClass: 'text-orange-600 dark:text-orange-300',
 	},
 	rose: {
-		medallionClass: 'border-rose-500/45 bg-rose-500/15 text-rose-700 dark:text-rose-300',
-		badgeClass: 'border-rose-500/40 bg-rose-500/12 text-rose-700 dark:text-rose-300',
 		activeBtnClass:
 			'border-rose-500/65 bg-rose-500/12 text-foreground shadow-sm ring-1 ring-rose-500/30',
 		activeIconClass: 'text-rose-600 dark:text-rose-300',
 	},
 	purple: {
-		medallionClass: 'border-purple-500/40 bg-purple-500/15 text-purple-700 dark:text-purple-300',
-		badgeClass: 'border-purple-500/35 bg-purple-500/12 text-purple-700 dark:text-purple-300',
 		activeBtnClass:
 			'border-purple-500/60 bg-purple-500/12 text-foreground shadow-sm ring-1 ring-purple-500/30',
 		activeIconClass: 'text-purple-600 dark:text-purple-300',
@@ -138,7 +113,7 @@ const TONE_STYLES: Record<
 
 function makeState(
 	tone: ToneKey,
-	cfg: Omit<ChannelState, 'medallionClass' | 'badgeClass' | 'activeBtnClass' | 'activeIconClass'>
+	cfg: Omit<ChannelState, 'activeBtnClass' | 'activeIconClass'>
 ): ChannelState {
 	return { ...cfg, ...TONE_STYLES[tone] };
 }
@@ -152,7 +127,6 @@ export const LIGHT_STATES: ChannelState[] = [
 		targetValue: 0,
 		targetLabel: formatLux(0),
 		icon: EclipseIcon,
-		glowHex: '#6366f1',
 	}),
 	makeState('violet', {
 		id: 'dim-night',
@@ -162,7 +136,6 @@ export const LIGHT_STATES: ChannelState[] = [
 		targetValue: 35,
 		targetLabel: formatLux(35),
 		icon: MoonStarIcon,
-		glowHex: '#818cf8',
 	}),
 	makeState('sky', {
 		id: 'indoor',
@@ -172,7 +145,6 @@ export const LIGHT_STATES: ChannelState[] = [
 		targetValue: 180,
 		targetLabel: formatLux(180),
 		icon: LampDeskIcon,
-		glowHex: '#38bdf8',
 	}),
 	makeState('emerald', {
 		id: 'bright-desk',
@@ -182,7 +154,6 @@ export const LIGHT_STATES: ChannelState[] = [
 		targetValue: OFFICE_LUX,
 		targetLabel: formatLux(OFFICE_LUX),
 		icon: LightbulbIcon,
-		glowHex: '#10b981',
 	}),
 	makeState('amber', {
 		id: 'overcast',
@@ -192,7 +163,6 @@ export const LIGHT_STATES: ChannelState[] = [
 		targetValue: 3200,
 		targetLabel: formatLux(3200),
 		icon: CloudSunIcon,
-		glowHex: '#f59e0b',
 	}),
 	makeState('orange', {
 		id: 'direct-sun',
@@ -202,7 +172,6 @@ export const LIGHT_STATES: ChannelState[] = [
 		targetValue: 18500,
 		targetLabel: formatLux(18500),
 		icon: SunIcon,
-		glowHex: '#fb7185',
 	}),
 ];
 
@@ -215,7 +184,6 @@ export const TEMP_STATES: ChannelState[] = [
 		targetValue: -2,
 		targetLabel: '-2 °C',
 		icon: SnowflakeIcon,
-		glowHex: '#38bdf8',
 	}),
 	makeState('sky', {
 		id: 'cold',
@@ -225,7 +193,6 @@ export const TEMP_STATES: ChannelState[] = [
 		targetValue: 12,
 		targetLabel: '12 °C',
 		icon: ThermometerSnowflakeIcon,
-		glowHex: '#0ea5e9',
 	}),
 	makeState('teal', {
 		id: 'cool',
@@ -235,7 +202,6 @@ export const TEMP_STATES: ChannelState[] = [
 		targetValue: 18,
 		targetLabel: '18 °C',
 		icon: WindIcon,
-		glowHex: '#14b8a6',
 	}),
 	makeState('emerald', {
 		id: 'comfortable',
@@ -245,7 +211,6 @@ export const TEMP_STATES: ChannelState[] = [
 		targetValue: 23,
 		targetLabel: '23 °C',
 		icon: ThermometerIcon,
-		glowHex: '#10b981',
 	}),
 	makeState('amber', {
 		id: 'warm',
@@ -255,7 +220,6 @@ export const TEMP_STATES: ChannelState[] = [
 		targetValue: 29,
 		targetLabel: '29 °C',
 		icon: ThermometerSunIcon,
-		glowHex: '#f59e0b',
 	}),
 	makeState('rose', {
 		id: 'hot',
@@ -265,7 +229,6 @@ export const TEMP_STATES: ChannelState[] = [
 		targetValue: 40,
 		targetLabel: '40 °C',
 		icon: FlameIcon,
-		glowHex: '#f43f5e',
 	}),
 ];
 
@@ -278,7 +241,6 @@ export const HUMIDITY_STATES: ChannelState[] = [
 		targetValue: 18,
 		targetLabel: '18%',
 		icon: DropletOffIcon,
-		glowHex: '#f59e0b',
 	}),
 	makeState('yellow', {
 		id: 'dry',
@@ -288,7 +250,6 @@ export const HUMIDITY_STATES: ChannelState[] = [
 		targetValue: 30,
 		targetLabel: '30%',
 		icon: WindIcon,
-		glowHex: '#eab308',
 	}),
 	makeState('emerald', {
 		id: 'comfortable',
@@ -298,7 +259,6 @@ export const HUMIDITY_STATES: ChannelState[] = [
 		targetValue: 48,
 		targetLabel: '48%',
 		icon: DropletIcon,
-		glowHex: '#10b981',
 	}),
 	makeState('sky', {
 		id: 'humid',
@@ -308,7 +268,6 @@ export const HUMIDITY_STATES: ChannelState[] = [
 		targetValue: 74,
 		targetLabel: '74%',
 		icon: DropletsIcon,
-		glowHex: '#0ea5e9',
 	}),
 	makeState('indigo', {
 		id: 'steamy',
@@ -318,7 +277,6 @@ export const HUMIDITY_STATES: ChannelState[] = [
 		targetValue: 90,
 		targetLabel: '90%',
 		icon: CloudFogIcon,
-		glowHex: '#6366f1',
 	}),
 ];
 
@@ -331,7 +289,6 @@ export const PRESSURE_STATES: ChannelState[] = [
 		targetValue: 984,
 		targetLabel: '984 hPa',
 		icon: CloudLightningIcon,
-		glowHex: '#f43f5e',
 	}),
 	makeState('sky', {
 		id: 'unsettled',
@@ -341,7 +298,6 @@ export const PRESSURE_STATES: ChannelState[] = [
 		targetValue: 1003,
 		targetLabel: '1003 hPa',
 		icon: CloudRainIcon,
-		glowHex: '#38bdf8',
 	}),
 	makeState('emerald', {
 		id: 'fair',
@@ -351,7 +307,6 @@ export const PRESSURE_STATES: ChannelState[] = [
 		targetValue: 1015,
 		targetLabel: '1015 hPa',
 		icon: CloudSunIcon,
-		glowHex: '#10b981',
 	}),
 	makeState('purple', {
 		id: 'high',
@@ -361,7 +316,6 @@ export const PRESSURE_STATES: ChannelState[] = [
 		targetValue: 1034,
 		targetLabel: '1034 hPa',
 		icon: SunMediumIcon,
-		glowHex: '#a855f7',
 	}),
 ];
 

@@ -10,7 +10,7 @@
 		workbench: { label: 'My Board', subtitle: 'Build a circuit on your virtual board', icon: CpuIcon },
 		code: { label: 'Code Editor', subtitle: 'Edit MicroZig firmware for the simulator', icon: CodeIcon },
 		console: { label: 'Messages', subtitle: 'Inspect serial messages and I2C traffic', icon: TerminalIcon },
-		environment: { label: 'Environment', subtitle: 'Change the virtual conditions', icon: SlidersHorizontalIcon },
+		environment: { label: 'Environment', subtitle: 'Change the conditions around your virtual sensors', icon: SlidersHorizontalIcon },
 		dashboard: { label: 'Dashboard', subtitle: 'Track sensor data over time', icon: ActivityIcon },
 	} as const satisfies Record<PageTab, { label: string; subtitle: string; icon: typeof CpuIcon }>;
 </script>

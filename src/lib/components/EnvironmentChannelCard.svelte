@@ -1,181 +1,103 @@
 <script lang="ts">
 	import GlossaryTerm from './GlossaryTerm.svelte';
-	import type { TermId } from '$lib/data/glossary';
+	import type { sensors } from '$lib/data/sensors';
 	import type { ChannelState } from '$lib/data/environmentChannels';
+	import { sliderToLux } from '$lib/data/lightEnvironment';
 	import * as Card from '$lib/components/ui/card/index.js';
-	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Slider } from '$lib/components/ui/slider/index.js';
 
 	interface Props {
-		title: string;
-		term: TermId;
-		sensorLabel: string;
-		sensorBadgeClass: string;
+		sensor: typeof sensors[number];
+		address: string;
 		powered: boolean;
 		activeState: ChannelState;
 		states: ChannelState[];
 		valueText: string;
-		unitText: string;
-		valueColorVar: string;
-		sublabel: string;
-		sublabelClass?: string;
-		sliderMin: number;
-		sliderMax: number;
-		sliderStep: number;
+		note: string;
+		alert: boolean;
+		min: number;
+		max: number;
+		step: number;
 		sliderValue: number;
-		sliderAriaLabel: string;
-		sliderAriaValueText?: string;
-		sliderClass: string;
-		scaleLeft: string;
-		scaleCenter: string;
-		scaleRight: string;
-		gridClass: string;
-		onSliderChange: (val: number) => void;
-		onSelectState: (targetValue: number) => void;
+		scaleMax: number;
+		grid: string;
+		onAdjust: (value: number) => void;
 	}
 
 	let {
-		title,
-		term,
-		sensorLabel,
-		sensorBadgeClass,
-		powered,
-		activeState,
-		states,
-		valueText,
-		unitText,
-		valueColorVar,
-		sublabel,
-		sublabelClass = 'text-muted-foreground',
-		sliderMin,
-		sliderMax,
-		sliderStep,
-		sliderValue,
-		sliderAriaLabel,
-		sliderAriaValueText,
-		sliderClass,
-		scaleLeft,
-		scaleCenter,
-		scaleRight,
-		gridClass,
-		onSliderChange,
-		onSelectState,
+		sensor, address, powered, activeState, states, valueText, note, alert,
+		min, max, step, sliderValue, scaleMax, grid, onAdjust
 	}: Props = $props();
 
-	let ActiveIcon = $derived(activeState.icon);
+	let light = $derived(sensor.setting === 'lux');
 </script>
 
-<Card.Root class="relative gap-5 overflow-hidden py-5 transition-colors">
-	<div
-		class="pointer-events-none absolute inset-0 opacity-60 transition-colors duration-350 dark:opacity-100"
-		style:background-color={activeState.glowHex + '22'}
-		style="mask-image: radial-gradient(circle at 0% 0%, black, transparent 58%);"
-	></div>
-
-	<Card.Content class="relative flex flex-col gap-5 px-5">
-		<!-- Hero Header -->
-		<div class="flex flex-wrap items-start justify-between gap-4">
-			<div class="flex items-center gap-3.5">
-				<div
-					class="flex size-14 shrink-0 items-center justify-center rounded-2xl border shadow-sm transition-all duration-300 {activeState.medallionClass}"
-					style="box-shadow: 0 0 22px -6px {activeState.glowHex}66;"
-				>
-					<ActiveIcon class="motion-enter size-7" />
-				</div>
-
-				<div class="space-y-1.5">
-					<div class="flex flex-wrap items-center gap-2">
-						<h3 class="text-base font-bold tracking-tight text-foreground sm:text-lg">
-							<GlossaryTerm {term} label={title} />
-						</h3>
-						<Badge variant="outline" class="h-5 px-1.5 font-mono text-[10px] font-bold {sensorBadgeClass}">
-							{sensorLabel}
-						</Badge>
-						{#if !powered}
-							<Badge
-								variant="outline"
-								class="h-5 border-rose-500/40 bg-rose-500/10 px-1.5 font-mono text-[10px] font-semibold text-rose-700 dark:text-rose-300"
-							>
-								Unpowered
-							</Badge>
-						{/if}
-					</div>
-
-					<div class="flex flex-wrap items-center gap-2">
-						<Badge
-							variant="outline"
-							class="h-5 gap-1 px-2 text-[11px] font-semibold {activeState.badgeClass}"
-						>
-							<ActiveIcon class="size-3" />
-							<span>{activeState.label}</span>
-						</Badge>
-						<span class="text-xs text-muted-foreground">
-							{activeState.description}
-						</span>
-					</div>
-				</div>
-			</div>
-
-			<div class="ml-auto text-right">
-				<div
-					class="font-mono text-2xl font-bold tracking-tight tabular-nums sm:text-3xl"
-					style:color={valueColorVar}
-				>
-					{valueText}<span class="ml-1 text-sm font-semibold opacity-80">{unitText}</span>
-				</div>
-				<div class="font-mono text-[11px] {sublabelClass}">
-					{sublabel}
-				</div>
-			</div>
+<Card.Root class="min-w-0">
+	<Card.Content class="flex h-full flex-col gap-3 @container">
+		<div class="flex flex-wrap items-center justify-between gap-1">
+			<h3 class="flex items-center gap-2 text-[15px] font-semibold">
+				<sensor.icon class="size-5" color={sensor.color} aria-hidden="true" />
+				<GlossaryTerm term={sensor.term} label={sensor.label} />
+			</h3>
+			{#if !powered}
+				<span class="text-xs text-red-700 dark:text-red-300">Unpowered</span>
+			{:else}
+				<span class="text-[13px] text-muted-foreground">{activeState.label}</span>
+			{/if}
 		</div>
-
-		<!-- Tactile Slider -->
-		<div class="space-y-2.5 pt-1">
+		<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+			<div class="text-[2rem] leading-tight font-semibold tracking-tight text-slate-950 tabular-nums dark:text-slate-50">
+				{valueText}
+				<span class="text-base font-medium tracking-normal text-muted-foreground">{sensor.unit}</span>
+			</div>
+			<span class="text-[13px] {alert ? 'font-medium text-orange-800 dark:text-orange-300' : 'text-muted-foreground'}">
+				{note}
+			</span>
+		</div>
+		<div style:--channel={sensor.color}>
 			<Slider
 				type="single"
-				min={sliderMin}
-				max={sliderMax}
-				step={sliderStep}
+				{min} {max} {step}
 				value={sliderValue}
-				onValueChange={onSliderChange}
-				aria-label={sliderAriaLabel}
-				aria-valuetext={sliderAriaValueText}
-				class="py-1 [&_[data-slot=slider-track]]:h-2.5 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:shadow-md {sliderClass}"
+				onValueChange={(position) => onAdjust(light ? sliderToLux(position) : position)}
+				aria-label={sensor.label}
+				aria-valuetext="{valueText} {sensor.unit}"
+				class="py-2 [&_[data-slot=slider-track]]:h-2 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-range]]:bg-(--channel) [&_[data-slot=slider-thumb]]:border-(--channel)"
 			/>
-			<div class="flex justify-between font-mono text-[11px] text-muted-foreground">
-				<span>{scaleLeft}</span>
-				<span>{scaleCenter}</span>
-				<span>{scaleRight}</span>
+			<div class="mt-1 flex justify-between text-xs text-muted-foreground tabular-nums">
+				<span>{min} {sensor.unit}</span>
+				<span>{scaleMax.toLocaleString()} {sensor.unit}</span>
 			</div>
 		</div>
-
-		<!-- Clickable State Tabs with Icons -->
-		<div class="grid gap-2 {gridClass}">
-			{#each states as st (st.id)}
-				{@const StateIcon = st.icon}
-				{@const active = activeState.id === st.id}
+		<div class="grid gap-1.5 {grid}">
+			{#each states as state (state.id)}
+				{@const active = activeState.id === state.id}
 				<button
 					type="button"
 					aria-pressed={active}
-					title="{st.label}: {st.description}"
-					onclick={() => onSelectState(st.targetValue)}
-					class="flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center transition-all {active
-						? st.activeBtnClass
-						: 'border-border/70 bg-muted/30 text-muted-foreground hover:border-border hover:bg-muted/65 hover:text-foreground'}"
+					title="{state.label} · {state.description}"
+					onclick={() => onAdjust(state.targetValue)}
+					class="flex flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center text-xs transition-colors {active
+						? state.activeBtnClass
+						: 'border-transparent bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'}"
 				>
-					<StateIcon
-						class="size-[18px] shrink-0 transition-transform {active
-							? `${st.activeIconClass} scale-110`
-							: 'text-muted-foreground'}"
-					/>
-					<span class="w-full truncate text-[11px] font-semibold leading-tight">
-						{st.shortLabel}
-					</span>
-					<span class="font-mono text-[10px] leading-none opacity-75">
-						{st.targetLabel}
-					</span>
+					<state.icon class="size-4 {active ? state.activeIconClass : ''}" />
+					<span class="font-semibold">{state.shortLabel}</span>
+					<span class="tabular-nums">{state.targetLabel}</span>
 				</button>
 			{/each}
 		</div>
+		<details class="mt-auto border-t pt-2 text-[13px] leading-5 text-muted-foreground">
+			<summary class="cursor-pointer py-1 font-medium hover:text-foreground">
+				{light ? 'BH1750' : 'BME280'} · Details<span class="sr-only"> for {sensor.label}</span>
+			</summary>
+			<p>{activeState.description}</p>
+			{#if light}
+				<p>The slider uses smaller steps in dim light.</p>
+			{:else if sensor.setting === 'pressHpa'}
+				<p>Estimated altitude uses a sea-level pressure of 1013.25 hPa.</p>
+			{/if}
+			<p><GlossaryTerm term={light ? 'bh1750' : 'bme280'} /> sensor address <code>{address}</code></p>
+		</details>
 	</Card.Content>
 </Card.Root>

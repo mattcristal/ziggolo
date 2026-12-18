@@ -11,6 +11,8 @@ import {
 	getTempState,
 } from './environmentChannels';
 import { HARDWARE_DOC_MAP, HARDWARE_DOC_TOPICS } from './hardwareDocs';
+import { sensors } from './sensors';
+import { VirtualI2CBoard } from '../sim/virtualBus';
 import { ENVIRONMENT_PRESETS } from '../sim/presets';
 
 describe('environmentChannels classifiers', () => {
@@ -85,6 +87,25 @@ describe('environmentChannels classifiers', () => {
 });
 
 describe('static catalog integrity', () => {
+	test('each Environment setting maps to the matching Dashboard reading', () => {
+		const env = { ...ENVIRONMENT_PRESETS[0], noiseEnabled: false, dynamicWave: false };
+		const { sample } = new VirtualI2CBoard().runCycle({
+			config: {
+				mode: 'dashboard', pollIntervalMs: 800, bh1750Addr: 0x23,
+				bme280Addr: 0x76, tempWarnC: 28, luxDarkThreshold: 80
+			},
+			wiring: {
+				cable1Connected: true, cable2Connected: true,
+				bh1750AddrHigh: false, bme280SdoHigh: false
+			},
+			env, uptimeMs: 1000, nowMs: 1000, currentRedLedOn: false
+		});
+		expect(sensors.map(sensor => sensor.setting)).toEqual(['tempC', 'humPct', 'pressHpa', 'lux']);
+		for (const sensor of sensors) {
+			expect(sample?.[sensor.field]).toBeCloseTo(env[sensor.setting], 0);
+		}
+	});
+
 	test('PRESET_VISUALS defines an icon entry for every ENVIRONMENT_PRESETS item', () => {
 		for (const preset of ENVIRONMENT_PRESETS) {
 			const visual = PRESET_VISUALS[preset.id];

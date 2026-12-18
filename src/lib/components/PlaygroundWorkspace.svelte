@@ -179,69 +179,67 @@
 						<EnvironmentControls {feedback} />
 					{/await}
 
-					<Card.Root size="sm">
-						<Card.Content class="flex flex-wrap items-center justify-between gap-3 py-1">
-							<div class="flex flex-wrap items-center gap-3 text-xs">
-								<div class="flex items-center gap-2">
-									<span
-										class="size-2.5 shrink-0 rounded-full"
-										style="background-color: {neoHex}; box-shadow: 0 0 8px {neoHex};"
-									></span>
-									<span class="font-medium text-muted-foreground">NeoPixel GP21:</span>
-									<span class="font-mono font-semibold text-foreground">
-										{neoHex.toUpperCase()}
-									</span>
-								</div>
-								<span class="hidden text-border sm:inline">|</span>
-								<div class="flex items-center gap-1.5 font-mono">
-									<span class="text-muted-foreground">BH1750:</span>
-									<span class="font-semibold" style:color="var(--telemetry-lux)">
-										{engine.bh1750Powered
-											? `${(engine.latest?.lux ?? engine.env.lux).toFixed(0)} lx`
-											: 'NO PWR'}
-									</span>
-								</div>
-								<span class="hidden text-border sm:inline">|</span>
-								<div class="flex items-center gap-1.5 font-mono">
-									<span class="text-muted-foreground">BME280:</span>
-									<span class="font-semibold" style:color="var(--telemetry-temp)">
-										{engine.bme280Powered
-											? `${(engine.latest?.temp_c ?? engine.env.tempC).toFixed(1)}°C`
-											: 'NO PWR'}
-									</span>
-									{#if engine.bme280Powered}
-										<span class="text-muted-foreground">·</span>
-										<span class="font-semibold" style:color="var(--telemetry-hum)">
-											{(engine.latest?.hum_pct ?? engine.env.humPct).toFixed(0)}%
-										</span>
-										<span class="text-muted-foreground">·</span>
-										<span class="font-semibold" style:color="var(--telemetry-press)">
-											{(engine.latest?.press_hpa ?? engine.env.pressHpa).toFixed(1)} hPa
-										</span>
-									{/if}
-								</div>
+					<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/50 px-4 py-3 text-[13px] tabular-nums">
+						<div class="flex flex-wrap items-center gap-3">
+							<div class="flex items-center gap-2">
+								<span
+									class="size-2.5 shrink-0 rounded-full"
+									style="background-color: {neoHex}; box-shadow: 0 0 8px {neoHex};"
+								></span>
+								<span class="font-medium text-muted-foreground">NeoPixel GP21:</span>
+								<span class="font-mono font-semibold text-foreground">
+									{neoHex.toUpperCase()}
+								</span>
 							</div>
-
+							<span class="hidden text-border sm:inline">|</span>
 							<div class="flex flex-wrap items-center gap-1.5">
-								<Button
-									variant="outline"
-									size="xs"
-									onclick={() => navigateTo('workbench')}
-								>
-									<CpuIcon class="size-3" />
-									<span>My Board</span>
-								</Button>
-								<Button
-									variant="outline"
-									size="xs"
-									onclick={() => navigateTo('dashboard')}
-								>
-									<ActivityIcon class="size-3" />
-									<span>Dashboard</span>
-								</Button>
+								<span class="text-muted-foreground">BH1750:</span>
+								<span class="font-semibold">
+									{engine.bh1750Powered
+										? `${(engine.latest?.lux ?? engine.env.lux).toFixed(0)} lx`
+										: 'Unpowered'}
+								</span>
 							</div>
-						</Card.Content>
-					</Card.Root>
+							<span class="hidden text-border sm:inline">|</span>
+							<div class="flex flex-wrap items-center gap-1.5">
+								<span class="text-muted-foreground">BME280:</span>
+								<span class="font-semibold">
+									{engine.bme280Powered
+										? `${(engine.latest?.temp_c ?? engine.env.tempC).toFixed(1)}°C`
+										: 'Unpowered'}
+								</span>
+								{#if engine.bme280Powered}
+									<span class="text-muted-foreground">·</span>
+									<span class="font-semibold">
+										{(engine.latest?.hum_pct ?? engine.env.humPct).toFixed(0)}%
+									</span>
+									<span class="text-muted-foreground">·</span>
+									<span class="font-semibold">
+										{(engine.latest?.press_hpa ?? engine.env.pressHpa).toFixed(1)} hPa
+									</span>
+								{/if}
+							</div>
+						</div>
+
+						<div class="flex flex-wrap items-center gap-1.5">
+							<Button
+								variant="outline"
+								size="xs"
+								onclick={() => navigateTo('workbench')}
+							>
+								<CpuIcon class="size-3" />
+								<span>My Board</span>
+							</Button>
+							<Button
+								variant="outline"
+								size="xs"
+								onclick={() => navigateTo('dashboard')}
+							>
+								<ActivityIcon class="size-3" />
+								<span>Dashboard</span>
+							</Button>
+						</div>
+					</div>
 				</div>
 			{:else}
 				<div class="flex flex-col gap-4">

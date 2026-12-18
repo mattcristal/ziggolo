@@ -267,3 +267,18 @@
 @media (prefers-reduced-motion: no-preference) {
 	.board-light { transition: fill var(--motion-hardware) var(--ease-settle); }
 }
+
+.sensor-palette {
+	--coral: #dc5042;
+	--blue: #1971ca;
+	--violet: #7c48cf;
+	--amber: #b57400;
+	--warning-line: #b44709;
+}
+.dark .sensor-palette {
+	--coral: #ff8879;
+	--blue: #61b4ff;
+	--violet: #b497ff;
+	--amber: #ffbf46;
+	--warning-line: #fdba74;
+}
