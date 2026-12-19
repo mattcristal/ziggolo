@@ -108,12 +108,42 @@ test('resetting learning progress clears saved steps only after confirmation', a
 	const reset = page.getByRole('button', { name: 'Reset learning progress' });
 	page.once('dialog', dialog => dialog.dismiss());
 	await reset.click();
-	await expect(page.getByRole('heading', { name: 'Welcome back!' })).toBeVisible();
+	await page.reload();
+	await page.getByRole('link', { name: 'Continue learning' }).click();
+	await expect(page.getByRole('heading', { name: 'Predict' })).toBeVisible();
+	await page.getByRole('link', { name: 'All activities' }).click();
 
 	page.once('dialog', dialog => dialog.accept());
 	await reset.click();
 	await expect(page.getByRole('heading', { name: 'Learn electronics by doing' })).toBeVisible();
 	await expect(reset).toBeHidden();
+	await page.reload();
+	await page.getByRole('link', { name: 'Start your first lesson' }).click();
+	await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
+});
+
+test('reset clears completed lessons, projects and coding milestones but keeps the Playground page', async ({ page }) => {
+	await page.goto('/#dashboard');
+	await expect(page.getByText('Simulated sensor readings')).toBeVisible();
+	await page.evaluate(() => {
+		localStorage.setItem('ziggolo:learning', JSON.stringify({
+			version: 2, active: 'night-light', coding: [0],
+			entries: { board: { index: 6 }, 'night-light': { index: 3 } },
+		}));
+	});
+	await page.goto('/#learn');
+	await expect(page.getByText(/First board powered/)).toContainText('First project completed');
+	await expect(page.getByRole('link', { name: /Guided coding · 1\/5/ })).toBeVisible();
+
+	page.once('dialog', dialog => dialog.accept());
+	await page.getByRole('button', { name: 'Reset learning progress' }).click();
+	await expect(page.getByRole('heading', { name: 'Learn electronics by doing' })).toBeVisible();
+	await page.reload();
+	await expect(page.getByRole('link', { name: 'Start your first lesson' })).toHaveAttribute('href', '#learn/board');
+	await expect(page.getByText(/0\/\d+ lessons · 0\/\d+ projects/)).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'What you’ve learned' })).toBeHidden();
+	await expect(page.getByRole('navigation', { name: 'Main navigation' })
+		.getByRole('link', { name: 'Playground' })).toHaveAttribute('href', '#dashboard');
 });
 
 test('unavailable learning storage shows the fallback notice and preserves session progress', async ({ page }) => {
@@ -136,4 +166,10 @@ test('unavailable learning storage shows the fallback notice and preserves sessi
 
 	await page.getByRole('link', { name: 'All activities' }).click();
 	await expect(page.getByRole('heading', { name: 'Welcome back!' })).toBeVisible();
+
+	page.once('dialog', dialog => dialog.accept());
+	await page.getByRole('button', { name: 'Reset learning progress' }).click();
+	await expect(page.getByRole('link', { name: 'Start your first lesson' })).toBeVisible();
+	await page.goto('/#learn/board');
+	await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
 });
