@@ -112,7 +112,7 @@ export function explain(cycle: CycleRecording, topic: Topic, originalLux = cycle
 					add('processor', 'Neither sensor answered', 'The program chooses its error color because it received no measurements.');
 				}
 				break;
-			case 'comfort':
+			case 'comfort': {
 				const inputs = [
 					temp_c === null ? null : temp_c + ' °C',
 					hum_pct === null ? null : hum_pct + '% humidity',
@@ -121,6 +121,7 @@ export function explain(cycle: CycleRecording, topic: Topic, originalLux = cycle
 				add('processor', decision.label + ' · ' + decision.score + '/100',
 					'The program scores comfort from ' + inputs.join(', ') + '. The score selects the color.');
 				break;
+			}
 			case 'heat':
 				add('processor', temp_c + ' °C reaches the warning limit', 'The program checks for ' + config.tempWarnC + ' °C or warmer first. It skips the brightness test.');
 				break;
@@ -231,7 +232,7 @@ export function processorReplay(cycle: CycleRecording) {
 				reason = temp + ' °C reaches the warning limit of ' + config.tempWarnC + ' °C. The warning comes first, so the program skips the brightness test.';
 				add('core0', 'Check for heat', reason);
 				break;
-			default:
+			default: {
 				const priority = lightOnly ? 'This light experiment ignores temperature. '
 					: temp === null ? 'Without a temperature reading there is no heat warning. '
 					: temp + ' °C is below the warning limit of ' + config.tempWarnC + ' °C. ';
@@ -248,6 +249,7 @@ export function processorReplay(cycle: CycleRecording) {
 						(dark ? 'The dark-room rule applies.' : 'Only a lower reading counts as dark.');
 					add('core0', 'Compare the numbers', priority + 'Core 0 follows the program’s instructions. Is the measured brightness less than the limit called the darkness threshold? ' + reason);
 				}
+			}
 		}
 	}
 	add('core0', 'Choose the output', reason + ' The program selects ' + color.toLowerCase() + '.');

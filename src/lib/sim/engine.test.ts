@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { ZiggoloEngine } from './engine.svelte';
-import { ENVIRONMENT_PRESETS, FIRMWARE_EXAMPLES } from './presets';
+import { ENVIRONMENT_PRESETS } from './presets';
 import type { TelemetrySample } from './types';
 
 function createFakeSerialPort(options: { writeShouldFail?: boolean } = {}) {

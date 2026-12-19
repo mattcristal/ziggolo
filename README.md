@@ -11,7 +11,7 @@
   <a href="https://microzig.tech/"><img src="https://img.shields.io/badge/microzig-0.17.46-F7A41D?style=flat-square&labelColor=1E1E26" alt="MicroZig 0.17.46" /></a>
   <a href="https://svelte.dev/"><img src="https://img.shields.io/badge/svelte-5-F7A41D?style=flat-square&logo=svelte&logoColor=F7A41D&labelColor=1E1E26" alt="Svelte 5" /></a>
   <a href="./tsconfig.json"><img src="https://img.shields.io/badge/typescript-strict-F7A41D?style=flat-square&logo=typescript&logoColor=F7A41D&labelColor=1E1E26" alt="TypeScript strict" /></a>
-  <a href="https://bun.sh/"><img src="https://img.shields.io/badge/bun-1.4%2B-F7A41D?style=flat-square&logo=bun&logoColor=F7A41D&labelColor=1E1E26" alt="Bun 1.4+" /></a>
+  <a href="https://bun.sh/"><img src="https://img.shields.io/badge/bun-1.5%2B-F7A41D?style=flat-square&logo=bun&logoColor=F7A41D&labelColor=1E1E26" alt="Bun 1.5+" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-F7A41D?style=flat-square&labelColor=1E1E26" alt="MIT License" /></a>
 </p>
 
@@ -75,7 +75,7 @@ With **Blink**, the red light switches every half second. With the **room monito
 
 ## Run Ziggolo locally
 
-Install [Bun](https://bun.sh/) 1.4 or later, then run these commands.
+Install [Bun](https://bun.sh/) 1.5 or later, then run these commands.
 
 ```bash
 git clone https://github.com/mattcristal/ziggolo.git
@@ -88,6 +88,7 @@ Open the local address printed by Vite. You only need Zig if you want to build t
 
 | Command | What it does |
 | --- | --- |
+| `bun lint --max-warnings=0` | Lint JavaScript and TypeScript with Bun |
 | `bun run check` | Check Svelte and TypeScript |
 | `bun test` | Run the unit tests |
 | `bun run test:browser` | Build and test the site with Chromium and Lightpanda |

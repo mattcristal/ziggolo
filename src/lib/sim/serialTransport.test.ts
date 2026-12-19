@@ -13,7 +13,7 @@ function createFakeSerialPort(options: FakePortOptions = {}) {
 	const encoder = new TextEncoder();
 	const decoder = new TextDecoder();
 	const writtenChunks: string[] = [];
-	let openCalls: { baudRate: number }[] = [];
+	const openCalls: { baudRate: number }[] = [];
 	let closeCalls = 0;
 	let readController: ReadableStreamDefaultController<Uint8Array> | null = null;
 

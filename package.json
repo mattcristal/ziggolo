@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "description": "Interactive Adafruit Feather RP2350 + BH1750 + BME280 MicroZig hardware simulator & hackathon sensor dashboard in Svelte",
   "scripts": {
     "dev": "bun --bun vite",
@@ -22,7 +22,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@tsconfig/svelte": "^5.0.9",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
     "bits-ui": "^2.24.1",
     "cn": "^0.5.2",

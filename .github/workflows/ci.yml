@@ -25,6 +25,7 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
+      - run: bun lint --max-warnings=0
       - run: bun run check
       - run: bun test
       - name: Build and check JavaScript size limits
