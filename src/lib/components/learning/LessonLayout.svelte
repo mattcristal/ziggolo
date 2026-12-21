@@ -168,9 +168,13 @@
 		<details class="my-5 text-sm">
 			<summary class="w-fit cursor-pointer font-medium">Dig deeper</summary>
 			{#if lesson.id === 'board'}<div class="mt-4"><ChipExplorer /></div>{/if}
-			<div class="mt-6 mb-4">
-				<HowItWorks {topic} />
-			</div>
+			{#if lesson.id === 'mqtt'}
+				<a class="my-4 inline-block underline underline-offset-4" href="https://mqtt.org/">Explore MQTT on MQTT.org</a>
+			{:else}
+				<div class="mt-6 mb-4">
+					<HowItWorks {topic} />
+				</div>
+			{/if}
 		</details>
 	{/if}
 	<details class="mb-5 text-sm">

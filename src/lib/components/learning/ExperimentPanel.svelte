@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ChipLab from './ChipLab.svelte';
+	import MqttLab from './MqttLab.svelte';
 	import type { Outcome } from '$lib/learning/labs';
 	import { useEngine } from '$lib/sim/context';
 	import { measuredGap, channels, configureRoom, roomLimits, configureWarning, warningLimits } from '$lib/learning/activities';
@@ -24,7 +25,9 @@
 	}
 </script>
 
-{#if step.lab}
+{#if step.lab === 'mqtt'}
+	<MqttLab bind:session={outcome.mqtt} />
+{:else if step.lab}
 	<ChipLab lab={step.lab} bind:outcome />
 {:else if panel === 'timing' || panel === 'trace'}
 	<div class="mb-5 flex flex-wrap gap-4 rounded-xl bg-muted/60 p-4 text-sm tabular-nums">
@@ -105,7 +108,7 @@
 		{/each}
 	</div>
 {/if}
-{#if !inside && ((panel && panel !== 'light') || step.phase === 'Observe')}
+{#if !inside && ((panel && panel !== 'light') || (step.phase === 'Observe' && !step.question))}
 	<div class="my-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-muted/60 p-4 text-sm font-medium tabular-nums">
 		{#if !e.running || !s}
 			{e.firmwareStatus === 'flashing' ? 'Starting program…' : 'Waiting for the board'}

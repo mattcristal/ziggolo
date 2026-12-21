@@ -1,13 +1,15 @@
 import { expect, test } from 'bun:test';
 import { ZiggoloEngine } from '../sim/engine.svelte';
 import { configureRoom } from './activities';
+import { initialLab } from './labs';
 import { lessons } from './lessons';
+import { humidityTopic, publishTemperature, temperatureTopic } from './mqtt';
 import { advance, prepare, restore, select } from './progress';
 import { phases, type Goal } from './types';
 
 test('independent lessons, retries, real measurements and checkpoint recovery across the curriculum', async () => {
 	let progress = restore();
-	expect(new Set(lessons.map(l => l.id)).size).toBe(8);
+	expect(new Set(lessons.map(l => l.id)).size).toBe(9);
 	for (const [i, lesson] of lessons.entries()) {
 		expect(lesson.next).toBe(lessons[i + 1]?.id);
 		expect([...new Set(lesson.steps.map(step => step.phase))]).toEqual([...phases]);
@@ -20,6 +22,30 @@ test('independent lessons, retries, real measurements and checkpoint recovery ac
 			const e = new ZiggoloEngine(true);
 			try {
 				prepare(e, lesson, entry);
+				const outcome = initialLab();
+				if (step.lab === 'mqtt') {
+					const session = outcome.mqtt;
+					const proceed = () => advance(entry, lesson, e, undefined, outcome);
+					publishTemperature(session, null);
+					expect(session.dashboard).toBeNull();
+					publishTemperature(session, e.latest);
+					expect(session.dashboard?.number).toBe(1);
+					session.phoneTopic = temperatureTopic;
+					expect(session.phone).toBeNull();
+					expect(proceed()).toBeFalse();
+					publishTemperature(session, e.latest);
+					expect(session.phone).toEqual(session.dashboard);
+					expect(session.phone?.number).toBe(2);
+					session.phoneTopic = humidityTopic;
+					publishTemperature(session, e.latest);
+					expect(proceed()).toBeFalse();
+					e.env.tempC = 30;
+					e.sampleEnvironment();
+					expect(proceed()).toBeFalse();
+					publishTemperature(session, e.latest);
+					expect(session.phone?.number).toBe(2);
+					expect(session.dashboard).toEqual({ number: 4, topic: temperatureTopic, payload: '30.0 °C' });
+				}
 				if (step.question) {
 					expect(advance(entry, lesson, e, (step.question.answer + 1) % step.question.choices.length)).toBeFalse();
 					expect(entry.index).toBe(index);
@@ -28,7 +54,7 @@ test('independent lessons, retries, real measurements and checkpoint recovery ac
 					expect(advance(entry, lesson, e)).toBeFalse();
 					await perform(e, step.goal);
 				}
-				expect(advance(entry, lesson, e, step.question?.answer), lesson.id + ' ' + step.phase).toBeTrue();
+				expect(advance(entry, lesson, e, step.question?.answer, outcome), lesson.id + ' ' + step.phase).toBeTrue();
 			} finally {
 				e.destroy();
 			}

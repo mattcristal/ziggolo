@@ -110,7 +110,7 @@ test('existing completions and coding progress survive the new chapter and proje
 	const saved = restore(JSON.stringify({ version: 2, active: 'monitor', coding: [0, 3], entries: {
 		board: { index: 6 }, 'night-light': { index: 3 }, monitor: { index: 4 }
 	} }));
-	expect(overview(saved).next?.id).toBe('blink-light');
+	expect(overview(saved).next?.id).toBe('mqtt');
 	select(saved, smartLight, true);
 	const resumed = restore(JSON.stringify(saved));
 	expect(resumed.coding).toEqual([0, 3]);

@@ -281,7 +281,44 @@ const entries = {
 		name: 'Telemetry', category: 'Measurements', aliases: [],
 		definition: 'Measurements sent automatically from a device to another place for monitoring.',
 		example: 'A greenhouse monitor sends humidity readings to a dashboard indoors.',
-		related: ['data', 'interval', 'serial'], lesson: 'data'
+		related: ['data', 'interval', 'serial', 'mqtt'], lesson: 'data'
+	},
+	mqtt: {
+		name: 'MQTT', category: 'Communication', aliases: ['Internet of Things', 'IoT', 'publish/subscribe'],
+		definition: 'A lightweight set of rules for sending messages between devices over a network.',
+		example: 'A room monitor sends one temperature reading. A wall display and a phone can both receive it.',
+		detail: 'Devices send messages to a server called a broker. It checks which devices asked for each kind of message and passes it along.',
+		related: ['broker', 'publish', 'subscribe', 'telemetry'], lesson: 'mqtt'
+	},
+	broker: {
+		name: 'Broker', category: 'Communication', aliases: ['MQTT broker'],
+		definition: 'A server that forwards messages to devices whose subscriptions match the message topic.',
+		example: 'The broker forwards a temperature reading to two displays that both asked for it.',
+		related: ['mqtt', 'topic', 'subscribe'], lesson: 'mqtt'
+	},
+	topic: {
+		name: 'Topic', category: 'Communication', aliases: ['MQTT topic'],
+		definition: 'A label that tells the broker what a message is about. Slashes separate the parts of the label.',
+		example: 'The topic home/room/temperature identifies the measurement and where it came from.',
+		related: ['mqtt', 'broker', 'payload'], lesson: 'mqtt'
+	},
+	publish: {
+		name: 'Publish', category: 'Communication', aliases: ['publisher', 'publishing'],
+		definition: 'Send a message to the broker with a topic and a payload.',
+		example: 'A greenhouse monitor publishes a humidity reading every minute.',
+		related: ['mqtt', 'topic', 'payload', 'subscribe'], lesson: 'mqtt'
+	},
+	subscribe: {
+		name: 'Subscribe', category: 'Communication', aliases: ['subscriber', 'subscription'],
+		definition: 'Ask a broker to send you messages that match a topic or pattern.',
+		example: 'A phone subscribes to home/room/temperature to follow changes in the room.',
+		related: ['mqtt', 'broker', 'topic', 'publish'], lesson: 'mqtt'
+	},
+	payload: {
+		name: 'Payload', category: 'Communication', aliases: ['message content'],
+		definition: 'The data carried inside a message.',
+		example: 'A message on home/room/temperature could carry the text “24.5 °C” as its payload.',
+		related: ['mqtt', 'topic', 'data'], lesson: 'mqtt'
 	},
 	interval: {
 		name: 'Sampling interval', category: 'Measurements', aliases: ['sample period', 'sampling period'],
