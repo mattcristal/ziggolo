@@ -2,15 +2,17 @@ import type { ZiggoloEngine } from '../sim/engine.svelte';
 import { intervals, observedInterval, roomLimits } from './activities';
 import { explain } from './howItWorks';
 import type { Counter } from './memory';
+import { initialMqtt } from './mqtt';
 
 export type Lab = 'blink' | 'pause' | 'processor' | 'signal' | 'memory' | 'interval' | 'equal' | 'below'
-	| 'cores' | 'helpers' | 'store' | 'limit' | 'nightfall';
+	| 'cores' | 'helpers' | 'store' | 'limit' | 'nightfall' | 'mqtt';
 
 export function initialLab() {
 	return {
 		index: 0, counter: { phase: 'ready', count: null } as Counter,
 		brightness: null as number | null, readings: 0, frames: 0,
 		transferred: 0, sent: 0, checked: false,
+		mqtt: initialMqtt(),
 	};
 }
 export type Outcome = ReturnType<typeof initialLab>;
@@ -34,6 +36,7 @@ export function verified(lab: Lab, e: ZiggoloEngine, state: Outcome) {
 	if (lab === 'cores') return readings > 0 && frames > readings;
 	if (lab === 'helpers') return checked && sent === colors.length && transferred === sent;
 	if (!e.usbConnected || e.latest?.source !== 'virtual') return false;
+	if (lab === 'mqtt') return state.mqtt.compared;
 	if (lab === 'pause') return !e.running && e.firmwareStatus === 'paused' && e.history.some(s => s.led !== e.latest?.led);
 	const cycle = e.latestCycle;
 	if (lab === 'blink') return !!cycle && intervals.includes(cycle.config.pollIntervalMs) &&

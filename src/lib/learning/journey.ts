@@ -109,7 +109,7 @@ export const chapters = [
 	section('Teach your device to make decisions', 'Choose when a hallway light should turn on and how fast it should respond.',
 		['decision', 'night-light', 'smart-night-light']),
 	section('From ideas to code', 'Edit a Zig program and test a heat warning for a greenhouse.', ['program', 'temperature-warning']),
-	section('Build something useful', 'Read charts, repair a connection and build a smart room monitor.', ['data', 'repair', 'room', 'monitor']),
+	section('Build something useful', 'Read charts, repair a connection and share room readings with MQTT.', ['data', 'repair', 'room', 'monitor', 'mqtt']),
 ];
 export const journey = chapters.flatMap(group => group.items);
 
@@ -141,4 +141,5 @@ export const discoveries: Record<string, [string, string]> = {
 	'night-light': ['Light thresholds and LED control', 'A hallway lamp can save energy during the day.'],
 	'temperature-warning': ['Temperature limits and warnings', 'A greenhouse warning tells the gardener when to open a vent.'],
 	monitor: ['Two sensors, chart reading and alert priority', 'A caretaker can spot overheating even with the lights off.'],
+	mqtt: ['MQTT topics and subscriptions', 'A greenhouse monitor can send a single reading to a wall display and a gardener’s phone.'],
 };

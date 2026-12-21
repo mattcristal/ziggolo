@@ -1,5 +1,45 @@
 import { expect, test } from '@playwright/test';
 
+test('MQTT delivers new readings only to matching subscriptions and saves the lesson checkpoint', async ({ page }) => {
+	await page.goto('/reference/mqtt');
+	await page.getByRole('link', { name: /Lesson · Send sensor data with MQTT/ }).click();
+	await expect(page).toHaveURL('/learn/mqtt');
+	const next = page.getByRole('button', { name: 'Continue', exact: true });
+	await next.click();
+	await page.getByRole('button', { name: 'Both devices' }).click();
+	await next.click();
+	const network = page.getByRole('region', { name: 'Simulated MQTT network' });
+	const phone = network.getByRole('combobox', { name: 'Phone subscription' });
+	const publish = network.getByRole('button', { name: 'Publish temperature' });
+	const slider = network.getByRole('slider');
+	await expect(phone).toBeDisabled();
+	await slider.press('Home');
+	await publish.click();
+	await expect(network).toContainText('10.0 °C reached only the dashboard');
+	await phone.selectOption('home/room/temperature');
+	await expect(network.getByText('Waiting', { exact: true })).toBeVisible();
+	await publish.click();
+	await expect(network).toContainText('10.0 °C reached both displays');
+	await phone.selectOption('home/room/humidity');
+	await slider.press('End');
+	await expect(next).toBeDisabled();
+	await publish.click();
+	await expect(network).toContainText('40.0 °C reached only the dashboard');
+	await expect(network.getByText('Message 2', { exact: true })).toBeVisible();
+	for (const width of [320, 390, 768, 1280]) {
+		await page.setViewportSize({ width, height: 900 });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+	}
+	await next.click();
+	await page.reload();
+	await page.getByRole('button', { name: 'The phone asked for a different topic' }).click();
+	await next.click();
+	await next.click();
+	await page.getByRole('button', { name: 'greenhouse/humidity' }).click();
+	await page.getByRole('button', { name: 'Finish lesson' }).click();
+	await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible();
+});
+
 test('a learner can retry a prediction, resume after reload and finish the first lesson', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('main').getByRole('link', { name: 'Learn', exact: true }).click();
