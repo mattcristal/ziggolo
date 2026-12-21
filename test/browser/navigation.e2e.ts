@@ -27,6 +27,13 @@ test('back and forward restore the selected Messages tab and Playground page', a
 	await expect(page).toHaveURL(/#console\/i2c$/);
 });
 
+test('Simulation shows controls without the board lesson', async ({ page }) => {
+	await page.goto('/#workbench');
+	await page.getByRole('button', { name: /Connection mode: Simulation/ }).click();
+	await expect(page.getByText('Simulation controls')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'From board to browser' })).toHaveCount(0);
+});
+
 test('keyboard navigation opens setup and Escape returns focus to the launcher', async ({ page }) => {
 	await page.goto('/#welcome');
 	const learn = page.getByRole('main').getByRole('link', { name: 'Learn', exact: true });

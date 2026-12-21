@@ -89,8 +89,9 @@
 					<UsbIcon aria-hidden="true" />
 					{engine.serialDisconnecting ? 'Disconnecting…' : engine.serialConnected ? 'Disconnect real board' : 'Connect a real board'}
 				</Button>
-				<BoardJourney />
-				{#if showSimulationControls && !engine.serialConnected}
+				{#if engine.serialConnected}
+					<BoardJourney />
+				{:else if showSimulationControls}
 					<details class="border-t border-border pt-3">
 						<summary class="w-fit cursor-pointer rounded-sm font-medium hover:text-foreground">Simulation controls</summary>
 						<div class="mt-3 flex flex-wrap gap-2">
