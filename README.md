@@ -99,6 +99,8 @@ SvelteKit prerenders Welcome, Learn and Reference. The Playground runs in the br
 
 The build also runs [prerender tests](./test/build/prerender.ts) against the generated HTML, internal links, metadata and firmware downloads. Run `bun test ./test/build/prerender.ts` to check an existing build. The regular unit suite runs without build output.
 
+[Deployment tests](./test/build/deployment.ts) compare the generated pages with the public routes and verify the client bundles, including modules loaded on demand. CI runs `VERCEL=1 bun run build` to check the static URL mappings in `.vercel/output/config.json`. This creates local files without publishing them.
+
 The production build checks JavaScript size after minification. Each chunk and the combined startup scripts must stay below 500 kB. Startup scripts must also stay below 160 kB with gzip. The check starts with the modules preloaded by Welcome, follows static imports and counts shared files once.
 
 To enable the optional [Git hooks](./prek.toml), install [prek](https://prek.j178.dev/) and run `prek install`. Run `prek run --all-files` to check the whole repository.
@@ -119,6 +121,8 @@ bun run test:browser
 
 Run `bun run test:browser hydration.e2e.ts lifecycle.e2e.ts` to check how saved progress and themes load over prerendered HTML and how the simulator handles 20 trips between workspaces.
 
+Run `bun run test:browser routing.e2e.ts state-isolation.e2e.ts` to check direct URLs, refreshes, missing pages and browser history across lessons and glossary terms.
+
 Failed Chromium tests save screenshots and traces in `test-results/`. Open a trace with `bunx playwright show-trace <path-to-trace.zip>`.
 
 Add browser tests under [test/browser](./test/browser/) using the `.e2e.ts` suffix so Bun’s unit test runner leaves them to Playwright.
@@ -127,7 +131,7 @@ Add browser tests under [test/browser](./test/browser/) using the `.e2e.ts` suff
 
 | Workflow | Runs automatically | What it checks |
 | --- | --- | --- |
-| [CI](./.github/workflows/ci.yml) | Pull requests to `main` | Svelte, TypeScript, unit tests, production build and JavaScript size limits |
+| [CI](./.github/workflows/ci.yml) | Pull requests to `main` | Svelte, TypeScript, unit tests, Vercel static output and JavaScript size limits |
 | [Post-merge validation](./.github/workflows/post-merge.yml) | Every push to `main`, including merges | Chromium and Lightpanda tests against a local production preview |
 | [Firmware](./.github/workflows/firmware.yml) | Pull requests and pushes to `main` that change firmware, board downloads, their setup code or the firmware workflow | Zig formatting, status tests and fresh builds of all five UF2 files |
 

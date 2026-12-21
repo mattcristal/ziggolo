@@ -39,6 +39,7 @@
 
 	$effect(() => {
 		if (term) void reveal(term);
+		else reset();
 	});
 </script>
 

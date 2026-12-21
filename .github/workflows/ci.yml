@@ -28,5 +28,7 @@ jobs:
       - run: bun lint --max-warnings=0
       - run: bun run check
       - run: bun test
-      - name: Build and check JavaScript size limits
+      - name: Build and validate Vercel static output and JavaScript size limits
         run: bun run build
+        env:
+          VERCEL: '1'
