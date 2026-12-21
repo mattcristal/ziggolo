@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
 
+test('the browser can load the site favicon', async ({ page }) => {
+	await page.goto('/');
+	await page.locator('link[rel="icon"]').evaluate(async (link: HTMLLinkElement) => {
+		const icon = new Image();
+		icon.src = link.href;
+		await icon.decode();
+	});
+});
+
 test('back and forward restore the selected Messages tab and Playground page', async ({ page }) => {
 	await page.goto('/#workbench');
 	await page.getByRole('link', { name: 'Messages' }).click();
