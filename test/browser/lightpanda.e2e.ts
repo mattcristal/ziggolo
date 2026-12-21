@@ -18,15 +18,15 @@ const test = base.extend({
 });
 
 test('the welcome link opens the learning path', async ({ page }) => {
-	await page.goto('/#welcome');
+	await page.goto('/');
 	await expect(page.locator('h1')).toContainText('room monitor');
-	await page.locator('main a[href="#learn"]').evaluate(link => (link as HTMLAnchorElement).click());
+	await page.locator('main a[href="/learn"]').evaluate(link => (link as HTMLAnchorElement).click());
 	await expect(page.locator('h1')).toHaveText('Learn electronics by doing');
-	await expect(page.locator('main a[href="#learn/board"]').first()).toHaveText('Start your first lesson');
+	await expect(page.locator('main a[href="/learn/board"]').first()).toHaveText('Start your first lesson');
 });
 
 test('the workbench responds to changes in wiring', async ({ page }) => {
-	await page.goto('/#workbench');
+	await page.goto('/playground');
 	const cable = page.locator('button').filter({ hasText: 'Weather sensor cable' });
 	await expect(cable).toHaveAttribute('aria-pressed', 'true');
 	await cable.dispatchEvent('click');
@@ -35,7 +35,7 @@ test('the workbench responds to changes in wiring', async ({ page }) => {
 });
 
 test('a glossary deep link reveals the requested definition', async ({ page }) => {
-	await page.goto('/#reference/cpu');
+	await page.goto('/reference/cpu');
 	await expect(page.locator('#term-cpu')).toHaveAttribute('aria-expanded', 'true');
 	await expect(page.locator('#meaning-cpu')).toContainText('follows instructions');
 	await page.locator('#term-cpu').dispatchEvent('click');

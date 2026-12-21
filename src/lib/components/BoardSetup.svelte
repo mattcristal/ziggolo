@@ -144,7 +144,7 @@
 					{/if}
 				</details>
 			{/if}
-			<Button href={'./firmware/' + file} download={file} class="ziggolo-primary min-h-11"><DownloadIcon /> Download {file}</Button>
+			<Button href={'/firmware/' + file} download={file} class="ziggolo-primary min-h-11"><DownloadIcon /> Download {file}</Button>
 			<details>
 				<summary>Build it yourself with Zig</summary>
 				<ol>

@@ -37,53 +37,53 @@ async function applyTheme(page: Page, theme: Theme) {
 	await page.emulateMedia({ colorScheme: theme });
 }
 
-const ROUTES: { hash: string; ready: (page: Page) => Promise<void> }[] = [
+const ROUTES: { path: string; ready: (page: Page) => Promise<void> }[] = [
 	{
-		hash: '#welcome',
+		path: '/',
 		ready: async (page) => {
 			await expect(page.getByRole('heading', { name: /room monitor/ })).toBeVisible();
 		},
 	},
 	{
-		hash: '#learn',
+		path: '/learn',
 		ready: async (page) => {
 			await expect(page.getByRole('heading', { name: 'Learn electronics by doing' })).toBeVisible();
 		},
 	},
 	{
-		hash: '#learn/board',
+		path: '/learn/board',
 		ready: async (page) => {
 			await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
 		},
 	},
 	{
-		hash: '#workbench',
+		path: '/playground',
 		ready: async (page) => {
 			await expect(page.getByRole('heading', { name: 'My Board' })).toBeVisible();
 		},
 	},
 	{
-		hash: '#dashboard',
+		path: '/playground/dashboard',
 		ready: async (page) => {
 			await expect(page.getByText('Simulated sensor readings')).toBeVisible();
 			await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
 		},
 	},
 	{
-		hash: '#code',
+		path: '/playground/code',
 		ready: async (page) => {
 			await expect(page.getByRole('button', { name: 'Blink LED' })).toBeVisible();
 			await expect(page.getByRole('heading', { name: 'Try a sensor template' })).toBeVisible();
 		},
 	},
 	{
-		hash: '#console',
+		path: '/playground/console',
 		ready: async (page) => {
 			await expect(page.getByRole('textbox', { name: 'RP2350 serial console command' })).toBeVisible();
 		},
 	},
 	{
-		hash: '#reference',
+		path: '/reference',
 		ready: async (page) => {
 			await expect(page.getByRole('heading', { name: 'Reference' })).toBeVisible();
 			await expect(page.getByRole('searchbox', { name: 'Search glossary' })).toBeVisible();
@@ -94,34 +94,34 @@ const ROUTES: { hash: string; ready: (page: Page) => Promise<void> }[] = [
 for (const theme of ['light', 'dark'] as const) {
 	test.describe(`automated accessibility (${theme} theme)`, () => {
 		for (const route of ROUTES) {
-			test(`${route.hash} has no WCAG A/AA violations`, async ({ page }) => {
+			test(`${route.path} has no WCAG A/AA violations`, async ({ page }) => {
 				await applyTheme(page, theme);
-				await page.goto(`/${route.hash}`);
+				await page.goto(`${route.path}`);
 				await route.ready(page);
 				await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
-				await expectNoA11yViolations(page, `${route.hash} (${theme})`);
+				await expectNoA11yViolations(page, `${route.path} (${theme})`);
 			});
 		}
 
-		test('#code guided and full editor modes have no WCAG A/AA violations', async ({ page }) => {
+		test('/playground/code guided and full editor modes have no WCAG A/AA violations', async ({ page }) => {
 			await applyTheme(page, theme);
-			await page.goto('/#code');
+			await page.goto('/playground/code');
 			await expect(page.getByRole('button', { name: 'Guided coding' })).toBeVisible();
 
 			await page.getByRole('button', { name: 'Guided coding' }).click();
 			await expect(page.getByRole('heading', { name: 'Change the darkness limit' })).toBeVisible();
-			await expectNoA11yViolations(page, `#code guided (${theme})`);
+			await expectNoA11yViolations(page, `/playground/code guided (${theme})`);
 
 			await page.getByRole('button', { name: 'Full editor' }).click();
 			await expect(page.getByRole('textbox', { name: 'MicroZig source code' })).toBeVisible();
-			await expectNoA11yViolations(page, `#code full (${theme})`);
+			await expectNoA11yViolations(page, `/playground/code full (${theme})`);
 		});
 
 		test('open dialogs have no WCAG A/AA violations', async ({ page }) => {
 			await applyTheme(page, theme);
 
 			// Board Setup dialog
-			await page.goto('/#welcome');
+			await page.goto('/');
 			await page.getByRole('button', { name: 'Connect a real board' }).click();
 			const setupDialog = page.getByRole('dialog');
 			await expect(setupDialog.getByRole('heading', { name: /Gather your parts/ })).toBeVisible();
@@ -130,7 +130,7 @@ for (const theme of ['light', 'dark'] as const) {
 			await expect(setupDialog).toBeHidden();
 
 			// Hardware Docs dialog
-			await page.goto('/#reference');
+			await page.goto('/reference');
 			await page.getByRole('button', { name: /BH1750 Lux/ }).click();
 			const docsDialog = page.getByRole('dialog');
 			await expect(docsDialog.getByRole('tab', { name: 'Discover' })).toBeVisible();
@@ -139,7 +139,7 @@ for (const theme of ['light', 'dark'] as const) {
 			await expect(docsDialog).toBeHidden();
 
 			// I2C Message Inspector dialog
-			await page.goto('/#console/i2c');
+			await page.goto('/playground/console/i2c');
 			const inspect = page.getByRole('button', { name: 'Inspect latest message' });
 			await expect(inspect).toBeEnabled();
 			await inspect.click();
@@ -150,7 +150,7 @@ for (const theme of ['light', 'dark'] as const) {
 			await expect(inspector).toBeHidden();
 
 			// Follow Your Code dialog
-			await page.goto('/#code');
+			await page.goto('/playground/code');
 			await page.getByRole('button', { name: 'Full editor' }).click();
 			await page.getByRole('button', { name: 'Follow your code' }).click();
 			const followDialog = page.getByRole('dialog', { name: 'Follow your code' });
@@ -162,8 +162,8 @@ for (const theme of ['light', 'dark'] as const) {
 	});
 }
 
-test('Skip to content link becomes visible on focus and moves focus to main without changing the hash', async ({ page }) => {
-	await page.goto('/#workbench');
+test('Skip to content link becomes visible on focus and moves focus to main without changing the path', async ({ page }) => {
+	await page.goto('/playground');
 	await expect(page.getByRole('heading', { name: 'My Board' })).toBeVisible();
 
 	const skip = page.getByRole('link', { name: 'Skip to content' });
@@ -177,7 +177,7 @@ test('Skip to content link becomes visible on focus and moves focus to main with
 
 	await page.keyboard.press('Enter');
 	await expect(page.locator('#main-content')).toBeFocused();
-	await expect(page).toHaveURL(/#workbench$/);
+	await expect(page).toHaveURL(/\/playground$/);
 
 	// Next Tab lands inside <main>, skipping the header navigation links.
 	await page.keyboard.press('Tab');
@@ -190,7 +190,7 @@ test('Skip to content link becomes visible on focus and moves focus to main with
 
 test('SparklineChart supports keyboard scrubbing with arrow, Home, and End keys', async ({ page }) => {
 	await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
-	await page.goto('/#dashboard');
+	await page.goto('/playground/dashboard');
 	await expect(page.getByText('Simulated sensor readings')).toBeVisible();
 	await page.clock.pauseAt(new Date('2026-01-01T12:00:01Z'));
 
@@ -252,7 +252,7 @@ test('reduced motion disables navigation underline and view-enter animations whi
 		};
 	});
 
-	await page.goto('/#learn');
+	await page.goto('/learn');
 	await expect(page.getByRole('heading', { name: 'Learn electronics by doing' })).toBeVisible();
 	expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
 

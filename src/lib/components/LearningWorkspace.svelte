@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { onMount, tick } from 'svelte';
 	import { journey, chapters, chapterFor } from '$lib/learning/journey';
 	import { restore, select, status } from '$lib/learning/progress';
 	import { loadProgress, saveProgress } from '$lib/learning/storage';
@@ -8,26 +9,30 @@
 
 	let { initialLesson }: { initialLesson?: string } = $props();
 
-	function load() {
-		const saved = loadProgress();
+	function load(saved = restore()) {
 		const linked = journey.find(item => item.id === initialLesson);
 		if (linked) select(saved, linked);
 		return saved;
 	}
 
 	let progress = $state(load());
+	let ready = $state(false);
+	onMount(() => {
+		progress = load(loadProgress());
+		ready = true;
+	});
 	let lesson = $derived(journey.find(l => l.id === initialLesson));
 	let revision = $state(0);
 	let unavailable = $state(false);
 	let heading = $state<HTMLHeadingElement>();
 
 	$effect(() => {
-		unavailable = !saveProgress(progress);
+		if (ready) unavailable = !saveProgress(progress);
 	});
 
 	async function openLesson(id: string, restart = false) {
 		if (!lesson || id !== lesson.id) {
-			window.location.hash = id ? 'learn/' + id : 'learn';
+			await goto(id ? '/learn/' + id : '/learn');
 			return;
 		}
 		select(progress, lesson, restart);
@@ -51,12 +56,12 @@
 		{@const section = chapterFor(lesson)}
 		{@const kind = lesson.project ? 'Project' : 'Lesson'}
 		<div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-			<Button variant="outline" href="#learn">All activities</Button>
+			<Button variant="outline" href="/learn">All activities</Button>
 			<details class="relative ml-auto">
 				<summary class="cursor-pointer rounded-lg bg-muted px-4 py-3 font-semibold">Chapter {chapters.indexOf(section)+1} · {section.items.filter(l => status(progress,l) === 'Completed').length}/{section.items.length} complete</summary>
 				<nav aria-label={section.title} class="absolute top-full right-0 z-20 mt-2 w-[min(26rem,85vw)] space-y-1 rounded-xl border bg-popover p-2 text-popover-foreground shadow-xl max-h-[55vh] overflow-y-auto">
 					{#each section.items as l, i}
-						<a class="flex items-center justify-between gap-3 rounded-lg p-3 hover:bg-muted aria-current:bg-amber-500/15" aria-current={l === lesson ? 'page' : undefined} href={'#learn/' + l.id}>
+						<a class="flex items-center justify-between gap-3 rounded-lg p-3 hover:bg-muted aria-current:bg-amber-500/15" aria-current={l === lesson ? 'page' : undefined} href={'/learn/' + l.id}>
 							<span>{i+1}. {l.title}</span><span class="text-xs text-muted-foreground">{status(progress,l)}</span>
 						</a>
 					{/each}
@@ -69,6 +74,7 @@
 			<p class="mt-2 text-muted-foreground">{lesson.description}</p>
 		</header>
 		{#await import('./learning/LessonLayout.svelte')}
+			<p class="max-w-prose text-lg">{lesson.steps[0].text}</p>
 			<p role="status">Loading activity…</p>
 		{:then { default: LessonLayout }}
 			{#key revision}
@@ -80,7 +86,7 @@
 		{#if status(progress, lesson) !== 'Completed'}
 			<div class="mt-6 flex flex-wrap gap-2 border-t pt-3">
 				<Button variant="ghost" onclick={() => openLesson(progress.active, true)}>Restart {kind.toLowerCase()}</Button>
-				<Button variant="ghost" href="#workbench">Explore in Playground</Button>
+				<Button variant="ghost" href="/playground">Explore in Playground</Button>
 			</div>
 		{/if}
 	{:else}

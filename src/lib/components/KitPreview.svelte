@@ -1,13 +1,5 @@
 <script lang="ts">
-	import { provideEngine } from '$lib/sim/context';
-	import { ZiggoloEngine } from '$lib/sim/engine.svelte';
 	import CircuitBoardIcon from '@lucide/svelte/icons/circuit-board';
-	import WorkbenchCanvas from './workbench/WorkbenchCanvas.svelte';
-
-	// A single deterministic reading keeps the preview independent of the live board.
-	const preview = provideEngine(new ZiggoloEngine(true));
-	preview.env.noiseEnabled = false;
-	preview.beginLightExperiment();
 </script>
 
 <figure class="overflow-hidden rounded-2xl bg-[#141c2b] text-[#e2e8f0] shadow-[0_16px_50px_-25px_#0f172a90] ring-1 ring-white/10 sm:rounded-3xl">
@@ -16,7 +8,13 @@
 		Virtual workbench preview
 	</figcaption>
 	<div class="mx-3 overflow-hidden rounded-xl bg-[#0c1320] py-3 ring-1 ring-white/8 [--bench-grid:#94a3b81c] [--bench-mat:#0c1320] sm:mx-5 sm:py-6" inert>
-		<WorkbenchCanvas variant="preview" />
+		{#await import('./PreviewCanvas.svelte')}
+			<div class="aspect-[972/220]"></div>
+		{:then { default: PreviewCanvas }}
+			<PreviewCanvas />
+		{:catch}
+			<p class="p-3 text-sm">The board preview could not load. Reload the page to try again.</p>
+		{/await}
 	</div>
 	<dl class="grid grid-cols-3 gap-1 px-4 py-4 sm:gap-4 sm:px-6 sm:py-6">
 		<div>

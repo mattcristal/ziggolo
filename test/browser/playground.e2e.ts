@@ -1,10 +1,11 @@
+import { chunk } from './chunks';
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 for (const width of [390, 768, 1280]) {
 	test(`weather sensor wiring matches console status at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
-		await page.goto('/#workbench');
+		await page.goto('/playground');
 		const tools = page.getByRole('navigation', { name: 'Playground tools' });
 		const cable = page.getByRole('button', { name: /^Weather sensor cable/ });
 		const command = page.getByRole('textbox', { name: 'RP2350 serial console command' });
@@ -24,9 +25,9 @@ for (const width of [390, 768, 1280]) {
 
 test('Dashboard explains a failed download and recovers after reload', async ({ page }) => {
 	// Block both Vite's preload and the dynamic import until the learner reloads.
-	const dashboard = '**/assets/SensorDashboard-*.js';
+	const dashboard = chunk('SensorDashboard');
 	await page.route(dashboard, route => route.abort());
-	await page.goto('/#dashboard');
+	await page.goto('/playground/dashboard');
 	await expect(page.getByRole('alert')).toContainText('Dashboard could not load');
 	await page.unroute(dashboard);
 	await page.reload();
@@ -34,9 +35,9 @@ test('Dashboard explains a failed download and recovers after reload', async ({ 
 });
 
 test('Messages explains a failed Serial Console download and recovers after reload', async ({ page }) => {
-	const consoleModule = '**/assets/SerialConsole-*.js';
+	const consoleModule = chunk('SerialConsole');
 	await page.route(consoleModule, route => route.abort());
-	await page.goto('/#console');
+	await page.goto('/playground/console');
 	await expect(page.getByRole('alert')).toContainText('Serial Console could not load');
 	await page.unroute(consoleModule);
 	await page.reload();
@@ -45,7 +46,7 @@ test('Messages explains a failed Serial Console download and recovers after relo
 
 test('virtual polling waits for Playground and pauses on Reference', async ({ page }) => {
 	await page.clock.install();
-	await page.goto('/#welcome');
+	await page.goto('/');
 	await expect(page.getByRole('heading', { name: /room monitor/ })).toBeVisible();
 	const count = () => page.evaluate(() => window.__ziggolo.getHistory().length);
 	await page.clock.fastForward(3000);
@@ -66,7 +67,7 @@ test('virtual polling waits for Playground and pauses on Reference', async ({ pa
 });
 
 test('Reference replays a recorded cycle without starting the Playground', async ({ page }) => {
-	await page.goto('/#reference');
+	await page.goto('/reference');
 	await page.getByRole('button', { name: /BH1750 Lux/ }).click();
 	await page.getByRole('button', { name: 'How it works', exact: true }).click();
 	await expect(page.getByText(/Recorded replay/)).toBeVisible();
@@ -74,7 +75,7 @@ test('Reference replays a recorded cycle without starting the Playground', async
 });
 
 test('workbench hotspots and trace follow toolbar actions and wiring', async ({ page }) => {
-	await page.goto('/#workbench');
+	await page.goto('/playground');
 	await page.getByRole('button', { name: 'Show Hotspots' }).click();
 	const label = page.getByText('RP2350 DOCS', { exact: true });
 	await expect(label).toBeVisible();
@@ -90,16 +91,16 @@ test('workbench hotspots and trace follow toolbar actions and wiring', async ({ 
 });
 
 test('a failed environment panel shows a recovery message', async ({ page }) => {
-	await page.route('**/assets/EnvironmentControls-*.js', route => route.abort());
-	await page.goto('/#environment');
+	await page.route(chunk('EnvironmentControls'), route => route.abort());
+	await page.goto('/playground/environment');
 	await expect(page.getByRole('alert')).toContainText('environment controls could not load');
 	await page.getByRole('link', { name: 'My Board' }).click();
 	await expect(page.getByRole('button', { name: 'Trace last cycle' })).toBeVisible();
 });
 
 test('a failed hardware guide can be dismissed from the keyboard', async ({ page }) => {
-	await page.route('**/assets/HardwareDocsDialog-*.js', route => route.abort());
-	await page.goto('/#reference');
+	await page.route(chunk('HardwareDocsDialog'), route => route.abort());
+	await page.goto('/reference');
 	const trigger = page.getByRole('button', { name: /BH1750 Lux/ });
 	await trigger.click();
 	await expect(page.getByRole('alert')).toContainText('hardware guide could not load');
@@ -109,7 +110,7 @@ test('a failed hardware guide can be dismissed from the keyboard', async ({ page
 });
 
 test('Environment presets update Dashboard readings, export CSV and clear history', async ({ page }) => {
-	await page.goto('/#environment');
+	await page.goto('/playground/environment');
 	const steam = page.getByRole('button', { name: /Espresso Steam/ });
 	await steam.click();
 	await expect(steam).toHaveAttribute('aria-pressed', 'true');
@@ -133,7 +134,7 @@ test('Environment presets update Dashboard readings, export CSV and clear histor
 });
 
 test('Serial Console supports filters, command history and quick commands', async ({ page }) => {
-	await page.goto('/#console');
+	await page.goto('/playground/console');
 	const input = page.getByRole('textbox', { name: 'RP2350 serial console command' });
 
 	await input.fill('help');
@@ -167,7 +168,7 @@ test('Serial Console supports filters, command history and quick commands', asyn
 
 test('I2C Bus Monitor filters frames, freezes capture and opens the message inspector', async ({ page }) => {
 	await page.clock.install();
-	await page.goto('/#workbench');
+	await page.goto('/playground');
 	await page.getByRole('button', { name: /^Weather sensor cable/ }).click();
 	await page.clock.fastForward(900);
 	await page.getByRole('navigation', { name: 'Playground tools' }).getByRole('link', { name: /Messages/ }).click();
@@ -195,7 +196,7 @@ test('I2C Bus Monitor filters frames, freezes capture and opens the message insp
 });
 
 test('Learning tips preference persists across reload in Playground', async ({ page }) => {
-	await page.goto('/#workbench');
+	await page.goto('/playground');
 	const tips = page.getByRole('combobox', { name: 'Learning tips' });
 	await expect(tips).toHaveValue('all');
 	await tips.selectOption('off');

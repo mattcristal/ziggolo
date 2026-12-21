@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('Glossary filters by search, category and letter, resets filters and follows related terms', async ({ page }) => {
-	await page.goto('/#reference');
+	await page.goto('/reference');
 	const search = page.getByRole('searchbox', { name: 'Search glossary' });
 	await page.getByRole('button', { name: 'Search the glossary' }).click();
 	await expect(search).toBeFocused();
@@ -25,7 +25,8 @@ test('Glossary filters by search, category and letter, resets filters and follow
 	await expect(cpu).toHaveAttribute('aria-expanded', 'true');
 	await expect(page.locator('#meaning-cpu')).toContainText('follows instructions');
 
-	await page.locator('#meaning-cpu').getByRole('button', { name: 'Processor core' }).click();
+	await page.locator('#meaning-cpu').getByRole('link', { name: 'Processor core' }).click();
+	await expect(page).toHaveURL('/reference/core');
 	const core = page.locator('#term-core');
 	await expect(core).toBeFocused();
 	await expect(core).toHaveAttribute('aria-expanded', 'true');
@@ -33,7 +34,7 @@ test('Glossary filters by search, category and letter, resets filters and follow
 });
 
 test('Hardware Docs dialog switches across all tabs and Escape restores trigger focus', async ({ page }) => {
-	await page.goto('/#reference');
+	await page.goto('/reference');
 	const trigger = page.getByRole('button', { name: /BH1750 Lux/ });
 	await trigger.click();
 

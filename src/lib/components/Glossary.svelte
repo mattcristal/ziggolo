@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { categories, glossary, searchTerms, termIds, type Category, type TermId } from '$lib/data/glossary';
 	import { HARDWARE_DOC_TOPICS } from '$lib/data/hardwareDocs';
@@ -10,7 +10,7 @@
 	let query = $state('');
 	let category = $state<Category>();
 	let letter = $state('');
-	let expanded = $state<TermId>();
+	let expanded = $state(untrack(() => term));
 	let results = $derived(searchTerms(query, category, letter));
 	const letters = [...new Set(termIds.map(id => glossary[id].name[0]))];
 
@@ -83,12 +83,12 @@
 						<div class="flex flex-wrap items-center gap-x-4 text-sm">
 							<span class="text-muted-foreground">Related terms</span>
 							{#each entry.related as other}
-								<button class="py-2 underline underline-offset-4" onclick={() => reveal(other)}>{glossary[other].name}</button>
+								<a class="py-2 underline underline-offset-4" href="/reference/{other}">{glossary[other].name}</a>
 							{/each}
 						</div>
 						<div class="flex flex-wrap gap-x-5 text-sm font-medium text-amber-800 dark:text-amber-300">
 							{#if entry.lesson}
-								<a class="py-2 hover:underline" href="#learn/{entry.lesson}">Lesson · {lessons.find(item => item.id === entry.lesson)?.title}</a>
+								<a class="py-2 hover:underline" href="/learn/{entry.lesson}">Lesson · {lessons.find(item => item.id === entry.lesson)?.title}</a>
 							{/if}
 							{#if entry.guide}
 								{@const guide = entry.guide}

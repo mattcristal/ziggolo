@@ -155,10 +155,10 @@
 			{#if next}
 				<Button class="ziggolo-primary min-h-11 whitespace-normal" onclick={() => openLesson(next.id)}>Next · {next.title}</Button>
 			{:else}
-				<Button class="ziggolo-primary" href="#learn">Review your progress</Button>
+				<Button class="ziggolo-primary" href="/learn">Review your progress</Button>
 			{/if}
 			<Button variant="outline" onclick={() => openLesson(lesson.id, true)}>Replay</Button>
-			<Button variant="ghost" href="#workbench">Explore in Playground</Button>
+			<Button variant="ghost" href="/playground">Explore in Playground</Button>
 		</div>
 	{/if}
 {/key}

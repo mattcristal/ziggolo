@@ -1,28 +1,16 @@
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { sveltekit } from '@sveltejs/kit/vite';
+import adapter from '@sveltejs/adapter-static';
 import tailwindcss from '@tailwindcss/vite';
-import { checkBundleBudget } from './scripts/bundleBudget.ts';
 
 export default defineConfig({
+  resolve: { alias: { '$lib': fileURLToPath(new URL('./src/lib', import.meta.url)) } },
   plugins: [
     tailwindcss(),
-    svelte(),
-    {
-      name: 'ziggolo-bundle-budget',
-      apply: 'build',
-      enforce: 'post',
-      writeBundle(_, bundle) {
-        const chunks = Object.values(bundle).filter(file => file.type === 'chunk');
-        const { bytes, gzipBytes } = checkBundleBudget(chunks);
-        this.info(`Startup JS is ${bytes} bytes (${gzipBytes} gzip).`);
-      },
-    },
+    sveltekit({
+      adapter: adapter(),
+      files: { assets: 'public' },
+    }),
   ],
-  resolve: {
-    alias: {
-      $lib: path.resolve('./src/lib'),
-    },
-  },
-  base: './',
 });

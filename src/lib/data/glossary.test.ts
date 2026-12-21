@@ -1,8 +1,9 @@
+import { resolveRoute } from '../stores/legacyLinks';
 import { expect, test } from 'bun:test';
 import { glossary, isTermId, searchTerms, termIds, termParts } from './glossary';
 import { HARDWARE_DOC_TOPICS } from './hardwareDocs';
 import { lessons } from '../learning/lessons';
-import { resolveRoute, routeHash } from '../stores/navigation';
+import { routeHash } from '../stores/navigation';
 
 test('every term has unique content, valid destinations and related terms', () => {
 	expect(termIds.length).toBeGreaterThanOrEqual(44);

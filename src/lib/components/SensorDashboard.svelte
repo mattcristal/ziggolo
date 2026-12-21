@@ -97,7 +97,7 @@
 	{#if !live}
 		<p role="status" class="motion-enter rounded-lg bg-muted p-3 text-sm">Showing past samples. {engine.usbConnected ? 'Run the program' : 'Turn on the virtual board'} to get new readings.</p>
 	{:else if scanning}
-		<p role="status" class="motion-enter rounded-lg bg-muted p-3 text-sm">The scanner finds sensor addresses. Choose Sensor Telemetry in the <a class="underline" href="#code">Code Editor</a> to measure the room.</p>
+		<p role="status" class="motion-enter rounded-lg bg-muted p-3 text-sm">The scanner finds sensor addresses. Choose Sensor Telemetry in the <a class="underline" href="/playground/code">Code Editor</a> to measure the room.</p>
 	{:else if engine.serialConnected && !latest}
 		<p role="status" class="motion-enter rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
 			Waiting for readings from your board. Check that it’s running the Ziggolo firmware and that the sensors are plugged in.

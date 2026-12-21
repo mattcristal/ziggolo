@@ -1,7 +1,7 @@
+import { resolveRoute } from '../stores/legacyLinks';
 import { expect, test } from 'bun:test';
 import { termParts } from '../data/glossary';
 import { ZiggoloEngine } from '../sim/engine.svelte';
-import { resolveRoute } from '../stores/navigation';
 import { programWithLimit, setIntervalMs } from './activities';
 import { explain } from './howItWorks';
 import { initialLab, runTurn, transfer } from './labs';

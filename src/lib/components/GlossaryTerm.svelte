@@ -30,7 +30,7 @@
 			<p id="{uid}-meaning" class="mt-1">{entry.definition}</p>
 			<p id="{uid}-example" class="my-3 border-l-2 border-amber-500 pl-3 text-muted-foreground"><span class="sr-only">Example. </span>{entry.example}</p>
 			{#if !docsDialog.isOpen}
-				<a href="#reference/{term}" class="inline-block py-1 font-medium text-amber-800 underline underline-offset-4 dark:text-amber-300">View in glossary</a>
+				<a href="/reference/{term}" class="inline-block py-1 font-medium text-amber-800 underline underline-offset-4 dark:text-amber-300">View in glossary</a>
 			{/if}
 		</Popover.Content>
 	</Popover.Portal>

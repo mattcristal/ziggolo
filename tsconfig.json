@@ -1,20 +1,12 @@
 {
-  "extends": "@tsconfig/svelte/tsconfig.json",
+  "extends": "$app/tsconfig",
   "compilerOptions": {
-    "target": "ES2022",
-    "useDefineForClassFields": true,
-    "module": "ESNext",
-    "resolveJsonModule": true,
-    "allowJs": true,
-    "checkJs": true,
-    "isolatedModules": true,
-    "moduleDetection": "force",
     "strict": true,
-    "types": ["vite/client", "bun", "node"],
     "paths": {
       "$lib": ["./src/lib"],
       "$lib/*": ["./src/lib/*"]
-    }
+    },
+    "types": ["$app/types", "vite/client", "bun", "node"]
   },
-  "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte", "playwright.config.ts", "test/browser/**/*.ts"]
+  "include": ["src", "test", "*.ts"]
 }

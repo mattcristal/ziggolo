@@ -1,7 +1,8 @@
+import { resolveRoute } from './legacyLinks';
 import { expect, test } from 'bun:test';
 import {
 	MODE_STORAGE_KEY, PLAYGROUND_PAGES, WELCOME_STORAGE_KEY,
-	readLastPlayground, rememberRoute, resolveRoute, routeHash,
+	readLastPlayground, rememberRoute, routeHash,
 } from './navigation';
 
 function createStorage() {

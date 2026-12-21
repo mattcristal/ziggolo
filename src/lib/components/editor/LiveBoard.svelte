@@ -52,8 +52,8 @@
 		{/if}
 	</div>
 	<div class="flex flex-wrap gap-2">
-		<Button href="#environment" size="sm" variant="outline">Environment</Button>
-		<Button href="#workbench" size="sm" variant="ghost">My Board</Button>
+		<Button href="/playground/environment" size="sm" variant="outline">Environment</Button>
+		<Button href="/playground" size="sm" variant="ghost">My Board</Button>
 	</div>
 </section>
 

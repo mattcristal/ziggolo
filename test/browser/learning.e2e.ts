@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('a learner can retry a prediction, resume after reload and finish the first lesson', async ({ page }) => {
-	await page.goto('/#welcome');
+	await page.goto('/');
 	await page.getByRole('main').getByRole('link', { name: 'Learn', exact: true }).click();
 	await page.getByRole('link', { name: 'Start your first lesson' }).click();
 	const next = page.getByRole('button', { name: 'Continue', exact: true });
@@ -27,7 +27,7 @@ test('a learner can retry a prediction, resume after reload and finish the first
 });
 
 test('lesson progress and Playground wiring stay independent across workspace switches', async ({ page }) => {
-	await page.goto('/#workbench');
+	await page.goto('/playground');
 	const cable = page.getByRole('button', { name: /^Light sensor cable/ });
 	await cable.click();
 	await expect(cable).toHaveAttribute('aria-pressed', 'false');
@@ -54,7 +54,7 @@ test('lesson progress and Playground wiring stay independent across workspace sw
 
 test('interactive memory, dual-core and hardware-helper labs unlock Continue only after verification', async ({ page }) => {
 	await page.clock.install();
-	await page.goto('/#learn/remember');
+	await page.goto('/learn/remember');
 	const next = page.getByRole('button', { name: 'Continue', exact: true });
 	await next.click();
 	await page.getByRole('button', { name: 'Working memory' }).click();
@@ -74,7 +74,7 @@ test('interactive memory, dual-core and hardware-helper labs unlock Continue onl
 	await next.click();
 	await expect(page.getByRole('heading', { name: 'Observe' })).toBeFocused();
 
-	await page.goto('/#learn/cores');
+	await page.goto('/learn/cores');
 	await next.click();
 	await page.getByRole('button', { name: 'Yes, it has its own instructions' }).click();
 	await next.click();
@@ -85,7 +85,7 @@ test('interactive memory, dual-core and hardware-helper labs unlock Continue onl
 	await expect(page.getByText('Frames 2')).toBeVisible();
 	await expect(next).toBeEnabled();
 
-	await page.goto('/#learn/helpers');
+	await page.goto('/learn/helpers');
 	await next.click();
 	await page.getByRole('button', { name: 'DMA', exact: true }).click();
 	await next.click();
@@ -100,9 +100,9 @@ test('interactive memory, dual-core and hardware-helper labs unlock Continue onl
 });
 
 test('resetting learning progress clears saved steps only after confirmation', async ({ page }) => {
-	await page.goto('/#learn/board');
+	await page.goto('/learn/board');
 	await page.getByRole('button', { name: 'Continue', exact: true }).click();
-	await page.goto('/#learn');
+	await page.goto('/learn');
 	await expect(page.getByRole('heading', { name: 'Welcome back!' })).toBeVisible();
 
 	const reset = page.getByRole('button', { name: 'Reset learning progress' });
@@ -123,7 +123,7 @@ test('resetting learning progress clears saved steps only after confirmation', a
 });
 
 test('reset clears completed lessons, projects and coding milestones but keeps the Playground page', async ({ page }) => {
-	await page.goto('/#dashboard');
+	await page.goto('/playground/dashboard');
 	await expect(page.getByText('Simulated sensor readings')).toBeVisible();
 	await page.evaluate(() => {
 		localStorage.setItem('ziggolo:learning', JSON.stringify({
@@ -131,7 +131,7 @@ test('reset clears completed lessons, projects and coding milestones but keeps t
 			entries: { board: { index: 6 }, 'night-light': { index: 3 } },
 		}));
 	});
-	await page.goto('/#learn');
+	await page.goto('/learn');
 	await expect(page.getByText(/First board powered/)).toContainText('First project completed');
 	await expect(page.getByRole('link', { name: /Guided coding · 1\/5/ })).toBeVisible();
 
@@ -139,11 +139,11 @@ test('reset clears completed lessons, projects and coding milestones but keeps t
 	await page.getByRole('button', { name: 'Reset learning progress' }).click();
 	await expect(page.getByRole('heading', { name: 'Learn electronics by doing' })).toBeVisible();
 	await page.reload();
-	await expect(page.getByRole('link', { name: 'Start your first lesson' })).toHaveAttribute('href', '#learn/board');
+	await expect(page.getByRole('link', { name: 'Start your first lesson' })).toHaveAttribute('href', '/learn/board');
 	await expect(page.getByText(/0\/\d+ lessons · 0\/\d+ projects/)).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'What you’ve learned' })).toBeHidden();
 	await expect(page.getByRole('navigation', { name: 'Main navigation' })
-		.getByRole('link', { name: 'Playground' })).toHaveAttribute('href', '#dashboard');
+		.getByRole('link', { name: 'Playground' })).toHaveAttribute('href', '/playground/dashboard');
 });
 
 test('unavailable learning storage shows the fallback notice and preserves session progress', async ({ page }) => {
@@ -159,7 +159,7 @@ test('unavailable learning storage shows the fallback notice and preserves sessi
 			return originalSet.call(this, key, value);
 		};
 	});
-	await page.goto('/#learn/board');
+	await page.goto('/learn/board');
 	await expect(page.getByText(/Storage is unavailable/)).toBeVisible();
 	await page.getByRole('button', { name: 'Continue', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Predict' })).toBeVisible();
@@ -170,6 +170,6 @@ test('unavailable learning storage shows the fallback notice and preserves sessi
 	page.once('dialog', dialog => dialog.accept());
 	await page.getByRole('button', { name: 'Reset learning progress' }).click();
 	await expect(page.getByRole('link', { name: 'Start your first lesson' })).toBeVisible();
-	await page.goto('/#learn/board');
+	await page.goto('/learn/board');
 	await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
 });

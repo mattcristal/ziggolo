@@ -35,7 +35,7 @@ async function mockSerial(page: Page, sample: Record<string, unknown>) {
 
 test('a board running Blink opens its workspace and disconnecting restores the editor', async ({ page }) => {
 	await mockSerial(page, { program: 'blink', t_ms: 1000, led: true });
-	await page.goto('/#welcome');
+	await page.goto('/');
 	await page.getByRole('button', { name: 'Connect a real board' }).click();
 	const setup = page.getByRole('dialog');
 	await setup.getByRole('checkbox', { name: /Board only/ }).check();
@@ -51,7 +51,7 @@ test('a board running Blink opens its workspace and disconnecting restores the e
 for (const action of ['disconnect', 'unplug']) {
 	test(`USB telemetry returns to simulation after ${action}`, async ({ page }) => {
 		await mockSerial(page, { t_ms: 800, lux: 42, temp_c: 19.5, hum_pct: 61, press_hpa: 1013 });
-		await page.goto('/#welcome');
+		await page.goto('/');
 		await page.getByRole('button', { name: 'Connect a real board' }).click();
 		const setup = page.getByRole('dialog');
 		await setup.getByRole('button', { name: /Skip to USB/ }).click();
@@ -80,14 +80,14 @@ for (const action of ['disconnect', 'unplug']) {
 }
 
 test('Board setup wizard updates UF2 download links for Blink and sensor address combinations', async ({ page }) => {
-	await page.goto('/#welcome');
+	await page.goto('/');
 	await page.getByRole('button', { name: 'Connect a real board' }).click();
 	const setup = page.getByRole('dialog');
 
 	await setup.getByRole('checkbox', { name: /Board only/ }).check();
 	await setup.getByRole('button', { name: 'Get Blink' }).click();
 	const blinkDownload = setup.getByRole('link', { name: /Download ziggolo-blink\.uf2/ });
-	await expect(blinkDownload).toHaveAttribute('href', './firmware/ziggolo-blink.uf2');
+	await expect(blinkDownload).toHaveAttribute('href', '/firmware/ziggolo-blink.uf2');
 	await expect(blinkDownload).toHaveAttribute('download', 'ziggolo-blink.uf2');
 
 	await setup.getByRole('button', { name: 'Back' }).click();
@@ -97,14 +97,14 @@ test('Board setup wizard updates UF2 download links for Blink and sensor address
 	await setup.getByRole('button', { name: 'Get firmware' }).click();
 	await expect(setup.getByRole('link', { name: /Download ziggolo-23-77\.uf2/ })).toHaveAttribute(
 		'href',
-		'./firmware/ziggolo-23-77.uf2'
+		'/firmware/ziggolo-23-77.uf2'
 	);
 
 	await setup.getByText('Check or change sensor addresses').click();
 	await setup.getByLabel('BME280 address').selectOption('76');
 	await setup.getByLabel('BH1750 address').selectOption('5c');
 	const customDownload = setup.getByRole('link', { name: /Download ziggolo-5c-76\.uf2/ });
-	await expect(customDownload).toHaveAttribute('href', './firmware/ziggolo-5c-76.uf2');
+	await expect(customDownload).toHaveAttribute('href', '/firmware/ziggolo-5c-76.uf2');
 	await expect(customDownload).toHaveAttribute('download', 'ziggolo-5c-76.uf2');
 });
 
@@ -112,7 +112,7 @@ test('Board setup explains unavailable Web Serial and disables device selection'
 	await page.addInitScript(() => {
 		Object.defineProperty(navigator, 'serial', { value: undefined, configurable: true });
 	});
-	await page.goto('/#welcome');
+	await page.goto('/');
 	await page.getByRole('button', { name: 'Connect a real board' }).click();
 	const setup = page.getByRole('dialog');
 	await expect(setup.getByText(/Web Serial is unavailable here/)).toBeVisible();
@@ -127,7 +127,7 @@ test('cancelling the USB port picker leaves the learner in simulation with retry
 			configurable: true,
 		});
 	});
-	await page.goto('/#welcome');
+	await page.goto('/');
 	await page.getByRole('button', { name: 'Connect a real board' }).click();
 	const setup = page.getByRole('dialog');
 	await setup.getByRole('button', { name: /Skip to USB/ }).click();
@@ -139,7 +139,7 @@ test('cancelling the USB port picker leaves the learner in simulation with retry
 
 test('Messages hides virtual I2C frames while a real board is connected', async ({ page }) => {
 	await mockSerial(page, { t_ms: 800, lux: 42, temp_c: 19.5, hum_pct: 61, press_hpa: 1013 });
-	await page.goto('/#welcome');
+	await page.goto('/');
 	await page.getByRole('button', { name: 'Connect a real board' }).click();
 	const setup = page.getByRole('dialog');
 	await setup.getByRole('button', { name: /Skip to USB/ }).click();
@@ -148,7 +148,14 @@ test('Messages hides virtual I2C frames while a real board is connected', async 
 	await setup.getByRole('button', { name: 'Open Dashboard' }).click();
 	await expect(page.getByText('19.5 °C', { exact: true })).toBeVisible();
 
-	await page.goto('/#console/i2c');
+	await page.getByRole('link', { name: 'Reference', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Reference' })).toBeVisible();
+	await page.getByRole('link', { name: 'Playground', exact: true }).click();
+	await expect(page.getByText('19.5 °C', { exact: true })).toBeVisible();
+	await page.getByRole('link', { name: 'Messages' }).click();
+	await page.getByRole('tab', { name: /I2C1 Bus/ }).click();
+	await expect(page).toHaveURL('/playground/console/i2c');
+	expect(await page.evaluate(() => window.testPort.closed)).toBe(false);
 	await expect(page.getByText(/The I2C monitor shows messages between the virtual board and its sensors/)).toBeVisible();
 	await page.getByRole('button', { name: 'Open Serial Console' }).click();
 	await expect(page.getByRole('tab', { name: /Serial Console/ })).toHaveAttribute('aria-selected', 'true');

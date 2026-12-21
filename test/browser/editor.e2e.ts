@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('Continue advances through multiple operations and Pause stops playback', async ({ page }) => {
 	await page.clock.install();
-	await page.goto('/#code');
+	await page.goto('/playground/code');
 	await page.getByRole('button', { name: 'Full editor' }).click();
 	await page.getByRole('button', { name: 'Follow your code' }).click();
 	const replay = page.getByRole('dialog', { name: 'Follow your code' });
@@ -19,7 +19,7 @@ test('Continue advances through multiple operations and Pause stops playback', a
 });
 
 test('flashing an edited darkness limit changes the virtual LED and preserves the draft', async ({ page }) => {
-	await page.goto('/#code');
+	await page.goto('/playground/code');
 	await page.getByRole('button', { name: 'Full editor' }).click();
 	const limit = page.getByRole('slider', { name: 'Darkness limit' });
 	await limit.press('End');
@@ -32,7 +32,7 @@ test('flashing an edited darkness limit changes the virtual LED and preserves th
 });
 
 test('Blink LED template cards open the chosen template in Full editor', async ({ page }) => {
-	await page.goto('/#code');
+	await page.goto('/playground/code');
 	await expect(page.getByRole('button', { name: 'Blink LED' })).toHaveAttribute('aria-pressed', 'true');
 	await page.getByRole('button', { name: /Find connected sensors/ }).click();
 	await expect(page.getByRole('button', { name: 'Full editor' })).toHaveAttribute('aria-pressed', 'true');
@@ -42,7 +42,7 @@ test('Blink LED template cards open the chosen template in Full editor', async (
 });
 
 test('Guided coding validates edits, completes challenge 1 and persists progress', async ({ page }) => {
-	await page.goto('/#code');
+	await page.goto('/playground/code');
 	await page.getByRole('button', { name: 'Guided coding' }).click();
 	await expect(page.getByRole('heading', { name: 'Change the darkness limit' })).toBeVisible();
 
@@ -78,16 +78,16 @@ test('Guided coding validates edits, completes challenge 1 and persists progress
 	await expect(page.getByRole('button', { name: 'Guided coding' })).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByRole('heading', { name: 'Change how often the board checks the sensors' })).toBeVisible();
 
-	await page.goto('/#learn');
+	await page.goto('/learn');
 	await expect(page.getByRole('link', { name: 'Guided coding · 1/5 challenges completed' })).toBeVisible();
 });
 
 test('completing the final guided challenge transfers code to Full editor and guards overwrites', async ({ page }) => {
-	await page.goto('/#welcome');
+	await page.goto('/');
 	await page.evaluate(() => {
 		localStorage.setItem('ziggolo:guided-editor:v1', JSON.stringify({ mode: 'guided', index: 4, drafts: [] }));
 	});
-	await page.goto('/#code');
+	await page.goto('/playground/code');
 	await page.reload();
 	await expect(page.getByRole('heading', { name: 'Build a smart room indicator' })).toBeVisible();
 
@@ -123,7 +123,7 @@ test.describe('mobile editor', () => {
 	test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 	test('edit MicroZig, run it and switch between Board, Output and Code by touch', async ({ page }) => {
-		await page.goto('/#code');
+		await page.goto('/playground/code');
 		await page.getByRole('button', { name: 'Full editor' }).tap();
 		const views = page.getByRole('group', { name: 'Editor views' });
 		const source = page.getByRole('textbox', { name: 'MicroZig source code' });

@@ -1,5 +1,4 @@
-import { isTermId, type TermId } from '../data/termIds';
-import { journey } from '../learning/journey';
+import type { TermId } from '../data/termIds';
 
 export const PLAYGROUND_PAGES = ['workbench', 'code', 'console', 'environment', 'dashboard'] as const;
 export type PageTab = (typeof PLAYGROUND_PAGES)[number];
@@ -12,18 +11,14 @@ export const WELCOME_STORAGE_KEY = 'ziggolo:welcome-complete';
 export const MODE_STORAGE_KEY = 'ziggolo:preferred-mode';
 export const PLAYGROUND_STORAGE_KEY = 'ziggolo:playground-page';
 
-type NavigationStorage = Pick<Storage, 'getItem' | 'setItem'>;
+export type NavigationStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 function isPlaygroundPage(value: string): value is PageTab {
 	return PLAYGROUND_PAGES.some((page) => page === value);
 }
 
-function readRoute(hash: string): AppRoute | undefined {
+export function readPlayground(hash: string): PlaygroundRoute | undefined {
 	const value = hash.slice(1);
-	if (value === 'welcome' || value === 'learn' || value === 'reference') return { view: value };
-	const destination = value.slice(value.indexOf('/') + 1);
-	if (value.startsWith('reference/') && isTermId(destination)) return { view: 'reference', term: destination };
-	if (value.startsWith('learn/') && journey.some(item => item.id === destination)) return { view: 'learn', lesson: destination };
 	if (value === 'playground') return { view: 'playground', page: 'workbench' };
 	if (value === 'console/i2c') return { view: 'playground', page: 'console', consoleTab: 'i2c' };
 	if (isPlaygroundPage(value)) return { view: 'playground', page: value };
@@ -38,7 +33,7 @@ export function routeHash(route: AppRoute): string {
 
 export function readLastPlayground(storage?: NavigationStorage): PlaygroundRoute {
 	try {
-		const route = readRoute(storage?.getItem(PLAYGROUND_STORAGE_KEY) ?? '');
+		const route = readPlayground(storage?.getItem(PLAYGROUND_STORAGE_KEY) ?? '');
 		if (route?.view === 'playground') return route;
 	} catch {
 		// Storage may be blocked.
@@ -46,9 +41,7 @@ export function readLastPlayground(storage?: NavigationStorage): PlaygroundRoute
 	return { view: 'playground', page: 'workbench' };
 }
 
-export function resolveRoute(hash: string, storage?: NavigationStorage, legacyCompleted = false): AppRoute {
-	const explicit = readRoute(hash);
-	if (explicit) return explicit;
+export function preferredRoute(storage?: NavigationStorage, legacyCompleted = false): AppRoute {
 	try {
 		if (storage?.getItem(WELCOME_STORAGE_KEY) === '1') {
 			return storage.getItem(MODE_STORAGE_KEY) === 'learn' ? { view: 'learn' } : readLastPlayground(storage);
@@ -67,5 +60,20 @@ export function rememberRoute(route: AppRoute, storage?: NavigationStorage): voi
 		storage?.setItem(WELCOME_STORAGE_KEY, '1');
 	} catch {
 		// Navigation remains available without storage.
+	}
+}
+
+export function playgroundPath(page: PageTab, consoleTab?: ConsoleTab) {
+	if (page === 'workbench') return '/playground';
+	if (page === 'console' && consoleTab === 'i2c') return '/playground/console/i2c';
+	return '/playground/' + page;
+}
+
+export function routePath(route: AppRoute) {
+	switch (route.view) {
+		case 'welcome': return '/';
+		case 'playground': return playgroundPath(route.page, route.consoleTab);
+		case 'learn': return route.lesson ? '/learn/' + route.lesson : '/learn';
+		case 'reference': return route.term ? '/reference/' + route.term : '/reference';
 	}
 }

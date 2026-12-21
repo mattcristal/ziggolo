@@ -8,7 +8,6 @@ import type { Lesson, Setup } from './types';
 import type { ZiggoloEngine } from '../sim/engine.svelte';
 import { canAdvance } from './evaluation';
 
-export const key = 'ziggolo:learning';
 interface Checkpoint extends Setup {
 	lux: number;
 	tempC: number;

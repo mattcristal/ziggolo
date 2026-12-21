@@ -16,7 +16,7 @@
 </script>
 
 <script lang="ts">
-	import { PLAYGROUND_PAGES } from '$lib/stores/navigation';
+	import { PLAYGROUND_PAGES, playgroundPath } from '$lib/stores/navigation';
 	import { engine } from '$lib/sim/engine.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import PanelLeftCloseIcon from '@lucide/svelte/icons/panel-left-close';
@@ -67,7 +67,7 @@
 				: null}
 			<li>
 				<a
-					href="#{page}"
+					href={playgroundPath(page)}
 					aria-current={active ? 'page' : undefined}
 					title={status ? `${item.label} · ${status}` : collapsed ? item.label : undefined}
 					class="flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring {active ? 'bg-amber-500/15 text-amber-900 dark:text-amber-300' : 'text-muted-foreground hover:bg-muted hover:text-foreground'} {collapsed ? 'lg:justify-center' : ''}"

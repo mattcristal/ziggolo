@@ -10,27 +10,27 @@ async function expectNoHorizontalOverflow(page: Page, width: number, label: stri
 		.toBeLessThanOrEqual(width);
 }
 
-const VIEWS: { hash: string; ready: (page: Page) => Promise<void> }[] = [
+const VIEWS: { path: string; ready: (page: Page) => Promise<void> }[] = [
 	{
-		hash: '#learn',
+		path: '/learn',
 		ready: async (page) => {
 			await expect(page.getByRole('heading', { name: 'Learn electronics by doing' })).toBeVisible();
 		},
 	},
 	{
-		hash: '#dashboard',
+		path: '/playground/dashboard',
 		ready: async (page) => {
 			await expect(page.getByText('Simulated sensor readings')).toBeVisible();
 		},
 	},
 	{
-		hash: '#environment',
+		path: '/playground/environment',
 		ready: async (page) => {
 			await expect(page.getByRole('button', { name: /Espresso Steam/ })).toBeVisible();
 		},
 	},
 	{
-		hash: '#reference',
+		path: '/reference',
 		ready: async (page) => {
 			await expect(page.getByRole('heading', { name: 'Reference' })).toBeVisible();
 			await expect(page.getByRole('searchbox', { name: 'Search glossary' })).toBeVisible();
@@ -43,26 +43,26 @@ for (const width of VIEWPORTS) {
 		test.use({ viewport: { width, height: 900 } });
 
 		for (const view of VIEWS) {
-			test(`${view.hash} fits within ${width}px`, async ({ page }) => {
-				await page.goto(`/${view.hash}`);
+			test(`${view.path} fits within ${width}px`, async ({ page }) => {
+				await page.goto(`${view.path}`);
 				await view.ready(page);
-				await expectNoHorizontalOverflow(page, width, view.hash);
+				await expectNoHorizontalOverflow(page, width, view.path);
 			});
 		}
 
-		test(`#code fits within ${width}px across all 3 modes`, async ({ page }) => {
-			await page.goto('/#code');
+		test(`/playground/code fits within ${width}px across all 3 modes`, async ({ page }) => {
+			await page.goto('/playground/code');
 			await expect(page.getByRole('button', { name: 'Blink LED' })).toHaveAttribute('aria-pressed', 'true');
 			await expect(page.getByRole('heading', { name: 'Try a sensor template' })).toBeVisible();
-			await expectNoHorizontalOverflow(page, width, '#code (Blink LED)');
+			await expectNoHorizontalOverflow(page, width, '/playground/code (Blink LED)');
 
 			await page.getByRole('button', { name: 'Guided coding' }).click();
 			await expect(page.getByRole('heading', { name: 'Change the darkness limit' })).toBeVisible();
-			await expectNoHorizontalOverflow(page, width, '#code (Guided coding)');
+			await expectNoHorizontalOverflow(page, width, '/playground/code (Guided coding)');
 
 			await page.getByRole('button', { name: 'Full editor' }).click();
 			await expect(page.getByRole('textbox', { name: 'MicroZig source code' })).toBeVisible();
-			await expectNoHorizontalOverflow(page, width, '#code (Full editor)');
+			await expectNoHorizontalOverflow(page, width, '/playground/code (Full editor)');
 		});
 	});
 }

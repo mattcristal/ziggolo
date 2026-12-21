@@ -21,7 +21,7 @@ Learn electronics by building a night light, a heat warning system, or a room mo
 
 ## Build a night light in five minutes
 
-**[Open the automatic night light project](https://ziggolo.vercel.app/#learn/night-light)**
+**[Open the automatic night light project](https://ziggolo.vercel.app/learn/night-light)**
 
 1. Connect the virtual light sensor and choose how dark the hallway should get before the light turns on.
 2. Move the brightness slider to the right until the hallway is brighter than it was at the start. The green light means the lamp is on standby.
@@ -31,14 +31,14 @@ The sensor measures brightness in **lux**. The board turns on the night light wh
 
 ## What would you like to try next?
 
-- **[Follow the lessons](https://ziggolo.vercel.app/#learn)** to find out how a board reads sensors, remembers values, and makes decisions.
-- **[Explore the Playground](https://ziggolo.vercel.app/#workbench)** to experiment freely. Unplug a virtual cable, check [Messages](https://ziggolo.vercel.app/#console/i2c) to see which sensors stopped responding, then reconnect it.
-- **[Change the weather](https://ziggolo.vercel.app/#environment)** and watch the charts in [Dashboard](https://ziggolo.vercel.app/#dashboard). Export your measurements as CSV or JSON.
-- **[Look up a term](https://ziggolo.vercel.app/#reference)** when you come across an unfamiliar part or connection.
+- **[Follow the lessons](https://ziggolo.vercel.app/learn)** to find out how a board reads sensors, remembers values, and makes decisions.
+- **[Explore the Playground](https://ziggolo.vercel.app/playground)** to experiment freely. Unplug a virtual cable, check [Messages](https://ziggolo.vercel.app/playground/console/i2c) to see which sensors stopped responding, then reconnect it.
+- **[Change the weather](https://ziggolo.vercel.app/playground/environment)** and watch the charts in [Dashboard](https://ziggolo.vercel.app/playground/dashboard). Export your measurements as CSV or JSON.
+- **[Look up a term](https://ziggolo.vercel.app/reference)** when you come across an unfamiliar part or connection.
 
 ## Change how the board reacts
 
-Open the [Code Editor](https://ziggolo.vercel.app/#code) for guided practice, or choose **Full editor** to try this experiment.
+Open the [Code Editor](https://ziggolo.vercel.app/playground/code) for guided practice, or choose **Full editor** to try this experiment.
 
 1. Open **Sensor Telemetry**. Leave the room at its default brightness of about 640 lux and the temperature below 28 °C.
 2. Set the darkness limit to **700 lux** and select **Flash & Run**. The light turns purple because 640 is below 700.
@@ -92,10 +92,12 @@ Open the local address printed by Vite. You only need Zig if you want to build t
 | `bun run check` | Check Svelte and TypeScript |
 | `bun test` | Run the unit tests |
 | `bun run test:browser` | Build and test the site with Chromium and Lightpanda |
-| `bun run build` | Build the site in `dist/` |
+| `bun run build` | Build the static site in `build/` locally |
 | `bun run preview` | Preview the production build locally |
 
-The production build checks JavaScript size after minification. Each chunk and the combined startup scripts must stay below 500 kB. Startup scripts must also stay below 160 kB with gzip. The check follows static imports and counts shared files once.
+SvelteKit prerenders Welcome, Learn and Reference. The Playground runs in the browser, with a static entry page for each tool. The root layout keeps the simulation and USB session alive across in-app navigation. Existing bookmarks such as `/#learn/night-light` still work. For static hosting, serve extensionless paths such as `/learn/night-light` from the matching `.html` file.
+
+The production build checks JavaScript size after minification. Each chunk and the combined startup scripts must stay below 500 kB. Startup scripts must also stay below 160 kB with gzip. The check starts with the modules preloaded by Welcome, follows static imports and counts shared files once.
 
 To enable the optional [Git hooks](./prek.toml), install [prek](https://prek.j178.dev/) and run `prek install`. Run `prek run --all-files` to check the whole repository.
 
@@ -169,6 +171,6 @@ channel.onmessage = ({ data }) => console.log(data);
 
 ## About the project
 
-Ziggolo uses Svelte 5 and TypeScript. The [lessons](./src/lib/learning/), [interface](./src/lib/components/), [simulator](./src/lib/sim/), and [board firmware](./firmware/) live in separate directories.
+Ziggolo uses SvelteKit, Svelte 5 and TypeScript. The [lessons](./src/lib/learning/), [interface](./src/lib/components/), [simulator](./src/lib/sim/), and [board firmware](./firmware/) live in separate directories.
 
 Inspired by [MicroPython on Unicorn](https://micropython.org/unicorn/). Released under the [MIT License](./LICENSE).

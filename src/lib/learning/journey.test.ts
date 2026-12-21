@@ -1,6 +1,6 @@
+import { resolveRoute } from '../stores/legacyLinks';
 import { expect, test } from 'bun:test';
 import { ZiggoloEngine } from '../sim/engine.svelte';
-import { resolveRoute } from '../stores/navigation';
 import { configureRoom, configureWarning, setIntervalMs } from './activities';
 import { allLessons, allProjects, chapterFor, chapters, journey, projects } from './journey';
 import { initialLab } from './labs';

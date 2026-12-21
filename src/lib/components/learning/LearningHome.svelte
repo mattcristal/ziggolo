@@ -33,12 +33,12 @@
 			<p class="mt-5 text-sm font-medium text-amber-400">{#if current}Chapter {chapters.indexOf(current)+1} · {current.title}{/if} · Step {index+1} of {next.steps.length}</p>
 			<h2 class="mt-1 text-xl font-semibold">{next.title}</h2>
 			<p class="mt-1 text-sm leading-relaxed text-slate-300">{next.project ? next.steps[index].text : next.description}</p>
-			<Button class="ziggolo-primary mt-5 min-h-11 px-5" href={'#learn/' + next.id}>
+			<Button class="ziggolo-primary mt-5 min-h-11 px-5" href={'/learn/' + next.id}>
 				{stats.returning ? 'Continue learning' : 'Start your first lesson'} <ArrowRight />
 			</Button>
 		{:else}
 			<p class="mt-4">You finished every lesson and project! Try adapting a project to a new space.</p>
-			<Button class="ziggolo-primary mt-5 min-h-11" href="#workbench">Explore the Playground <ArrowRight /></Button>
+			<Button class="ziggolo-primary mt-5 min-h-11" href="/playground">Explore the Playground <ArrowRight /></Button>
 		{/if}
 	</div>
 	<div class="space-y-3 text-sm text-slate-300">
@@ -51,7 +51,7 @@
 				{@const index = progress.entries[stats.last.id].index - 1}
 				<p class="border-t border-white/15 pt-3">Last completed activity<br/><strong class="text-white">{stats.last.title} · {stats.last.steps[index].phase} {index+1}/{stats.last.steps.length}</strong></p>
 			{/if}
-			{#if stats.active !== next}<a class="block underline underline-offset-4" href={'#learn/' + stats.active.id}>Last visited · {stats.active.title}</a>{/if}
+			{#if stats.active !== next}<a class="block underline underline-offset-4" href={'/learn/' + stats.active.id}>Last visited · {stats.active.title}</a>{/if}
 		{:else}
 			<p>Power a virtual board, connect sensors and test your own ideas. No equipment needed.</p>
 		{/if}
@@ -83,7 +83,7 @@
 							{#each group.items as item}
 								{@const state = status(progress, item)}
 								<li>
-									<a href={'#learn/' + item.id} aria-current={next === item ? 'step' : undefined}
+									<a href={'/learn/' + item.id} aria-current={next === item ? 'step' : undefined}
 										class="flex items-center justify-between gap-2 rounded-xl p-3 text-sm hover:bg-muted aria-current:bg-amber-500/10">
 										<span><span class="block font-semibold">{item.title}</span>
 											<span class="text-xs text-muted-foreground">{item.project ? 'Project' : 'Lesson'} · {item.minutes} min · {state}</span>
@@ -103,9 +103,9 @@
 		<KitPreview />
 		<h2 class="text-lg font-semibold">Try a quick experiment</h2>
 		<div class="flex flex-wrap gap-2">
-			<Button variant="outline" href="#learn/night-light">Automatic night light</Button>
+			<Button variant="outline" href="/learn/night-light">Automatic night light</Button>
 			<MemoryDialog />
-			<Button variant="outline" href="#code" onclick={() => coding.mode = 'guided'}>Guided coding</Button>
+			<Button variant="outline" href="/playground/code" onclick={() => coding.mode = 'guided'}>Guided coding</Button>
 		</div>
 		<section class="space-y-3 rounded-2xl bg-muted/60 p-5 text-sm leading-relaxed">
 			<h2 class="text-lg font-semibold">From sensor to software</h2>
@@ -121,7 +121,7 @@
 		<h2 class="text-lg font-semibold">What you’ve learned</h2>
 		<p class="text-sm">{stats.milestones.join(' · ')}</p>
 		{#if progress.coding.length}
-			<a href="#code" onclick={() => coding.mode = 'guided'} class="block text-sm underline underline-offset-4">Guided coding · {progress.coding.length}/5 challenges completed</a>
+			<a href="/playground/code" onclick={() => coding.mode = 'guided'} class="block text-sm underline underline-offset-4">Guided coding · {progress.coding.length}/5 challenges completed</a>
 		{/if}
 		{#if stats.concepts.length}
 			<details class="text-sm">

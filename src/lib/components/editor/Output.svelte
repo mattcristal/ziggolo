@@ -37,7 +37,7 @@
 					<p class:text-destructive={line.level === 'error'}><span class="text-muted-foreground">{line.timestamp}</span> {line.text}</p>
 				{:else}Waiting for serial messages…{/each}
 			</div>
-			<Button href="#console" size="sm" variant="link">Open Serial Console</Button>
+			<Button href="/playground/console" size="sm" variant="link">Open Serial Console</Button>
 		</Tabs.Content>
 		<Tabs.Content value="problems" class="space-y-2 bg-muted/40 p-3 text-sm">
 			{#if issue}
@@ -54,7 +54,7 @@
 					<p>{tx.timestampMs} ms · {hex(tx.address)} · {tx.note} · {tx.ack ? 'Reply' : 'No reply'}</p>
 				{:else}Waiting for sensor messages…{/each}
 			</div>
-			<Button href="#console/i2c" size="sm" variant="link">Open I2C Monitor</Button>
+			<Button href="/playground/console/i2c" size="sm" variant="link">Open I2C Monitor</Button>
 		</Tabs.Content>
 	{/if}
 </Tabs.Root>

@@ -77,7 +77,7 @@
 			>
 				{#if engine.serialConnected}
 					{#if engine.blinkConnected}
-						<p>Board only · <a href="#code" class="underline" onclick={() => popoverOpen = false}>Open Blink LED</a> to follow the red light over USB.</p>
+						<p>Board only · <a href="/playground/code" class="underline" onclick={() => popoverOpen = false}>Open Blink LED</a> to follow the red light over USB.</p>
 					{:else}
 						<p>You’re receiving data from your USB board. Open Dashboard for measurements or Messages for the serial console.</p>
 					{/if}
